@@ -31,7 +31,8 @@
       "ModernWordPress\\Lingua\\": "plugins/mwp-lingua/src/",
       "ModernWordPress\\Share\\": "plugins/mwp-share/src/",
       "ModernPublishing\\SvgSanitiser\\": "plugins/mp-svg-sanitiser/src/",
-      "ModernFlash\\": "plugins/modern-flash/src/"
+      "ModernFlash\\": "plugins/modern-flash/src/",
+      "ModernFlash\\Multiplayer\\": "plugins/mwp-multiplayer/src/"
     }
   },
   "autoload-dev": {

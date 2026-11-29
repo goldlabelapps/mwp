@@ -10,6 +10,7 @@ parameters:
         - plugins/mwp-lingua/src
         - plugins/mwp-share/src
         - plugins/mp-svg-sanitiser/src
+        - plugins/mwp-multiplayer/src
     bootstrapFiles:
         - tests/bootstrap.php
         - vendor/wp-cli/wp-cli/php/utils.php

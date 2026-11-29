@@ -15,6 +15,7 @@ namespace ModernWordPress\Core\Admin;
 use ModernWordPress\Core\Plugin;
 use ModernWordPress\Core\Services\ApiKeyService;
 use ModernWordPress\Core\Services\MailService;
+use ModernWordPress\Core\Services\PingService;
 use ModernWordPress\Core\Services\SettingsService;
 
 /**
@@ -36,6 +37,16 @@ final class SettingsController {
 	 * Submenu page slug for the WordPress category.
 	 */
 	public const CATEGORY_WORDPRESS_SLUG = 'modern-wordpress';
+
+	/**
+	 * Submenu page slug for Ping settings.
+	 */
+	public const PING_PAGE_SLUG = 'mwp-ping-settings';
+
+	/**
+	 * Settings group identifier for Ping Options API registration.
+	 */
+	public const PING_OPTION_GROUP = 'mwp_ping_options';
 
 	/**
 	 * Submenu page slug for the Flash category.
@@ -237,6 +248,9 @@ final class SettingsController {
 			'mwp-pwa-settings'              => 'wordpress',
 			'mwp-share-settings'            => 'wordpress',
 			'mwp-lingua-settings'           => 'wordpress',
+			self::PING_PAGE_SLUG            => 'wordpress',
+			'mwp-multiplayer-settings'      => 'flash',
+			'mpw-multiplayer-settings'      => 'flash',
 			self::EXPERIMENTAL_PAGE_SLUG    => 'wordpress',
 		);
 
@@ -323,6 +337,16 @@ final class SettingsController {
 			self::CATEGORY_WORDPRESS_SLUG,
 			array( $this, 'render_wordpress_category_page' ),
 			10
+		);
+
+		\add_submenu_page(
+			self::PAGE_SLUG,
+			\__( 'Ping', 'mwp-core' ),
+			\__( 'Ping', 'mwp-core' ),
+			'manage_options',
+			self::PING_PAGE_SLUG,
+			array( $this, 'render_ping_settings_page' ),
+			20
 		);
 
 		\add_submenu_page(
@@ -430,6 +454,7 @@ final class SettingsController {
 					'mwp-pwa-settings',
 					'mwp-share-settings',
 					'mwp-lingua-settings',
+					self::PING_PAGE_SLUG,
 				);
 
 				foreach ( $wp_priority_order as $priority_slug ) {
@@ -505,7 +530,7 @@ final class SettingsController {
 					'publishing' => array(),
 				);
 
-				foreach ( array( 'mwp-agentic-browsing-settings', 'mwp-pwa-settings', 'mwp-share-settings', 'mwp-lingua-settings' ) as $priority_slug ) {
+				foreach ( array( 'mwp-agentic-browsing-settings', 'mwp-pwa-settings', 'mwp-share-settings', 'mwp-lingua-settings', self::PING_PAGE_SLUG ) as $priority_slug ) {
 					if ( isset( $mock_pages[ $priority_slug ] ) ) {
 						$mock_grouped['wordpress'][ $priority_slug ] = $mock_pages[ $priority_slug ];
 						unset( $mock_pages[ $priority_slug ] );
@@ -584,6 +609,16 @@ final class SettingsController {
 				'type'              => 'array',
 				'sanitize_callback' => array( $this->settings, 'sanitize' ),
 				'default'           => $this->settings->get_defaults(),
+			)
+		);
+
+		\register_setting(
+			self::PING_OPTION_GROUP,
+			PingService::OPTION_NAME,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( PingService::get_instance(), 'sanitize' ),
+				'default'           => PingService::get_instance()->get_defaults(),
 			)
 		);
 
@@ -2998,6 +3033,213 @@ final class SettingsController {
 								<?php \esc_html_e( 'No modules are currently active in this category.', 'mwp-core' ); ?>
 							</p>
 						<?php endif; ?>
+					</div>
+				</div>
+			</div>
+		</div>
+		<?php
+		$this->render_admin_styles();
+	}
+
+	/**
+	 * Render the Modern WordPress Ping settings and telemetry page.
+	 *
+	 * @return void
+	 */
+	public function render_ping_settings_page(): void {
+		if ( ! \current_user_can( 'manage_options' ) ) {
+			\wp_die( \esc_html__( 'You do not have sufficient permissions to access this page.', 'mwp-core' ) );
+		}
+
+		$ping_service = PingService::get_instance();
+		$settings     = $ping_service->get_all();
+		$metrics      = $ping_service->get_health_metrics();
+		?>
+		<div class="wrap mwp-settings-wrap" id="main-content" role="main">
+			<?php self::render_masthead( \__( 'Ping', 'mwp-core' ) ); ?>
+
+			<?php \settings_errors(); ?>
+
+			<div class="mwp-dashboard-grid">
+				<!-- Primary Column: Settings Form -->
+				<div class="mwp-col-primary">
+					<div class="mwp-card mwp-card-form">
+						<form action="options.php" method="post" id="mwp-ping-settings-form">
+							<?php \settings_fields( self::PING_OPTION_GROUP ); ?>
+
+							<div class="mwp-settings-section">
+								<div class="mwp-section-header-block">
+									<h2 class="mwp-section-heading"><?php \esc_html_e( 'Health Monitoring & Heartbeat Ping', 'mwp-core' ); ?></h2>
+									<p class="mwp-section-desc">
+										<?php \esc_html_e( 'Configure sovereign uptime heartbeat responses, REST health telemetry endpoints, and XML-RPC pingback attack protection.', 'mwp-core' ); ?>
+									</p>
+								</div>
+
+								<table class="form-table" role="presentation">
+									<tr>
+										<th scope="row"><?php \esc_html_e( 'Public REST Endpoint', 'mwp-core' ); ?></th>
+										<td>
+											<label for="mwp_ping_enable_endpoint">
+												<input
+													type="checkbox"
+													id="mwp_ping_enable_endpoint"
+													name="<?php echo \esc_attr( PingService::OPTION_NAME ); ?>[enable_endpoint]"
+													value="1"
+													<?php checked( ! empty( $settings['enable_endpoint'] ) ); ?>
+												/>
+												<?php \esc_html_e( 'Enable REST API health ping at /wp-json/mwp/v1/ping', 'mwp-core' ); ?>
+											</label>
+											<p class="description">
+												<?php \esc_html_e( 'Provides instant JSON diagnostics for external synthetic monitors, load balancers, and container orchestrators.', 'mwp-core' ); ?>
+											</p>
+										</td>
+									</tr>
+
+									<tr>
+										<th scope="row"><?php \esc_html_e( 'XML-RPC Pingback Defence', 'mwp-core' ); ?></th>
+										<td>
+											<label for="mwp_ping_disable_xmlrpc">
+												<input
+													type="checkbox"
+													id="mwp_ping_disable_xmlrpc"
+													name="<?php echo \esc_attr( PingService::OPTION_NAME ); ?>[disable_xmlrpc_pingbacks]"
+													value="1"
+													<?php checked( ! empty( $settings['disable_xmlrpc_pingbacks'] ) ); ?>
+												/>
+												<?php \esc_html_e( 'Disable legacy XML-RPC pingbacks and close external ping discovery', 'mwp-core' ); ?>
+											</label>
+											<p class="description">
+												<?php \esc_html_e( 'Eliminates amplification and reflection attack vectors targeting xmlrpc.php pingback methods.', 'mwp-core' ); ?>
+											</p>
+										</td>
+									</tr>
+
+									<tr>
+										<th scope="row"><?php \esc_html_e( 'Token Authentication', 'mwp-core' ); ?></th>
+										<td>
+											<label for="mwp_ping_require_auth">
+												<input
+													type="checkbox"
+													id="mwp_ping_require_auth"
+													name="<?php echo \esc_attr( PingService::OPTION_NAME ); ?>[require_auth]"
+													value="1"
+													<?php checked( ! empty( $settings['require_auth'] ) ); ?>
+												/>
+												<?php \esc_html_e( 'Require pre-shared secret token to query health telemetry', 'mwp-core' ); ?>
+											</label>
+											<p class="description">
+												<?php \esc_html_e( 'When checked, requests must supply the X-MWP-Ping-Token header or ?token= query parameter.', 'mwp-core' ); ?>
+											</p>
+										</td>
+									</tr>
+
+									<tr>
+										<th scope="row">
+											<label for="mwp_ping_secret_token"><?php \esc_html_e( 'Secret Token', 'mwp-core' ); ?></label>
+										</th>
+										<td>
+											<input
+												type="text"
+												id="mwp_ping_secret_token"
+												name="<?php echo \esc_attr( PingService::OPTION_NAME ); ?>[secret_token]"
+												value="<?php echo \esc_attr( (string) ( $settings['secret_token'] ?? '' ) ); ?>"
+												class="regular-text"
+												placeholder="mwp_secret_token_abc123"
+											/>
+											<p class="description">
+												<?php \esc_html_e( 'Shared authentication secret for secure infrastructure heartbeat polling.', 'mwp-core' ); ?>
+											</p>
+										</td>
+									</tr>
+								</table>
+							</div>
+
+							<?php if ( function_exists( 'submit_button' ) ) : ?>
+								<?php
+								\submit_button(
+									\__( 'Save Configuration', 'mwp-core' ),
+									'primary',
+									'submit',
+									true,
+									array(
+										'style' => 'background: #15868F; border-color: #2A2A2A; border-width: 2px; box-shadow: 2px 2px 0 0 #2A2A2A; font-weight: 600; text-shadow: none; min-height: 44px; padding: 0 20px;',
+									)
+								);
+								?>
+							<?php endif; ?>
+						</form>
+
+						<hr style="margin: 24px 0; border: 0; border-top: 1px solid #e2e8f0;" />
+
+						<h3 style="margin-top: 0; font-size: 15px; font-weight: 600;"><?php \esc_html_e( 'Synthetic Probe Execution', 'mwp-core' ); ?></h3>
+						<p style="font-size: 13px; color: #64748b; margin-bottom: 8px;">
+							<?php \esc_html_e( 'Test the live endpoint directly from your terminal or monitoring agent:', 'mwp-core' ); ?>
+						</p>
+						<pre style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto;"><code>curl -s <?php echo \esc_url( $metrics['endpoint_url'] ); ?> | jq .</code></pre>
+					</div>
+				</div>
+
+				<!-- Secondary Column: Telemetry -->
+				<div class="mwp-col-secondary">
+					<div class="mwp-card mwp-card-telemetry">
+						<div class="mwp-card-header">
+							<span class="dashicons dashicons-heart" aria-hidden="true" style="color: #15868F;"></span>
+							<h3 class="mwp-card-title"><?php \esc_html_e( 'Heartbeat Telemetry', 'mwp-core' ); ?></h3>
+						</div>
+
+						<table class="mwp-telemetry-table" role="presentation">
+							<tbody>
+								<tr>
+									<th><?php \esc_html_e( 'Service Status', 'mwp-core' ); ?></th>
+									<td>
+										<span class="mwp-status-pill mwp-status-verified">
+											<span class="mwp-dot"></span>
+											<?php \esc_html_e( 'Operational', 'mwp-core' ); ?>
+										</span>
+									</td>
+								</tr>
+								<tr>
+									<th><?php \esc_html_e( 'REST Route', 'mwp-core' ); ?></th>
+									<td><code>/wp-json/mwp/v1/ping</code></td>
+								</tr>
+								<tr>
+									<th><?php \esc_html_e( 'Database Engine', 'mwp-core' ); ?></th>
+									<td>
+										<?php if ( $metrics['database_connected'] ) : ?>
+											<span style="color: #059669; font-weight: 600;">● <?php \esc_html_e( 'Connected', 'mwp-core' ); ?></span>
+										<?php else : ?>
+											<span style="color: #dc2626; font-weight: 600;">● <?php \esc_html_e( 'Standby', 'mwp-core' ); ?></span>
+										<?php endif; ?>
+									</td>
+								</tr>
+								<tr>
+									<th><?php \esc_html_e( 'XML-RPC Lock', 'mwp-core' ); ?></th>
+									<td>
+										<?php if ( ! empty( $settings['disable_xmlrpc_pingbacks'] ) ) : ?>
+											<span style="color: #059669; font-weight: 600;">● <?php \esc_html_e( 'Protected', 'mwp-core' ); ?></span>
+										<?php else : ?>
+											<span style="color: #d97706; font-weight: 600;">● <?php \esc_html_e( 'Open', 'mwp-core' ); ?></span>
+										<?php endif; ?>
+									</td>
+								</tr>
+								<tr>
+									<th><?php \esc_html_e( 'Core Version', 'mwp-core' ); ?></th>
+									<td>v<?php echo \esc_html( (string) $metrics['core_version'] ); ?></td>
+								</tr>
+								<tr>
+									<th><?php \esc_html_e( 'PHP Version', 'mwp-core' ); ?></th>
+									<td>PHP <?php echo \esc_html( PHP_VERSION ); ?></td>
+								</tr>
+								<tr>
+									<th><?php \esc_html_e( 'Memory Usage', 'mwp-core' ); ?></th>
+									<td><?php echo \esc_html( (string) $metrics['memory_usage'] ); ?> / <?php echo \esc_html( (string) $metrics['memory_limit'] ); ?></td>
+								</tr>
+								<tr>
+									<th><?php \esc_html_e( 'Server Timestamp', 'mwp-core' ); ?></th>
+									<td><?php echo \esc_html( (string) $metrics['server_time'] ); ?></td>
+								</tr>
+							</tbody>
+						</table>
 					</div>
 				</div>
 			</div>

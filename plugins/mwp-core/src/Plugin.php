@@ -18,6 +18,7 @@ use ModernWordPress\Core\Services\ClassicEditorService;
 use ModernWordPress\Core\Services\FeaturedImageService;
 use ModernWordPress\Core\Services\MailService;
 use ModernWordPress\Core\Services\PageTaxonomyService;
+use ModernWordPress\Core\Services\PingService;
 use ModernWordPress\Core\Services\SettingsService;
 use ModernWordPress\Core\Services\SvgService;
 
@@ -100,6 +101,7 @@ final class Plugin {
 		ClassicEditorService::get_instance()->register();
 		PageTaxonomyService::get_instance()->register();
 		AdminBarService::get_instance()->register();
+		PingService::get_instance()->register();
 
 		if ( function_exists( 'is_admin' ) && \is_admin() ) {
 			SettingsController::get_instance()->register();

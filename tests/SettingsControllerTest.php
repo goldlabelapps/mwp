@@ -168,6 +168,47 @@ final class SettingsControllerTest extends TestCase {
 		$this->assertStringContainsString( 'mwp-menu-child', $classes[ SettingsController::EXPERIMENTAL_PAGE_SLUG ] );
 	}
 
+	public function test_get_submenu_category_categorises_ping_and_multiplayer(): void {
+		$controller = SettingsController::get_instance();
+		$this->assertSame( 'wordpress', $controller->get_submenu_category( SettingsController::PING_PAGE_SLUG ) );
+		$this->assertSame( 'flash', $controller->get_submenu_category( 'mwp-multiplayer-settings' ) );
+		$this->assertSame( 'flash', $controller->get_submenu_category( 'mpw-multiplayer-settings' ) );
+	}
+
+	public function test_position_experimental_submenu_positions_ping_and_multiplayer(): void {
+		global $submenu;
+		$this->activate_valid_api_key();
+		$controller = SettingsController::get_instance();
+
+		$submenu = array(
+			SettingsController::PAGE_SLUG => array(
+				0  => array( 'API Key', 'manage_options', SettingsController::PAGE_SLUG, 'API Key' ),
+				1  => array( 'WordPress', 'manage_options', SettingsController::CATEGORY_WORDPRESS_SLUG, 'WordPress' ),
+				2  => array( 'Ping', 'manage_options', SettingsController::PING_PAGE_SLUG, 'Ping' ),
+				3  => array( 'Flash', 'manage_options', SettingsController::CATEGORY_FLASH_SLUG, 'Flash' ),
+				4  => array( 'Multiplayer', 'manage_options', 'mwp-multiplayer-settings', 'Multiplayer' ),
+				5  => array( 'Publishing', 'manage_options', SettingsController::CATEGORY_PUBLISHING_SLUG, 'Publishing' ),
+				6  => array( 'Experimental', 'manage_options', SettingsController::EXPERIMENTAL_PAGE_SLUG, 'Experimental' ),
+			),
+		);
+
+		$controller->position_experimental_submenu();
+
+		$slugs = array_values( array_map( static fn( array $item ): string => (string) $item[2], $submenu[ SettingsController::PAGE_SLUG ] ) );
+		$this->assertSame(
+			array(
+				SettingsController::PAGE_SLUG,
+				SettingsController::CATEGORY_WORDPRESS_SLUG,
+				SettingsController::PING_PAGE_SLUG,
+				SettingsController::EXPERIMENTAL_PAGE_SLUG,
+				SettingsController::CATEGORY_FLASH_SLUG,
+				'mwp-multiplayer-settings',
+				SettingsController::CATEGORY_PUBLISHING_SLUG,
+			),
+			$slugs
+		);
+	}
+
 	public function test_render_category_pages(): void {
 		$controller = SettingsController::get_instance();
 
@@ -215,6 +256,25 @@ final class SettingsControllerTest extends TestCase {
 
 		// API Key section must NOT be rendered on experimental page.
 		$this->assertStringNotContainsString( 'mwp_api_key', $output );
+	}
+
+	public function test_render_ping_settings_page(): void {
+		$controller = SettingsController::get_instance();
+		$controller->register_settings();
+
+		ob_start();
+		$controller->render_ping_settings_page();
+		$output = ob_get_clean();
+
+		$this->assertStringContainsString( 'Ping', $output );
+		$this->assertStringContainsString( 'mwp-settings-wrap', $output );
+		$this->assertStringContainsString( 'action="options.php"', $output );
+		$this->assertStringContainsString( 'mwp-ping-settings-form', $output );
+		$this->assertStringContainsString( 'Health Monitoring &amp; Heartbeat Ping', $output );
+		$this->assertStringContainsString( 'mwp_ping_enable_endpoint', $output );
+		$this->assertStringContainsString( 'mwp_ping_disable_xmlrpc', $output );
+		$this->assertStringContainsString( 'Heartbeat Telemetry', $output );
+		$this->assertStringContainsString( '/wp-json/mwp/v1/ping', $output );
 	}
 
 	public function test_get_menu_icon_returns_svg_data_uri(): void {
