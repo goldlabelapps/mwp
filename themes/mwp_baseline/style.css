@@ -2554,10 +2554,9 @@ body.mwp-action-dialog-open {
   height: 250px;
   min-height: 250px;
   max-height: 250px;
-  border-radius: 16px;
+  border-radius: 4px;
   overflow: hidden;
   background-color: #000000;
-  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.08));
   box-sizing: border-box;
 }
 
