@@ -376,5 +376,32 @@
         }
       }
     }
-  }
+  },
+  "templateParts": [
+    {
+      "area": "header",
+      "name": "header",
+      "title": "Header"
+    },
+    {
+      "area": "footer",
+      "name": "footer",
+      "title": "Footer"
+    },
+    {
+      "area": "general",
+      "name": "sidebar-left",
+      "title": "Sidebar Left"
+    },
+    {
+      "area": "general",
+      "name": "sidebar-right",
+      "title": "Sidebar Right"
+    },
+    {
+      "area": "general",
+      "name": "flash-ident",
+      "title": "Flash Ident"
+    }
+  ]
 }

@@ -145,6 +145,33 @@ final class ApiKeyService {
 	}
 
 	/**
+	 * Determine whether WordPress translation functions can safely be called.
+	 *
+	 * WordPress 6.7+ emits a `_load_textdomain_just_in_time` notice if translations
+	 * for a plugin domain are requested before the `init` action has started (for
+	 * example, when sibling plugins call `ApiKeyService::is_active()` during
+	 * `plugins_loaded`). Deferring translation calls until `init` prevents premature
+	 * textdomain loading and avoids breaking HTTP headers.
+	 *
+	 * @return bool True if `init` has started (or outside WordPress hook lifecycle).
+	 */
+	private function can_translate(): bool {
+		if ( ! function_exists( '__' ) ) {
+			return false;
+		}
+
+		if ( ! function_exists( 'did_action' ) ) {
+			return true;
+		}
+
+		if ( \did_action( 'init' ) > 0 ) {
+			return true;
+		}
+
+		return function_exists( 'doing_action' ) && \doing_action( 'init' );
+	}
+
+	/**
 	 * Validate an API key against modern-wordpress.pro with transient caching.
 	 *
 	 * @param string|null $key           Key to validate. If null, uses get_api_key().
@@ -152,15 +179,16 @@ final class ApiKeyService {
 	 * @return array{valid: bool, status: string, tier: string, tier_label: string, message: string}
 	 */
 	public function validate_key( ?string $key = null, bool $force_refresh = false ): array {
-		$api_key = null !== $key ? trim( $key ) : $this->get_api_key();
+		$api_key       = null !== $key ? trim( $key ) : $this->get_api_key();
+		$can_translate = $this->can_translate();
 
 		if ( empty( $api_key ) ) {
 			return array(
 				'valid'      => false,
 				'status'     => 'missing',
 				'tier'       => 'none',
-				'tier_label' => \__( 'Unlicensed', 'mwp-core' ),
-				'message'    => \__( 'No API key configured.', 'mwp-core' ),
+				'tier_label' => $can_translate ? \__( 'Unlicensed', 'mwp-core' ) : 'Unlicensed',
+				'message'    => $can_translate ? \__( 'No API key configured.', 'mwp-core' ) : 'No API key configured.',
 			);
 		}
 
@@ -169,8 +197,8 @@ final class ApiKeyService {
 				'valid'      => false,
 				'status'     => 'invalid_format',
 				'tier'       => 'none',
-				'tier_label' => \__( 'Invalid Format', 'mwp-core' ),
-				'message'    => \__( 'API key does not match the required format (mwp_live_[hex32]).', 'mwp-core' ),
+				'tier_label' => $can_translate ? \__( 'Invalid Format', 'mwp-core' ) : 'Invalid Format',
+				'message'    => $can_translate ? \__( 'API key does not match the required format (mwp_live_[hex32]).', 'mwp-core' ) : 'API key does not match the required format (mwp_live_[hex32]).',
 			);
 		}
 
@@ -198,7 +226,7 @@ final class ApiKeyService {
 					'status'     => 'active',
 					'tier'       => $is_paying ? 'paying_customer' : 'customer',
 					'tier_label' => $tier_label,
-					'message'    => \__( 'Key is valid and active under Modern WordPress API fair usage terms.', 'mwp-core' ),
+					'message'    => $can_translate ? \__( 'Key is valid and active under Modern WordPress API fair usage terms.', 'mwp-core' ) : 'Key is valid and active under Modern WordPress API fair usage terms.',
 				);
 
 				if ( function_exists( 'set_transient' ) ) {
@@ -227,14 +255,16 @@ final class ApiKeyService {
 	 * @return array{valid: bool, status: string, tier: string, tier_label: string, message: string}
 	 */
 	private function perform_remote_check( string $api_key ): array {
+		$can_translate = $this->can_translate();
+
 		if ( ! function_exists( 'wp_remote_post' ) ) {
 			// In isolated test runner or without WP HTTP API, accept valid format.
 			return array(
 				'valid'      => true,
 				'status'     => 'active',
 				'tier'       => 'customer',
-				'tier_label' => \__( 'FREE (Local Fallback)', 'mwp-core' ),
-				'message'    => \__( 'Offline validation succeeded.', 'mwp-core' ),
+				'tier_label' => $can_translate ? \__( 'FREE (Local Fallback)', 'mwp-core' ) : 'FREE (Local Fallback)',
+				'message'    => $can_translate ? \__( 'Offline validation succeeded.', 'mwp-core' ) : 'Offline validation succeeded.',
 			);
 		}
 
@@ -264,8 +294,8 @@ final class ApiKeyService {
 				'valid'      => true,
 				'status'     => 'unreachable_fallback',
 				'tier'       => 'customer',
-				'tier_label' => \__( 'FREE (Cached Fallback)', 'mwp-core' ),
-				'message'    => \__( 'Licence verification server unreachable; operating in offline fallback.', 'mwp-core' ),
+				'tier_label' => $can_translate ? \__( 'FREE (Cached Fallback)', 'mwp-core' ) : 'FREE (Cached Fallback)',
+				'message'    => $can_translate ? \__( 'Licence verification server unreachable; operating in offline fallback.', 'mwp-core' ) : 'Licence verification server unreachable; operating in offline fallback.',
 			);
 		}
 
@@ -278,8 +308,8 @@ final class ApiKeyService {
 				'valid'      => true,
 				'status'     => (string) ( $data['status'] ?? 'active' ),
 				'tier'       => (string) ( $data['tier'] ?? 'customer' ),
-				'tier_label' => (string) ( $data['tier_label'] ?? \__( 'FREE', 'mwp-core' ) ),
-				'message'    => (string) ( $data['message'] ?? \__( 'Key is valid and active.', 'mwp-core' ) ),
+				'tier_label' => (string) ( $data['tier_label'] ?? ( $can_translate ? \__( 'FREE', 'mwp-core' ) : 'FREE' ) ),
+				'message'    => (string) ( $data['message'] ?? ( $can_translate ? \__( 'Key is valid and active.', 'mwp-core' ) : 'Key is valid and active.' ) ),
 			);
 		}
 
@@ -287,8 +317,8 @@ final class ApiKeyService {
 			'valid'      => false,
 			'status'     => is_array( $data ) && isset( $data['status'] ) ? (string) $data['status'] : 'invalid',
 			'tier'       => 'none',
-			'tier_label' => \__( 'Unlicensed', 'mwp-core' ),
-			'message'    => is_array( $data ) && isset( $data['message'] ) ? (string) $data['message'] : \__( 'API key verification failed.', 'mwp-core' ),
+			'tier_label' => $can_translate ? \__( 'Unlicensed', 'mwp-core' ) : 'Unlicensed',
+			'message'    => is_array( $data ) && isset( $data['message'] ) ? (string) $data['message'] : ( $can_translate ? \__( 'API key verification failed.', 'mwp-core' ) : 'API key verification failed.' ),
 		);
 	}
 }

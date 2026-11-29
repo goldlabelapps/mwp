@@ -203,23 +203,13 @@ function enqueue_assets(): void {
 \add_action( 'init', __NAMESPACE__ . '\\enqueue_assets' );
 
 /**
- * Enqueue Modern Flash standalone runtime for the Govmint Ident stage.
+ * Enqueue Modern Flash standalone runtime for the Govmint Ident stage if available.
  *
  * @return void
  */
 function enqueue_flash_bundle(): void {
-	$flash_bundle_path = \get_theme_file_path( 'assets/js/flash-bundle.min.js' );
-	if ( \file_exists( $flash_bundle_path ) ) {
-		\wp_enqueue_script(
-			'mwp-flash-bundle',
-			\get_theme_file_uri( 'assets/js/flash-bundle.min.js' ),
-			[],
-			(string) \filemtime( $flash_bundle_path ),
-			[
-				'in_footer' => true,
-				'strategy'  => 'defer',
-			]
-		);
+	if ( \wp_script_is( 'modern-flash-runtime', 'registered' ) ) {
+		\wp_enqueue_script( 'modern-flash-runtime' );
 	}
 }
 \add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_flash_bundle' );

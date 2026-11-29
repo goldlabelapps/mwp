@@ -3,3 +3,4 @@
 .phpunit.result.cache
 .DS_Store
 *.log
+themes/*/assets/js/flash-bundle.min.js

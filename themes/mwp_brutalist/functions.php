@@ -60,20 +60,8 @@ add_action('wp_enqueue_scripts', static function (): void {
     }
 
     // Conditionally enqueue Modern Flash standalone runtime on the front page for the Ident hero
-    if (is_front_page()) {
-        $flash_bundle_path = get_theme_file_path('assets/js/flash-bundle.min.js');
-        if (file_exists($flash_bundle_path)) {
-            wp_enqueue_script(
-                'mwp-flash-bundle',
-                get_theme_file_uri('assets/js/flash-bundle.min.js'),
-                [],
-                (string) filemtime($flash_bundle_path),
-                [
-                    'in_footer' => true,
-                    'strategy'  => 'defer',
-                ]
-            );
-        }
+    if (is_front_page() && wp_script_is('modern-flash-runtime', 'registered')) {
+        wp_enqueue_script('modern-flash-runtime');
     }
 });
 

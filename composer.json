@@ -30,7 +30,8 @@
       "ModernWordPress\\AgenticBrowsing\\": "plugins/mwp-agentic-browsing/src/",
       "ModernWordPress\\Lingua\\": "plugins/mwp-lingua/src/",
       "ModernWordPress\\Share\\": "plugins/mwp-share/src/",
-      "ModernPublishing\\SvgSanitiser\\": "plugins/mp-svg-sanitiser/src/"
+      "ModernPublishing\\SvgSanitiser\\": "plugins/mp-svg-sanitiser/src/",
+      "ModernFlash\\": "plugins/modern-flash/src/"
     }
   },
   "autoload-dev": {
