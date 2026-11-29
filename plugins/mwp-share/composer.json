@@ -1,6 +1,6 @@
 {
   "name": "modern-wordpress/mwp-share",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "High-assurance social sharing and Action Dialog modal engine for Modern WordPress.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",

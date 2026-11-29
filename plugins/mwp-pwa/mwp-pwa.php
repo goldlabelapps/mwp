@@ -3,7 +3,7 @@
  * Plugin Name: MWP PWA
  * Plugin URI: https://modern-wordpress.pro
  * Description: Native-grade Progressive Web App engine delivering dynamic web app manifest compilation, service worker orchestration, and intelligent offline caching. Requires an active API key validated through MWP Core.
- * Version: 0.6.1
+ * Version: 0.7.0
  * Requires at least: 6.7
  * Tested up to: 7.1.5
  * Requires PHP: 8.2

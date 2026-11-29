@@ -1,6 +1,6 @@
 {
   "name": "modern-wordpress/mwp-lingua",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Content translation and localisation settings engine for Modern WordPress.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",

@@ -3,7 +3,7 @@
  * Plugin Name: MWP Core
  * Plugin URI: https://modern-wordpress.pro
  * Description: Architectural platform foundation delivering centralised runtime settings, transactional email delivery, SVG vector governance, and Open Graph media services.
- * Version: 0.6.1
+ * Version: 0.7.0
  * Requires at least: 6.7
  * Tested up to: 7.1.5
  * Requires PHP: 8.2

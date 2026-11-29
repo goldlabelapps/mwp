@@ -3,7 +3,7 @@
  * Plugin Name: MWP Lingua
  * Plugin URI: https://modern-wordpress.pro
  * Description: Content translation and localisation settings engine delivering multi-locale resolution, translation group linkage, hreflang injection, and localisation administration.
- * Version: 0.6.1
+ * Version: 0.7.0
  * Requires at least: 6.7
  * Tested up to: 7.1.5
  * Requires PHP: 8.2

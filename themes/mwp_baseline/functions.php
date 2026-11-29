@@ -1155,6 +1155,17 @@ add_filter('render_block_core/shortcode', static function (string $block_content
 }, 10, 2);
 
 /**
+ * Expose the active theme version as a lightweight shortcode for FSE template parts.
+ */
+add_shortcode('mwp_baseline_version', static function (): string {
+    $version = trim((string) wp_get_theme()->get('Version'));
+    if ($version === '') {
+        return '';
+    }
+    return 'v' . esc_html($version);
+});
+
+/**
  * Filter template parts to evaluate shortcodes embedded directly within header or footer parts.
  */
 add_filter('render_block_core/template-part', static function (string $block_content, array $block): string {
@@ -1164,6 +1175,9 @@ add_filter('render_block_core/template-part', static function (string $block_con
         } else {
             $block_content = (string) preg_replace('/\[mwp_lingua_switcher[^\]]*\]/i', '', $block_content);
         }
+    }
+    if (str_contains($block_content, '[mwp_baseline_version')) {
+        $block_content = do_shortcode($block_content);
     }
     return $block_content;
 }, 10, 2);
