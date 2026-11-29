@@ -1,6 +1,6 @@
 # Configuring Subdomains in Cloudflare DNS
 
-This runbook provides the step-by-step operational procedure for binding a subdomain (such as `learn.modern-wordpress.pro`) to the Modern WordPress production server via Cloudflare DNS.
+This runbook provides the step-by-step operational procedure for binding a subdomain (such as `staging.modern-wordpress.pro`) to the Modern WordPress production server via Cloudflare DNS.
 
 ---
 
@@ -9,7 +9,7 @@ This runbook provides the step-by-step operational procedure for binding a subdo
 ```text
 [ Browser / Client ]
           │
-          │ Resolves learn.modern-wordpress.pro
+          │ Resolves staging.modern-wordpress.pro
           ▼
 [ Cloudflare Authoritative DNS ]
           │
@@ -60,7 +60,7 @@ When fronting an origin server running Caddy with automatic TLS, you must config
 | Field | Configuration Value | Note |
 | :--- | :--- | :--- |
 | **Type** | `A` | Standard IPv4 address mapping |
-| **Name** | `learn` | Yields `learn.modern-wordpress.pro` |
+| **Name** | `staging` | Yields `staging.modern-wordpress.pro` |
 | **IPv4 address** | `34.16.50.74` | Google Cloud VM static external IP |
 | **Proxy status** | **DNS only** (Grey Cloud) | Set to grey cloud first to permit Caddy's initial certificate generation |
 | **TTL** | `Auto` | Cloudflare standard default |
@@ -82,17 +82,17 @@ Once saved in Cloudflare, propagation across global edge nodes completes in seco
 ### 1. Verify Global DNS Resolution
 Run `host` or `dig` from your local terminal:
 ```bash
-host learn.modern-wordpress.pro
+host staging.modern-wordpress.pro
 ```
 Expected output:
 ```text
-learn.modern-wordpress.pro has address 34.16.50.74
+staging.modern-wordpress.pro has address 34.16.50.74
 ```
 
 ### 2. Verify Edge TLS & HTTP 200 Response
 Test the live endpoint with `curl`:
 ```bash
-curl -I https://learn.modern-wordpress.pro
+curl -I https://staging.modern-wordpress.pro
 ```
 Expected output:
 ```http
@@ -109,5 +109,5 @@ ssh milky@34.16.50.74 "sudo journalctl -u caddy -n 20 --no-pager"
 ```
 You will observe Caddy obtaining and locking the TLS certificate:
 ```text
-{"level":"info","msg":"certificate obtained successfully","identifier":"learn.modern-wordpress.pro"}
+{"level":"info","msg":"certificate obtained successfully","identifier":"staging.modern-wordpress.pro"}
 ```

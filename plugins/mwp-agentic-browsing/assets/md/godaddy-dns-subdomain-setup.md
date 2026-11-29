@@ -1,6 +1,6 @@
 # Configuring Subdomains in GoDaddy DNS
 
-This runbook provides the step-by-step operational procedure for binding a subdomain (such as `learn.modern-wordpress.pro`) to the Modern WordPress production server via GoDaddy DNS.
+This runbook provides the step-by-step operational procedure for binding a subdomain (such as `staging.modern-wordpress.pro`) to the Modern WordPress production server via GoDaddy DNS.
 
 ---
 
@@ -9,7 +9,7 @@ This runbook provides the step-by-step operational procedure for binding a subdo
 ```text
 [ Browser / Client ]
           │
-          │ Resolves learn.modern-wordpress.pro
+          │ Resolves staging.modern-wordpress.pro
           ▼
 [ GoDaddy Authoritative Nameservers ]
 (e.g. ns01.domaincontrol.com / ns02.domaincontrol.com)
@@ -36,15 +36,15 @@ When adding host records in GoDaddy, keep these operational rules in mind:
 
 ### The Subdomain Name Prefix Rule (Avoid FQDN Appending)
 In GoDaddy's DNS interface, the **Name** field expects only the subdomain prefix.
-- **Correct**: Enter `learn`
-- **Incorrect**: Do not enter `learn.modern-wordpress.pro`
+- **Correct**: Enter `staging`
+- **Incorrect**: Do not enter `staging.modern-wordpress.pro`
 
 > [!WARNING]
-> If you enter `learn.modern-wordpress.pro` into GoDaddy's Name field, GoDaddy automatically appends your apex domain, creating the broken record `learn.modern-wordpress.pro.modern-wordpress.pro`. This results in an immediate `NXDOMAIN` failure for your intended URL.
+> If you enter `staging.modern-wordpress.pro` into GoDaddy's Name field, GoDaddy automatically appends your apex domain, creating the broken record `staging.modern-wordpress.pro.modern-wordpress.pro`. This results in an immediate `NXDOMAIN` failure for your intended URL.
 
 ### Record Type: Direct A Record vs CNAME
 - **Recommended (A Record)**: Map the host directly to the static external IPv4 address (`34.16.50.74`). This ensures single-hop DNS resolution with zero CNAME lookup latency.
-- **Alternative (CNAME Record)**: Points `learn` to the apex alias `@`. Whilst valid, direct A records avoid aliasing complexity across older recursive resolvers.
+- **Alternative (CNAME Record)**: Points `staging` to the apex alias `@`. Whilst valid, direct A records avoid aliasing complexity across older recursive resolvers.
 
 ---
 
@@ -66,7 +66,7 @@ In GoDaddy's DNS interface, the **Name** field expects only the subdomain prefix
 | Field | Setting / Value | Technical Purpose |
 | :--- | :--- | :--- |
 | **Type** | `A` | Maps IPv4 host directly to server IP |
-| **Name** | `learn` | Yields target subdomain `learn.modern-wordpress.pro` |
+| **Name** | `staging` | Yields target subdomain `staging.modern-wordpress.pro` |
 | **Value** / **Data** | `34.16.50.74` | Static external IP address of Google Cloud VM |
 | **TTL** | `1/2 Hour` (or `600 seconds`) | Minimises DNS propagation latency |
 
@@ -79,8 +79,8 @@ In GoDaddy's DNS interface, the **Name** field expects only the subdomain prefix
 Once the GoDaddy DNS record is saved:
 
 1. **Zero Manual SSL Generation**: You do not need to install certbot, create certificate signing requests, or upload SSL certificates to GoDaddy.
-2. **On-Demand ACME Handshake**: The production Caddy reverse proxy on the Google Cloud VM is already configured for `learn.modern-wordpress.pro`.
-3. **Automated Validation**: As soon as traffic hits `https://learn.modern-wordpress.pro`, Caddy automatically performs the ACME HTTP-01 challenge against Let's Encrypt over port 80.
+2. **On-Demand ACME Handshake**: The production Caddy reverse proxy on the Google Cloud VM is configured for `staging.modern-wordpress.pro`.
+3. **Automated Validation**: As soon as traffic hits `https://staging.modern-wordpress.pro`, Caddy automatically performs the ACME HTTP-01 challenge against Let's Encrypt over port 80.
 4. **Certificate Storage**: Caddy signs, fetches, and installs the certificate into `/var/lib/caddy/.local/share/caddy/certificates/` in under 5 seconds.
 
 ---
@@ -92,13 +92,13 @@ Run these targeted commands from your local terminal to verify propagation and e
 ### 1. Verify DNS Propagation
 ```bash
 # Check resolution via your default resolver
-host learn.modern-wordpress.pro
+host staging.modern-wordpress.pro
 
 # Query Google Public DNS directly
-dig @8.8.8.8 +short learn.modern-wordpress.pro
+dig @8.8.8.8 +short staging.modern-wordpress.pro
 
 # Query Cloudflare Public DNS directly
-dig @1.1.1.1 +short learn.modern-wordpress.pro
+dig @1.1.1.1 +short staging.modern-wordpress.pro
 ```
 
 Expected output:
@@ -110,7 +110,7 @@ Expected output:
 Once DNS resolves to `34.16.50.74`, probe the live production endpoint:
 
 ```bash
-curl -I https://learn.modern-wordpress.pro
+curl -I https://staging.modern-wordpress.pro
 ```
 
 Expected HTTP response headers:
@@ -129,6 +129,5 @@ All subdomains on the Google Cloud host share the single static IP address and a
 | Subdomain | Environment / Purpose | Production Docroot | Database |
 | :--- | :--- | :--- | :--- |
 | `modern-wordpress.pro` | Primary Engineering Ecosystem | `/var/www/html/modern-wordpress` | `modern_wordpress_live` |
-| `learn.modern-wordpress.pro` | Educational Curriculum Portal | `/var/www/html/modern-wordpress` | `modern_wordpress_live` |
 | `ed-tech.co` | GOV.UK Design System Baseline | `/var/www/html/government` | `wpgovernment_live` |
 | `notheretofuckspiders.art` | Cyber-Noir Storytelling Laboratory | `/var/www/html/notheretofuckspiders` | `wpnotheretofuckspiders_live` |

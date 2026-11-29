@@ -1,6 +1,6 @@
 # Monorepo Topology & Cross-Subdomain Security Architecture
 
-This document specifies the architectural topology, cross-subdomain security boundaries, and supply chain controls for managing multiple WordPress properties (such as `modern-wordpress.pro` and `learn.modern-wordpress.pro`) within a single unified monorepo.
+This document specifies the architectural topology, cross-subdomain security boundaries, and supply chain controls for managing multiple WordPress properties (such as `modern-wordpress.pro` and `app.modern-wordpress.pro`) within a single unified monorepo.
 
 ---
 
@@ -22,23 +22,23 @@ modern-wordpress/
 │
 └── sites/                         <-- Per-site configuration & runtime boundaries
     ├── portal/                    <-- modern-wordpress.pro (Documentation & landing)
-    └── learn/                     <-- learn.modern-wordpress.pro (LMS & course app)
+    └── app/                       <-- app.modern-wordpress.pro (Isolated tenant app)
 
 ================================================================================
 DEPLOYMENT & RUNTIME LAYER (Isolated Production Containers)
 ================================================================================
 [ Reverse Proxy / Caddy or Nginx (TLS Termination) ]
        │                                     │
-       │ https://modern-wordpress.pro        │ https://learn.modern-wordpress.pro
+       │ https://modern-wordpress.pro        │ https://app.modern-wordpress.pro
        ▼                                     ▼
-[ Container: portal-wp ]              [ Container: learn-wp ]
-  ├── Docroot: /var/www/html/portal     ├── Docroot: /var/www/html/learn
+[ Container: portal-wp ]              [ Container: app-wp ]
+  ├── Docroot: /var/www/html/portal     ├── Docroot: /var/www/html/app
   ├── PHP-FPM Pool                      ├── PHP-FPM Pool
   ├── Isolated WP Salts                 ├── Isolated WP Salts
   ▼                                     ▼
-[ Network: portal-net ]               [ Network: learn-net ]
-  ├── Container: portal-db (MariaDB)    ├── Container: learn-db (MariaDB)
-  └── Container: portal-redis           └── Container: learn-redis
+[ Network: portal-net ]               [ Network: app-net ]
+  ├── Container: portal-db (MariaDB)    ├── Container: app-db (MariaDB)
+  └── Container: portal-redis           └── Container: app-redis
 ```
 
 A monorepo provides a single source of truth for packages, tests, and agent directives. However, running these properties as a single shared WordPress Multisite (WPMU) runtime creates catastrophic security and operational failure modes. Production deployments must keep container runtimes, databases, and networks strictly separated.
@@ -52,7 +52,7 @@ Deploying services on adjacent subdomains under the same apex domain (`modern-wo
 ### Vector 1: Cross-Subdomain Cookie & Session Hijacking
 By default, cookies set without an explicit domain attribute are bound to the host that issued them. However:
 - If a plugin or misconfigured server directive issues session or auth cookies with `Domain=.modern-wordpress.pro`, those cookies become readable by scripts and HTTP requests across all subdomains.
-- An arbitrary file upload or Cross-Site Scripting (XSS) vulnerability on `learn.modern-wordpress.pro` could therefore harvest administrative session tokens belonging to `modern-wordpress.pro`.
+- An arbitrary file upload or Cross-Site Scripting (XSS) vulnerability on `app.modern-wordpress.pro` could therefore harvest administrative session tokens belonging to `modern-wordpress.pro`.
 
 **Enforced Mitigation**:
 1. Never set the cookie domain wildcard (`.modern-wordpress.pro`).
@@ -61,8 +61,8 @@ By default, cookies set without an explicit domain attribute are bound to the ho
    // sites/portal/wp-config.php
    define('COOKIE_DOMAIN', 'modern-wordpress.pro');
 
-   // sites/learn/wp-config.php
-   define('COOKIE_DOMAIN', 'learn.modern-wordpress.pro');
+   // sites/app/wp-config.php
+   define('COOKIE_DOMAIN', 'app.modern-wordpress.pro');
    ```
 3. Enforce `HttpOnly`, `Secure`, and `SameSite=Lax` (or `SameSite=Strict`) on all authentication cookies.
 
@@ -72,7 +72,7 @@ By default, cookies set without an explicit domain attribute are bound to the ho
 WordPress uses cryptographic salt strings (`AUTH_KEY`, `SECURE_AUTH_SALT`, `NONCE_KEY`, `NONCE_SALT`) to generate password hashes and cross-site request forgery (CSRF) nonces.
 
 If multiple sites share the same codebase without independent salt configuration:
-- An administrative nonce generated on `learn.modern-wordpress.pro` could remain valid if replayed against an identical action hook on `modern-wordpress.pro`.
+- An administrative nonce generated on `app.modern-wordpress.pro` could remain valid if replayed against an identical action hook on `modern-wordpress.pro`.
 - A compromised database credential on one instance allows pre-computed offline hash attacks against users across the other domain.
 
 **Enforced Mitigation**:
@@ -84,26 +84,26 @@ If multiple sites share the same codebase without independent salt configuration
 ### Vector 3: Shared Database Blast Radius
 In legacy WordPress Multisite setups, all subdomains share one database instance with prefixed tables (`wp_`, `wp_2_`). This creates severe security issues:
 - **Privilege Escalation**: SQL injection in any single plugin compromises the entire network across all subdomains.
-- **Data Cross-Contamination**: A student user in the course database could be escalated into an administrator on the primary apex site if a plugin performs un-scoped database queries.
-- **Denial of Service**: Heavy course queries or student test workloads on `learn.` can lock tables or exhaust database connection pools, bringing down the primary site.
+- **Data Cross-Contamination**: A lower-privileged user in the secondary database could be escalated into an administrator on the primary apex site if a plugin performs un-scoped database queries.
+- **Denial of Service**: Heavy workloads on `app.` can lock tables or exhaust database connection pools, bringing down the primary site.
 
 **Enforced Mitigation**:
-- Strict container network isolation. `sites/portal` and `sites/learn` communicate exclusively with their own dedicated database containers across private, non-overlapping Docker bridge networks.
+- Strict container network isolation. `sites/portal` and `sites/app` communicate exclusively with their own dedicated database containers across private, non-overlapping Docker bridge networks.
 
 ---
 
 ### Vector 4: Object Cache (Redis / Memcached) Key Pollution
 If multiple WordPress installations point to a single Redis instance:
 - By default, WordPress uses standard numerical object cache keys (`wp:options:alloptions`).
-- Without strict namespace segregation, cache writes from `learn.` can overwrite cached options, user roles, or transients on `modern-wordpress.pro`.
+- Without strict namespace segregation, cache writes from `app.` can overwrite cached options, user roles, or transients on `modern-wordpress.pro`.
 
 **Enforced Mitigation**:
 - Prefer dedicated Redis container instances per site.
 - If Redis is shared across services, mandatory distinct database numbers and unique cache salts must be declared in `wp-config.php`:
   ```php
-  // sites/learn/wp-config.php
+  // sites/app/wp-config.php
   define('WP_REDIS_DATABASE', 2);
-  define('WP_CACHE_KEY_SALT', 'mwp_learn_');
+  define('WP_CACHE_KEY_SALT', 'mwp_app_');
   ```
 
 ---
@@ -158,7 +158,7 @@ Because internal packages in `packages/` are consumed by multiple production sit
            │
            ▼ (Compilation & Artifact Packaging)
 [ sites/portal ] ─── Deploy ───► modern-wordpress.pro
-[ sites/learn ]  ─── Deploy ───► learn.modern-wordpress.pro
+[ sites/app ]    ─── Deploy ───► app.modern-wordpress.pro
 ```
 
 ### Verification Pipeline
@@ -172,7 +172,7 @@ Because internal packages in `packages/` are consumed by multiple production sit
 
 ## 5. Cross-Origin Resource Sharing (CORS) & REST API Security
 
-When `learn.modern-wordpress.pro` requests resources or dispatches API queries to `modern-wordpress.pro`:
+When `app.modern-wordpress.pro` requests resources or dispatches API queries to `modern-wordpress.pro`:
 - Never use wildcard CORS headers (`Access-Control-Allow-Origin: *`) on authenticated endpoints.
 - Declare explicit origin allowlists verifying the exact requesting subdomain.
 - Enforce custom HTTP headers or application tokens for server-to-server webhook communications between subdomains.
