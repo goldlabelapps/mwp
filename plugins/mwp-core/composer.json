@@ -1,0 +1,15 @@
+{
+  "name": "modern-wordpress/mwp-core",
+  "version": "0.6.1",
+  "description": "Architectural platform foundation delivering centralised runtime settings, transactional email delivery, SVG vector governance, and Open Graph media services.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "ModernWordPress\\Core\\": "src/"
+    }
+  }
+}

@@ -1,0 +1,393 @@
+/*
+Theme Name: Brutalist
+Theme URI: https://modern-wordpress.pro
+Author: Modern WordPress
+Author URI: https://modern-wordpress.pro
+Description: A high-assurance, brutalist block theme featuring Tokyo cyber noir aesthetics, atmospheric dark-mode architecture, and strict WCAG 2.2 Level AA accessibility compliance.
+Version: 0.6.1
+Requires at least: 6.7
+Tested up to: 6.7
+Requires PHP: 8.2
+License: GNU General Public License v2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: mwp_brutalist
+Tags: block-theme, full-site-editing, accessibility-ready, custom-colors, custom-typography
+*/
+
+/* Antigravity Micro-Reset & Base */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  tab-size: 4;
+  scroll-behavior: smooth;
+  background-color: var(--wp--preset--color--base, #0b0d13);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: var(--wp--preset--font-family--space-grotesk, "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  line-height: 1.65;
+  background-color: var(--wp--preset--color--base, #0b0d13);
+  color: var(--wp--preset--color--contrast, #f4f5f8);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+ul, menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* ==========================================================================
+   Brutalist Dark Mode Tokens (Universal & Invariant)
+   ========================================================================== */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --wp--preset--color--base: #0b0d13;
+  --wp--preset--color--surface: #171717;
+  --wp--preset--color--surface-elevated: #1e2230;
+  --wp--preset--color--surface-highest: #262b3a;
+  --wp--preset--color--divider: #475569;
+  --wp--preset--color--contrast: #f8fafc;
+  --wp--preset--color--contrast-secondary: #cbd5e1;
+  --wp--preset--color--muted: #94a3b8;
+  --wp--preset--color--ink: #475569;
+  --wp--preset--color--teal: #15868f;
+  --wp--preset--color--teal-dark: #136e75;
+  --wp--preset--color--teal-light: #17a1ac;
+  --wp--preset--color--coral: #e4874c;
+  --wp--preset--color--coral-dark: #d4763a;
+  --wp--preset--color--cyan: #17a1ac;
+  --wp--preset--color--neon-pink: #ff007f;
+  --wp--preset--color--amber: #e4874c;
+}
+
+/* Link Aesthetics */
+a {
+  color: var(--wp--preset--color--cyan, #00f0ff);
+  text-decoration: none;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+a:hover {
+  color: var(--wp--preset--color--neon-pink, #ff007f);
+  text-decoration: none;
+}
+
+/* WCAG 2.2 AA High-Visibility Focus Ring */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--wp--preset--color--cyan, #00f0ff) !important;
+  outline-offset: 3px !important;
+}
+
+/* Accessible Skip Link */
+.skip-link {
+  position: absolute;
+  top: -9999px;
+  left: 1.5rem;
+  z-index: 100000;
+  padding: 0.75rem 1.5rem;
+  background: var(--wp--preset--color--surface-elevated, #1e2230);
+  color: var(--wp--preset--color--contrast, #f4f5f8);
+  border: 1px solid var(--wp--preset--color--cyan, #00f0ff);
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.skip-link:focus {
+  top: 1.5rem;
+}
+
+/* Antigravity Frosted Glass Header */
+.site-header-frosted {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  background: rgba(11, 13, 19, 0.82) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.08));
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+/* Antigravity Card Grid Matrix */
+.antigravity-card {
+  position: relative;
+  background: var(--wp--preset--color--surface, #141722) !important;
+  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.08)) !important;
+  border-radius: 16px !important;
+  padding: 1.75rem !important;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+  display: flex;
+  flex-direction: column;
+  justifyContent: space-between;
+  cursor: pointer;
+}
+
+.antigravity-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--wp--preset--color--cyan, #00f0ff) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25), 0 0 20px rgba(0, 240, 255, 0.15);
+}
+
+.antigravity-card:hover .wp-block-post-title a {
+  color: var(--wp--preset--color--cyan, #00f0ff) !important;
+}
+
+/* Stretched Link: whole card clicks through to post content */
+.antigravity-card .wp-block-post-title a::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+}
+
+/* Allow taxonomy tags/categories to remain independently clickable */
+.antigravity-card .wp-block-post-terms a,
+.antigravity-card .wp-block-post-date time {
+  position: relative;
+  z-index: 2;
+}
+
+/* Full-Width List Card Architecture */
+.antigravity-card--full-width {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+ul.wp-block-post-template:not(.is-layout-grid) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1.5rem !important;
+  width: 100% !important;
+  padding-left: 0 !important;
+  margin: 0 !important;
+  list-style: none !important;
+}
+
+ul.wp-block-post-template:not(.is-layout-grid) > li {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+/* Pill Badges */
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--wp--preset--color--cyan, #00f0ff);
+  width: fit-content;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* Neo-Brutalist Outline Pill Button */
+.wp-block-button.is-style-outline .wp-block-button__link {
+  border: 2px solid var(--wp--preset--color--ink, #2A2A2A) !important;
+  color: var(--wp--preset--color--contrast, #18181B) !important;
+  background-color: var(--wp--preset--color--surface, #FFFFFF) !important;
+  border-radius: 9999px !important;
+  box-shadow: 3px 3px 0px 0px var(--wp--preset--color--ink, #2A2A2A) !important;
+  font-weight: 700 !important;
+  transition: all 0.15s ease !important;
+}
+
+.wp-block-button.is-style-outline .wp-block-button__link:hover {
+  background-color: rgba(21, 134, 143, 0.12) !important;
+  color: var(--wp--preset--color--teal, #15868F) !important;
+  border-color: var(--wp--preset--color--teal, #15868F) !important;
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 4px 4px 0px 0px var(--wp--preset--color--teal, #15868F) !important;
+}
+
+/* Theme Toggle Button (WCAG 44x44px Touch Target) */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--wp--preset--color--contrast, #f4f5f8);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--wp--preset--color--cyan, #00f0ff);
+}
+
+/* Code Snippet Polish */
+pre.wp-block-code {
+  background: var(--wp--preset--color--surface, #141722) !important;
+  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.08)) !important;
+  border-radius: 12px !important;
+}
+
+/* Tag Cloud & Badge Architecture */
+.wp-block-tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.625rem;
+  align-items: center;
+  margin: 1.5rem 0;
+  line-height: 1.4;
+}
+
+.wp-block-tag-cloud a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+  background-color: var(--wp--preset--color--surface-elevated, #1e2230);
+  border: 1px solid var(--wp--preset--color--divider, #475569);
+  color: var(--wp--preset--color--contrast, #f8fafc);
+  text-decoration: none;
+  font-size: 0.875rem !important;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.wp-block-tag-cloud a:hover {
+  background-color: var(--wp--preset--color--surface-highest, #262b3a);
+  border-color: var(--wp--preset--color--teal, #15868f);
+  color: var(--wp--preset--color--teal-light, #17a1ac);
+}
+
+.wp-block-tag-cloud a .tag-link-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  background: var(--wp--preset--color--surface-highest, #262b3a);
+  color: var(--wp--preset--color--contrast-secondary, #cbd5e1);
+}
+
+/* Footer & List-Style Tag Cloud Architecture */
+footer .wp-block-tag-cloud,
+.wp-block-tag-cloud.is-style-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0;
+  line-height: 1.65;
+}
+
+footer .wp-block-tag-cloud a,
+.wp-block-tag-cloud.is-style-list a {
+  display: inline;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--wp--preset--color--contrast, #ffffff);
+  font-size: 0.8125rem !important;
+  font-weight: 400;
+  line-height: 1.65;
+  margin: 0;
+  transition: color 0.15s ease;
+}
+
+footer .wp-block-tag-cloud a:hover,
+.wp-block-tag-cloud.is-style-list a:hover {
+  background: transparent !important;
+  border: none;
+  color: var(--wp--preset--color--teal-light, #17a1ac);
+  text-decoration: underline;
+}
+
+/* Footer Categories List Alignment */
+footer .wp-block-categories {
+  font-size: 0.8125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+footer .wp-block-categories li {
+  line-height: 1.65;
+  margin: 0;
+}
+
+footer .wp-block-categories li a {
+  color: var(--wp--preset--color--contrast, #ffffff);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+footer .wp-block-categories li a:hover {
+  color: var(--wp--preset--color--teal-light, #17a1ac);
+  text-decoration: underline;
+}
+
+/* Modern Flash Ident Hero Stage */
+.mwp-flash-hero {
+  width: 100%;
+  height: 250px;
+  min-height: 250px;
+  max-height: 250px;
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: #000000;
+  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.12));
+  box-sizing: border-box;
+}
+
+.mwp-flash-hero .flash-stage,
+.mwp-flash-hero .flash-ident {
+  width: 100% !important;
+  height: 250px !important;
+  min-height: 250px !important;
+  max-height: 250px !important;
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

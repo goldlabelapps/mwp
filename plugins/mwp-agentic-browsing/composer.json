@@ -1,0 +1,15 @@
+{
+  "name": "modern-wordpress/mwp-agentic-browsing",
+  "version": "0.6.1",
+  "description": "Agentic browsing and WebMCP engine delivering machine discovery via /llms.txt, declarative and imperative tool registration, and accessibility tree integrity for Google Lighthouse compliance.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "ModernWordPress\\AgenticBrowsing\\": "src/"
+    }
+  }
+}

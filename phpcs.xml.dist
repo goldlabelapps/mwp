@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<ruleset name="Modern WordPress Coding Standards">
+    <description>Modern WordPress Coding Standards configuration for goldlabelapps/mwp.</description>
+
+    <file>plugins/mwp-core</file>
+    <file>plugins/mwp-customers</file>
+    <file>plugins/mwp-pwa</file>
+    <file>plugins/mwp-agentic-browsing</file>
+    <file>plugins/mwp-lingua</file>
+    <file>plugins/mwp-share</file>
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+    <exclude-pattern>*/node_modules/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+
+    <!-- Enforce WordPress Coding Standards baseline -->
+    <rule ref="WordPress">
+        <!-- Allow modern PSR-12 4-space indentation for OOP architecture -->
+        <exclude name="Generic.WhiteSpace.DisallowSpaceIndent"/>
+        <exclude name="Generic.WhiteSpace.ScopeIndent"/>
+        <!-- Allow camelCase method names in PSR-4 object-oriented classes -->
+        <exclude name="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid"/>
+        <!-- Allow PSR-4 class filenames -->
+        <exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+        <exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
+        <!-- Allow short array syntax -->
+        <exclude name="Generic.Arrays.DisallowShortArraySyntax"/>
+        <exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+        <!-- Allow 2-space indentation in block patterns and templates -->
+        <exclude name="Universal.WhiteSpace.PrecisionAlignment"/>
+    </rule>
+
+    <!-- Enforce PHP 8.2+ compatibility -->
+    <config name="testVersion" value="8.2-"/>
+    <config name="minimum_supported_wp_version" value="6.7"/>
+</ruleset>

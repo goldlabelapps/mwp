@@ -1,0 +1,18 @@
+/**
+ * Per-block style for core/code
+ *
+ * @package WP_Lab_Theme
+ */
+
+.wp-block-code {
+  position: relative;
+  border: 1px solid var(--wp--preset--color--border, #334155);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  overflow-x: auto;
+}
+
+.wp-block-code code {
+  font-family: var(--wp--preset--font-family--system-mono, monospace);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}

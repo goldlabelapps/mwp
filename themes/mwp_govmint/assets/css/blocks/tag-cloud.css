@@ -1,0 +1,42 @@
+/**
+ * GOV.UK Tag Cloud Block Component Styles
+ *
+ * Implements clean, accessible standard link styling conforming to GDS
+ * typography without boxed buttons or pill containers.
+ */
+
+.wp-block-tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 1.5rem;
+  margin-bottom: 2rem;
+  line-height: 1.5;
+}
+
+.wp-block-tag-cloud a {
+  display: inline;
+  color: var(--wp--preset--color--primary, #1d70b8);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.wp-block-tag-cloud a:hover {
+  color: #003078;
+  text-decoration-thickness: 2px;
+}
+
+.wp-block-tag-cloud a:focus-visible {
+  outline: 3px solid transparent;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  text-decoration: none !important;
+}
+
+.wp-block-tag-cloud a .tag-link-count {
+  margin-left: 0.25rem;
+  font-weight: 400;
+  color: var(--wp--preset--color--secondary, #505a5f);
+}

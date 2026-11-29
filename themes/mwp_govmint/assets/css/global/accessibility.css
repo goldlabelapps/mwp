@@ -1,0 +1,911 @@
+/**
+ * Global Accessibility & Focus Invariants (GOV.UK GDS Standard)
+ *
+ * Enforces WCAG 2.2 Level AA focus visibility, GDS yellow focus highlight,
+ * skip link visibility, GDS typography fallbacks, and system reduced motion preferences.
+ * In accordance with GDS font licensing guidelines for non-crown and independent implementations,
+ * standard system sans-serif stacks are declared to eliminate external network dependencies and IP leakage.
+ *
+ * @package ModernWordPress\Theme\Govmint
+ */
+
+/* Global GDS Typography Baseline */
+body,
+button,
+input,
+select,
+textarea,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+a,
+li {
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Canonical GOV.UK High-Visibility Accessible Focus Ring */
+:focus-visible {
+  outline: 3px solid transparent;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  text-decoration: none !important;
+}
+
+/* Fallback for keyboard focus */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid transparent;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+}
+
+/* Respect user system motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Canonical GOV.UK Skip Link */
+.govuk-skip-link,
+.skip-link.screen-reader-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.govuk-skip-link:focus,
+.skip-link.screen-reader-text:focus {
+  position: static;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  clip: auto;
+  white-space: normal;
+  padding: 10px 15px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  background-color: #ffdd00 !important;
+  color: #0b0c0c !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  text-decoration: underline;
+  z-index: 10000;
+}
+
+/* Canonical GOV.UK Contextual Breadcrumbs */
+.govuk-breadcrumbs {
+  margin-top: 15px;
+  margin-bottom: 25px;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.govuk-breadcrumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.govuk-breadcrumbs__list-item {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.govuk-breadcrumbs__list-item + .govuk-breadcrumbs__list-item::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 10px;
+  border-top: 2px solid #505a5f;
+  border-right: 2px solid #505a5f;
+  transform: rotate(45deg);
+}
+
+.govuk-breadcrumbs__link {
+  color: #1d70b8;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.1em;
+}
+
+.govuk-breadcrumbs__link:hover {
+  text-decoration-thickness: 3px;
+  color: #003078;
+}
+
+.govuk-breadcrumbs__link:focus-visible {
+  outline: 3px solid transparent;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  text-decoration: none !important;
+}
+
+/* Canonical GOV.UK Back Link Component */
+.govuk-back-link {
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 1rem;
+  line-height: 1.25;
+  display: inline-block;
+  position: relative;
+  margin-top: 15px;
+  margin-bottom: 25px;
+  padding-left: 14px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.1em;
+  color: #0b0c0c;
+}
+
+.govuk-back-link:hover {
+  text-decoration-thickness: 3px;
+  color: #0b0c0c;
+}
+
+.govuk-back-link:focus-visible {
+  outline: 3px solid transparent;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  text-decoration: none !important;
+}
+
+.govuk-back-link::before {
+  display: block;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-color: transparent;
+  clip-path: polygon(0% 50%, 100% 100%, 100% 0%);
+  border-width: 5px 6px 5px 0;
+  border-right-color: inherit;
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  margin: auto;
+}
+
+/* Canonical GOV.UK Caption & Headings */
+.govuk-caption-xl {
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.6875rem;
+  line-height: 1.15;
+  font-weight: 400;
+  color: #505a5f;
+  display: block;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 640px) {
+  .govuk-caption-xl {
+    font-size: 1.25rem;
+  }
+}
+
+.govuk-caption-xl a {
+  color: #505a5f;
+  text-decoration: none;
+}
+
+.govuk-caption-xl a:hover {
+  text-decoration: underline;
+  color: #0b0c0c;
+}
+
+.govuk-heading-xl {
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 3rem;
+  line-height: 1.1;
+  font-weight: 700;
+  color: #0b0c0c;
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 640px) {
+  .govuk-heading-xl {
+    font-size: 2rem;
+    line-height: 1.15;
+  }
+}
+
+/* Canonical GOV.UK Publication & Guidance Metadata Component */
+.govuk-metadata {
+  margin: 20px 0 30px;
+  padding: 16px 0;
+  border-top: 1px solid #b1b4b6;
+  border-bottom: 1px solid #b1b4b6;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: #505a5f;
+}
+
+.wp-block-post-template .govuk-metadata {
+  border-top: none;
+  border-bottom: none;
+  margin: 6px 0 10px;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.govuk-metadata__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+  padding: 0;
+}
+
+.govuk-metadata__item {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.govuk-metadata__term {
+  font-weight: 700;
+  color: #0b0c0c;
+  margin: 0;
+}
+
+.govuk-metadata__definition {
+  margin: 0;
+  color: #505a5f;
+}
+
+.govuk-metadata__definition a {
+  color: #1d70b8;
+  text-decoration: underline;
+}
+
+.govuk-metadata__definition a:hover {
+  color: #003078;
+}
+
+/* Canonical GOV.UK Related Navigation Sidebar */
+.gem-c-related-navigation {
+  border-top: none;
+  padding-top: 0;
+  margin-bottom: 30px;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.gem-c-related-navigation__nav,
+.gem-c-related-navigation > nav:not(.mwp-lingua-switcher) {
+  border-top: 2px solid #1d70b8;
+  padding-top: 15px;
+}
+
+/* Sidebar Share & Lingua Action Row */
+.gem-c-related-navigation__section--actions,
+.gem-c-related-navigation__section--lingua {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+.gem-c-related-navigation__section--actions > *,
+.gem-c-related-navigation__section--lingua > * {
+  margin: 0 !important;
+  margin-block: 0 !important;
+}
+
+.gem-c-related-navigation__section--actions .wp-block-buttons,
+.gem-c-related-navigation__section--lingua .wp-block-buttons {
+  margin: 0 !important;
+  margin-block: 0 !important;
+  display: inline-flex;
+  align-items: center;
+}
+
+.gem-c-related-navigation__section--actions .wp-block-button,
+.gem-c-related-navigation__section--lingua .wp-block-button {
+  margin: 0 !important;
+  margin-block: 0 !important;
+  display: inline-flex;
+  align-items: center;
+}
+
+.gem-c-related-navigation__section--actions .mwp-share-trigger-btn,
+.gem-c-related-navigation__section--lingua .mwp-share-trigger-btn {
+  margin: 0 !important;
+  margin-bottom: 0 !important;
+  vertical-align: middle !important;
+}
+
+.gem-c-related-navigation__section--actions .mwp-lingua-switcher,
+.gem-c-related-navigation__section--lingua .mwp-lingua-switcher {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 !important;
+  margin-block: 0 !important;
+  vertical-align: middle !important;
+}
+
+.gem-c-related-navigation__section--actions .mwp-lingua-list,
+.gem-c-related-navigation__section--lingua .mwp-lingua-list {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.gem-c-related-navigation__section--actions .mwp-lingua-item,
+.gem-c-related-navigation__section--lingua .mwp-lingua-item {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.gem-c-related-navigation__section--actions .mwp-lingua-toggle-btn,
+.gem-c-related-navigation__section--lingua .mwp-lingua-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 !important;
+  vertical-align: middle !important;
+}
+
+.gem-c-related-navigation__main-heading {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #0b0c0c;
+  margin: 0 0 12px 0;
+}
+
+.gem-c-related-navigation__section-link {
+  color: #1d70b8;
+  text-decoration: underline;
+}
+
+.gem-c-related-navigation__section-link:hover {
+  color: #003078;
+}
+
+/* Canonical GOV.UK Pagination / Post Navigation Links */
+.govuk-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 20px;
+  margin-top: 40px;
+  margin-bottom: 30px;
+  padding-top: 25px;
+  border-top: 1px solid #b1b4b6;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.govuk-pagination .wp-block-post-navigation-link {
+  max-width: 48%;
+}
+
+.govuk-pagination a {
+  display: inline-block;
+  color: #1d70b8;
+  font-weight: 700;
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  text-decoration: underline;
+}
+
+.govuk-pagination a:hover {
+  color: #003078;
+}
+
+/* Contents List in Guides */
+.gem-c-contents-list {
+  margin-bottom: 30px;
+  font-family: "GDS Transport", arial, sans-serif;
+}
+
+.gem-c-contents-list__title {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #0b0c0c;
+}
+
+.gem-c-contents-list__list {
+  padding-left: 0;
+  list-style: none;
+  margin: 0;
+}
+
+.gem-c-contents-list__list-item {
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  margin-bottom: 6px;
+  color: #0b0c0c;
+}
+
+.gem-c-contents-list__list-item--active {
+  font-weight: 700;
+}
+
+.gem-c-contents-list__link {
+  color: #1d70b8;
+  text-decoration: underline;
+}
+
+.gem-c-contents-list__link:hover {
+  color: #003078;
+}
+
+/* Application / Info Notice */
+.application-notice.info-notice {
+  border-left: 10px solid #b1b4b6;
+  padding: 15px;
+  margin: 25px 0;
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  background-color: transparent;
+}
+
+/* GOV.UK Browse Taxonomy - Inverse Header */
+.gem-c-inverse-header {
+  width: 100%;
+  background-color: #d2e2f1;
+  margin-bottom: 30px;
+  padding: 25px 0 35px;
+  box-sizing: border-box;
+  font-family: "GDS Transport", arial, sans-serif;
+}
+
+.gem-c-inverse-header .gem-c-lead-paragraph {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  font-weight: 400;
+  color: #0b0c0c;
+  margin: 0;
+}
+
+/* GOV.UK Browse Taxonomy - Action Links ("Most viewed") */
+.gem-c-action-link {
+  display: flex;
+  align-items: center;
+  margin-bottom: 15px;
+  font-family: "GDS Transport", arial, sans-serif;
+}
+
+.gem-c-action-link__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  margin-right: 12px;
+  line-height: 1;
+}
+
+.gem-c-action-link__svg {
+  width: 28px;
+  height: 28px;
+}
+
+.gem-c-action-link__svg .gem-c-action-link__icon__circle {
+  fill: #d2e2f1;
+}
+
+.gem-c-action-link__svg .gem-c-action-link__icon__arrow {
+  fill: #000000;
+}
+
+.gem-c-action-link__link {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  color: #1d70b8;
+  text-decoration: underline;
+  line-height: 1.3;
+}
+
+.gem-c-action-link__link:hover {
+  color: #003078;
+}
+
+/* GOV.UK Browse Taxonomy - Topic Cards */
+.gem-c-cards {
+  margin-top: 10px;
+  margin-bottom: 40px;
+  font-family: "GDS Transport", arial, sans-serif;
+}
+
+.gem-c-cards__heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: #0b0c0c;
+}
+
+.gem-c-cards__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid #cecece;
+}
+
+.gem-c-cards__list-item {
+  border-bottom: 1px solid #cecece;
+  padding: 18px 0 22px;
+  position: relative;
+}
+
+.gem-c-cards__sub-heading {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+  line-height: 1.25;
+}
+
+.gem-c-cards__link {
+  color: #1d70b8;
+  text-decoration: underline;
+}
+
+.gem-c-cards__link:hover {
+  color: #003078;
+}
+
+.gem-c-cards__description {
+  font-size: 1rem;
+  line-height: 1.4;
+  color: #0b0c0c;
+  margin: 0;
+}
+
+/* Suppress featured images in Govmint (GDS editorial baseline) */
+.wp-block-post-featured-image,
+.attachment-post-thumbnail,
+.mwp-featured-image-fallback {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Modern WordPress Share Suite - GDS Accessibility & Standards Alignment
+   ========================================================================== */
+
+/* GDS Design Tokens for Share Suite in Govmint (High-Assurance Light Theme) */
+body.wp-theme-mwp_govmint,
+.wp-theme-mwp_govmint,
+#mwp-share-modal-root {
+  --mwp-share-bg: #ffffff;
+  --mwp-share-text: #0b0c0c;
+  --mwp-share-muted: #505a5f;
+  --mwp-share-border: #b1b4b6;
+  --mwp-share-primary: #00703c;
+  --mwp-share-primary-hover: #005a30;
+  --mwp-share-focus: #ffdd00;
+  --mwp-share-overlay: rgba(11, 12, 12, 0.65);
+  --mwp-share-radius: 0px;
+}
+
+/* GDS Button Standard for Share Trigger Buttons */
+.wp-theme-mwp_govmint .mwp-share-trigger-btn {
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 1.1875rem !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 44px !important;
+  min-width: 44px !important;
+  padding: 8px 10px 7px !important;
+  border: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background-color: #00703c !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 0 #002d18 !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  user-select: none !important;
+}
+
+.wp-theme-mwp_govmint .mwp-share-trigger-btn:hover {
+  background-color: #005a30 !important;
+  color: #ffffff !important;
+  transform: none !important;
+  box-shadow: 0 2px 0 #002d18 !important;
+}
+
+.wp-theme-mwp_govmint .mwp-share-trigger-btn:active {
+  top: 2px;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.wp-theme-mwp_govmint .mwp-share-trigger-btn:focus,
+.wp-theme-mwp_govmint .mwp-share-trigger-btn:focus-visible {
+  border-color: #ffdd00 !important;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  outline: 3px solid transparent !important;
+}
+
+/* Secondary GDS Share Button */
+.wp-theme-mwp_govmint .govuk-button--secondary.mwp-share-trigger-btn,
+.wp-theme-mwp_govmint .is-style-secondary .mwp-share-trigger-btn {
+  background-color: #f3f2f1 !important;
+  color: #0b0c0c !important;
+  box-shadow: 0 2px 0 #929a9e !important;
+  border: 2px solid transparent !important;
+}
+
+.wp-theme-mwp_govmint .govuk-button--secondary.mwp-share-trigger-btn:hover,
+.wp-theme-mwp_govmint .is-style-secondary .mwp-share-trigger-btn:hover {
+  background-color: #dbdad9 !important;
+  color: #0b0c0c !important;
+  box-shadow: 0 2px 0 #929a9e !important;
+}
+
+.wp-theme-mwp_govmint .govuk-button--secondary.mwp-share-trigger-btn:active,
+.wp-theme-mwp_govmint .is-style-secondary .mwp-share-trigger-btn:active {
+  top: 2px;
+  box-shadow: none !important;
+}
+
+.wp-theme-mwp_govmint .govuk-button--secondary.mwp-share-trigger-btn:focus,
+.wp-theme-mwp_govmint .govuk-button--secondary.mwp-share-trigger-btn:focus-visible,
+.wp-theme-mwp_govmint .is-style-secondary .mwp-share-trigger-btn:focus,
+.wp-theme-mwp_govmint .is-style-secondary .mwp-share-trigger-btn:focus-visible {
+  border-color: #ffdd00 !important;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  outline: 3px solid transparent !important;
+}
+
+/* Action Dialog Modal GDS Framing & Surfaces */
+#mwp-share-modal-root .mwp-action-dialog-frame {
+  background-color: #ffffff !important;
+  color: #0b0c0c !important;
+  border-radius: 0 !important;
+  border: 2px solid #0b0c0c !important;
+  box-shadow: 0 10px 25px rgba(11, 12, 12, 0.25) !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-header {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #b1b4b6 !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-title {
+  color: #0b0c0c !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-size: 1.25rem !important;
+  font-weight: 700 !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-badge {
+  border-radius: 0 !important;
+  background-color: #f3f2f1 !important;
+  color: #00703c !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-close-btn {
+  color: #0b0c0c !important;
+  border-radius: 0 !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-close-btn:hover {
+  background-color: #f3f2f1 !important;
+  color: #0b0c0c !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-close-btn:focus,
+#mwp-share-modal-root .mwp-action-dialog-close-btn:focus-visible {
+  background-color: #ffdd00 !important;
+  color: #0b0c0c !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  outline: 3px solid transparent !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-body {
+  background-color: #ffffff !important;
+  color: #0b0c0c !important;
+}
+
+/* Copy Input Row */
+#mwp-share-modal-root .mwp-share-copy-input {
+  background-color: #ffffff !important;
+  color: #0b0c0c !important;
+  border: 2px solid #0b0c0c !important;
+  border-radius: 0 !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-size: 1rem !important;
+}
+
+#mwp-share-modal-root .mwp-share-copy-input:focus,
+#mwp-share-modal-root .mwp-share-copy-input:focus-visible {
+  border-color: #0b0c0c !important;
+  background-color: #ffffff !important;
+  color: #0b0c0c !important;
+  box-shadow: 0 0 0 3px #ffdd00 !important;
+  outline: 3px solid #0b0c0c !important;
+}
+
+#mwp-share-modal-root .mwp-share-copy-btn {
+  background-color: #00703c !important;
+  color: #ffffff !important;
+  border: 2px solid transparent !important;
+  border-radius: 0 !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 0 #002d18 !important;
+}
+
+#mwp-share-modal-root .mwp-share-copy-btn:hover {
+  background-color: #005a30 !important;
+  color: #ffffff !important;
+}
+
+#mwp-share-modal-root .mwp-share-copy-btn:active {
+  top: 2px;
+  box-shadow: none !important;
+}
+
+#mwp-share-modal-root .mwp-share-copy-btn:focus,
+#mwp-share-modal-root .mwp-share-copy-btn:focus-visible {
+  border-color: #ffdd00 !important;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  outline: 3px solid transparent !important;
+}
+
+/* Channel Buttons in GDS Secondary Style */
+#mwp-share-modal-root .mwp-share-channel-btn {
+  background-color: #f3f2f1 !important;
+  color: #0b0c0c !important;
+  border: 1px solid #b1b4b6 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 2px 0 #929a9e !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-weight: 700 !important;
+}
+
+#mwp-share-modal-root .mwp-share-channel-btn svg {
+  color: #0b0c0c !important;
+  fill: currentColor !important;
+}
+
+#mwp-share-modal-root .mwp-share-channel-btn:hover {
+  background-color: #dbdad9 !important;
+  color: #0b0c0c !important;
+  border-color: #0b0c0c !important;
+  transform: none !important;
+  box-shadow: 0 2px 0 #929a9e !important;
+}
+
+#mwp-share-modal-root .mwp-share-channel-btn:active {
+  top: 2px;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+#mwp-share-modal-root .mwp-share-channel-btn:focus,
+#mwp-share-modal-root .mwp-share-channel-btn:focus-visible {
+  border-color: #ffdd00 !important;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  outline: 3px solid transparent !important;
+}
+
+#mwp-share-modal-root .mwp-share-channel-btn:focus svg,
+#mwp-share-modal-root .mwp-share-channel-btn:focus-visible svg {
+  color: #0b0c0c !important;
+}
+
+#mwp-share-modal-root .mwp-share-channel-label {
+  color: #0b0c0c !important;
+  font-size: 0.8125rem !important;
+  font-weight: 700 !important;
+}
+
+/* QR Drawer */
+#mwp-share-modal-root .mwp-share-qr-drawer {
+  background-color: #f3f2f1 !important;
+  border-top: 1px solid #b1b4b6 !important;
+  padding: 1.25rem !important;
+}
+
+#mwp-share-modal-root .mwp-share-qr-heading {
+  color: #0b0c0c !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-weight: 700 !important;
+}
+
+#mwp-share-modal-root .mwp-share-qr-container {
+  background-color: #ffffff !important;
+  border: 2px solid #0b0c0c !important;
+  border-radius: 0 !important;
+}
+
+/* Mobile Dismissal Button */
+#mwp-share-modal-root .mwp-action-dialog-dismiss-btn {
+  background-color: #f3f2f1 !important;
+  color: #0b0c0c !important;
+  border: 1px solid #b1b4b6 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 2px 0 #929a9e !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-weight: 700 !important;
+  min-height: 44px !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-dismiss-btn:hover {
+  background-color: #dbdad9 !important;
+}
+
+#mwp-share-modal-root .mwp-action-dialog-dismiss-btn:focus,
+#mwp-share-modal-root .mwp-action-dialog-dismiss-btn:focus-visible {
+  border-color: #ffdd00 !important;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  outline: 3px solid transparent !important;
+}
+
+/* Modern Flash Ident Stage */
+.mwp-govmint-flash-ident {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+}
+
+.mwp-flash-hero {
+  width: 100%;
+  height: 250px;
+  min-height: 250px;
+  max-height: 250px;
+  overflow: hidden;
+  background-color: #000000;
+  border: 1px solid #b1b4b6;
+  box-sizing: border-box;
+}
+
+.mwp-flash-hero .flash-stage,
+.mwp-flash-hero .flash-ident {
+  width: 100% !important;
+  height: 250px !important;
+  min-height: 250px !important;
+  max-height: 250px !important;
+}

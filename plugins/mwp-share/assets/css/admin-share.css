@@ -1,0 +1,359 @@
+/**
+ * Modern WordPress Share Suite - Administration Stylesheet
+ */
+
+:root {
+  --mwp-color-text: #1d2327;
+  --mwp-color-text-muted: #50575e;
+  --mwp-color-surface: #ffffff;
+  --mwp-color-surface-subtle: #f6f7f7;
+  --mwp-color-border: #dcdcde;
+  --mwp-color-border-subtle: #f0f0f1;
+  --mwp-radius-sm: 4px;
+  --mwp-radius-md: 8px;
+  --mwp-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.mwp-share-wrap,
+.mwp-admin-wrap {
+  max-width: 1280px;
+  margin: 20px 20px 40px 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  color: var(--mwp-color-text);
+}
+
+/* Masthead Header */
+.mwp-masthead {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--mwp-color-surface);
+  border: 1px solid var(--mwp-color-border);
+  border-radius: var(--mwp-radius-md);
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: var(--mwp-shadow-card);
+}
+
+.mwp-masthead-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.mwp-masthead-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mwp-brand-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  flex-shrink: 0;
+  overflow: visible;
+  box-shadow: none !important;
+}
+
+.mwp-masthead-icon {
+  width: 28px !important;
+  height: 28px !important;
+  display: block !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.mwp-masthead-title-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.wrap .mwp-masthead-title,
+.mwp-masthead-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 28px !important;
+  color: var(--mwp-color-text);
+}
+
+.mwp-masthead-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--mwp-color-text-muted);
+}
+
+.mwp-masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.mwp-chip-version {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--mwp-color-surface-subtle);
+  border: 1px solid var(--mwp-color-border);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  color: var(--mwp-color-text-muted);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+/* Metrics Summary Grid */
+.mwp-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.mwp-metric-card {
+  background: #ffffff;
+  border: 1px solid var(--mwp-color-border);
+  border-radius: var(--mwp-radius-md);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--mwp-shadow-card);
+}
+
+.mwp-metric-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.mwp-metric-val {
+  font-size: 28px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+  margin: 6px 0 2px 0;
+}
+
+.mwp-metric-desc {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* Settings Cards */
+.mwp-card {
+  background: var(--mwp-color-surface);
+  border: 1px solid var(--mwp-color-border);
+  border-radius: var(--mwp-radius-md);
+  box-shadow: var(--mwp-shadow-card);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.mwp-card h2,
+.mwp-card-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+  padding: 0;
+}
+
+.mwp-card .description,
+.mwp-card-desc {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0 0 20px 0;
+}
+
+/* Channels Selection Grid */
+.mwp-channels-selection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.mwp-channel-checkbox-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.mwp-channel-checkbox-card:hover {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.mwp-channel-checkbox-card input[type="checkbox"] {
+  margin: 0;
+}
+
+.mwp-channel-card-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #15868f;
+}
+
+.mwp-channel-card-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #1e293b;
+}
+
+.form-table th {
+  font-weight: 600;
+  color: #1e293b;
+  width: 220px;
+}
+
+.mwp-notice {
+  margin: 1rem 0;
+}
+
+/* Subtle Modern Looking Glass UI Buttons - Baseline Theme Contract */
+.mwp-share-wrap input[type="submit"],
+.mwp-share-wrap .button-primary,
+.mwp-share-wrap .mwp-submit-button,
+.mwp-share-wrap .mwp-btn-primary,
+.mwp-share-wrap button.button-primary,
+.mwp-admin-wrap input[type="submit"],
+.mwp-admin-wrap .button-primary,
+.mwp-admin-wrap .mwp-submit-button,
+.mwp-admin-wrap .mwp-btn-primary,
+.mwp-admin-wrap button.button-primary {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-height: 44px !important;
+  padding: 10px 24px !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  border-radius: 9999px !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  background: linear-gradient(135deg, #15868F 0%, #11727a 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.45), 0 4px 16px -2px rgba(21, 134, 143, 0.4), 0 0 12px 0 rgba(21, 134, 143, 0.2) !important;
+}
+
+.mwp-share-wrap input[type="submit"]:hover,
+.mwp-share-wrap .button-primary:hover,
+.mwp-share-wrap .mwp-submit-button:hover,
+.mwp-share-wrap .mwp-btn-primary:hover,
+.mwp-share-wrap button.button-primary:hover,
+.mwp-admin-wrap input[type="submit"]:hover,
+.mwp-admin-wrap .button-primary:hover,
+.mwp-admin-wrap .mwp-submit-button:hover,
+.mwp-admin-wrap .mwp-btn-primary:hover,
+.mwp-admin-wrap button.button-primary:hover {
+  background: linear-gradient(135deg, #17949e 0%, #136E75 100%) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.65), 0 8px 24px -2px rgba(21, 134, 143, 0.5), 0 0 20px 0 rgba(21, 134, 143, 0.3) !important;
+  transform: translateY(-1.5px) !important;
+}
+
+.mwp-share-wrap input[type="submit"]:active,
+.mwp-share-wrap .button-primary:active,
+.mwp-share-wrap .mwp-submit-button:active,
+.mwp-share-wrap .mwp-btn-primary:active,
+.mwp-share-wrap button.button-primary:active,
+.mwp-admin-wrap input[type="submit"]:active,
+.mwp-admin-wrap .button-primary:active,
+.mwp-admin-wrap .mwp-submit-button:active,
+.mwp-admin-wrap .mwp-btn-primary:active,
+.mwp-admin-wrap button.button-primary:active {
+  transform: translateY(0) scale(0.98) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 2px 8px -1px rgba(21, 134, 143, 0.4) !important;
+}
+
+.mwp-share-wrap input[type="submit"]:focus-visible,
+.mwp-share-wrap .button-primary:focus-visible,
+.mwp-share-wrap .mwp-submit-button:focus-visible,
+.mwp-share-wrap .mwp-btn-primary:focus-visible,
+.mwp-admin-wrap input[type="submit"]:focus-visible,
+.mwp-admin-wrap .button-primary:focus-visible,
+.mwp-admin-wrap .mwp-submit-button:focus-visible,
+.mwp-admin-wrap .mwp-btn-primary:focus-visible {
+  outline: 2px solid #15868f !important;
+  outline-offset: 2px !important;
+}
+
+:root[data-theme="dark"] .mwp-share-wrap input[type="submit"],
+:root[data-theme="dark"] .mwp-share-wrap .button-primary,
+:root[data-theme="dark"] .mwp-share-wrap .mwp-submit-button,
+:root[data-theme="dark"] .mwp-share-wrap .mwp-btn-primary,
+:root[data-theme="dark"] .mwp-share-wrap button.button-primary,
+:root[data-theme="dark"] .mwp-admin-wrap input[type="submit"],
+:root[data-theme="dark"] .mwp-admin-wrap .button-primary,
+:root[data-theme="dark"] .mwp-admin-wrap .mwp-submit-button,
+:root[data-theme="dark"] .mwp-admin-wrap .mwp-btn-primary,
+:root[data-theme="dark"] .mwp-admin-wrap button.button-primary {
+  background: linear-gradient(135deg, #15868F 0%, #0e5b61 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.45), 0 4px 20px -2px rgba(0, 0, 0, 0.4), 0 0 16px 0 rgba(21, 134, 143, 0.3);
+}
+
+:root[data-theme="dark"] .mwp-share-wrap input[type="submit"]:hover,
+:root[data-theme="dark"] .mwp-share-wrap .button-primary:hover,
+:root[data-theme="dark"] .mwp-share-wrap .mwp-submit-button:hover,
+:root[data-theme="dark"] .mwp-share-wrap .mwp-btn-primary:hover,
+:root[data-theme="dark"] .mwp-share-wrap button.button-primary:hover,
+:root[data-theme="dark"] .mwp-admin-wrap input[type="submit"]:hover,
+:root[data-theme="dark"] .mwp-admin-wrap .button-primary:hover,
+:root[data-theme="dark"] .mwp-admin-wrap .mwp-submit-button:hover,
+:root[data-theme="dark"] .mwp-admin-wrap .mwp-btn-primary:hover,
+:root[data-theme="dark"] .mwp-admin-wrap button.button-primary:hover {
+  background: linear-gradient(135deg, #1898a2 0%, #15868F 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.7), 0 8px 28px -2px rgba(0, 0, 0, 0.45), 0 0 24px 0 rgba(21, 134, 143, 0.45);
+  transform: translateY(-1.5px) !important;
+}
+
+:root[data-theme="dark"] .mwp-share-wrap input[type="submit"]:active,
+:root[data-theme="dark"] .mwp-share-wrap .button-primary:active,
+:root[data-theme="dark"] .mwp-share-wrap .mwp-submit-button:active,
+:root[data-theme="dark"] .mwp-share-wrap .mwp-btn-primary:active,
+:root[data-theme="dark"] .mwp-share-wrap button.button-primary:active,
+:root[data-theme="dark"] .mwp-admin-wrap input[type="submit"]:active,
+:root[data-theme="dark"] .mwp-admin-wrap .button-primary:active,
+:root[data-theme="dark"] .mwp-admin-wrap .mwp-submit-button:active,
+:root[data-theme="dark"] .mwp-admin-wrap .mwp-btn-primary:active,
+:root[data-theme="dark"] .mwp-admin-wrap button.button-primary:active {
+  transform: translateY(0) scale(0.98) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 2px 8px -1px rgba(0, 0, 0, 0.4);
+}

@@ -1,0 +1,347 @@
+/**
+ * Modern WordPress Account Dashboard Styles
+ * High-Assurance, WCAG 2.2 Level AA Accessible Component.
+ */
+
+.mwp-account-dashboard {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.mwp-account-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  margin-bottom: 2rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.mwp-account-alert--success {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #10b981;
+}
+
+.mwp-account-alert svg {
+  flex-shrink: 0;
+}
+
+.mwp-account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem;
+}
+
+.mwp-account-card {
+  background: var(--wp--preset--color--surface, #181818);
+  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.08));
+  border-radius: 16px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  transition: border-color 0.2s ease;
+}
+
+.mwp-account-card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.mwp-account-card--full {
+  grid-column: 1 / -1;
+}
+
+.mwp-account-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.mwp-account-card__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-account-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.mwp-account-profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.mwp-account-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--wp--preset--color--surface-elevated, #222222);
+  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.12));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-account-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.mwp-account-name {
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-account-username {
+  font-size: 0.875rem;
+  color: var(--wp--preset--color--muted, #737373);
+}
+
+.mwp-account-details-list {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mwp-account-detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.06));
+  padding-bottom: 0.75rem;
+  gap: 1rem;
+}
+
+.mwp-account-detail-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.mwp-account-detail-item dt {
+  color: var(--wp--preset--color--muted, #737373);
+  font-size: 0.875rem;
+}
+
+.mwp-account-detail-item dd {
+  margin: 0;
+  font-weight: 500;
+  font-size: 0.875rem;
+  text-align: right;
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-account-card__description {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--wp--preset--color--contrast-secondary, #a3a3a3);
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+}
+
+.mwp-account-key-container {
+  display: flex;
+  gap: 0.625rem;
+  align-items: stretch;
+  margin-bottom: 1.5rem;
+}
+
+.mwp-account-key-input {
+  font-family: var(--wp--preset--typography--font-family--google-sans-code, "Google Sans Code", monospace);
+  font-size: 0.875rem;
+  background: var(--wp--preset--color--surface-elevated, #222222);
+  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+  padding: 0.625rem 0.875rem;
+  color: var(--wp--preset--color--contrast, #ffffff);
+  width: 100%;
+  letter-spacing: 0.04em;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.mwp-account-key-input:focus {
+  outline: 2px solid var(--wp--preset--color--accent, #ffffff);
+  outline-offset: 2px;
+}
+
+.mwp-account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.625rem 1.125rem;
+  border-radius: 8px;
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.mwp-account-button:focus-visible {
+  outline: 2px solid var(--wp--preset--color--accent, #ffffff);
+  outline-offset: 2px;
+}
+
+.mwp-account-button--copy {
+  background: var(--wp--preset--color--surface-highest, #2a2a2a);
+  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.15));
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-account-button--copy:hover {
+  background: var(--wp--preset--color--accent, #ffffff);
+  color: var(--wp--preset--color--base, #111111);
+}
+
+:root[data-theme="light"] .mwp-account-button--copy:hover {
+  background: var(--wp--preset--color--accent, #171717);
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .mwp-account-button--copy:hover {
+    background: var(--wp--preset--color--accent, #171717);
+    color: #ffffff;
+  }
+}
+
+.mwp-account-button--copy.is-copied {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.mwp-account-key-form {
+  margin-top: auto;
+  border-top: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.06));
+  padding-top: 1.25rem;
+}
+
+.mwp-account-button--danger {
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #ef4444;
+}
+
+.mwp-account-button--danger:hover {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+}
+
+.mwp-account-form-note {
+  font-size: 0.8125rem;
+  color: var(--wp--preset--color--muted, #737373);
+  margin-top: 0.625rem;
+  margin-bottom: 0;
+  line-height: 1.5;
+}
+
+.mwp-account-actions-flex {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  flex-grow: 1;
+}
+
+.mwp-account-card--full .mwp-account-actions-flex {
+  flex-direction: row;
+  align-items: center;
+}
+
+.mwp-account-action-info h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem 0;
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-account-action-info p {
+  font-size: 0.875rem;
+  color: var(--wp--preset--color--contrast-secondary, #a3a3a3);
+  margin: 0;
+}
+
+.mwp-account-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.mwp-account-button--outline {
+  background: transparent;
+  border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.15));
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-account-button--outline:hover {
+  border-color: var(--wp--preset--color--contrast, #ffffff);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mwp-account-button--secondary {
+  background: var(--wp--preset--color--surface-highest, #2a2a2a);
+  border: 1px solid transparent;
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-account-button--secondary:hover {
+  background: var(--wp--preset--color--surface-elevated, #333333);
+}
+
+@media (max-width: 768px) {
+  .mwp-account-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mwp-account-card {
+    padding: 1.5rem;
+  }
+
+  .mwp-account-key-container {
+    flex-direction: column;
+  }
+
+  .mwp-account-actions-flex {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mwp-account-action-buttons {
+    width: 100%;
+  }
+
+  .mwp-account-action-buttons .mwp-account-button {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+}

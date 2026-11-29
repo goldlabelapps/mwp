@@ -1,0 +1,85 @@
+/**
+ * Neo-Brutalist Pill Button Component Styles
+ * Solid ink border, solid offset shadow, and responsive hover kinetics.
+ */
+
+.wp-block-button {
+  margin: 0;
+}
+
+.wp-block-button__link,
+.wp-element-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--wp--preset--color--teal-dark, #10676E);
+  color: #FFFFFF !important;
+  border: 2px solid var(--wp--preset--color--ink, #2A2A2A);
+  border-radius: 9999px;
+  box-shadow: 3px 3px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+  font-family: var(--wp--preset--font-family--space-grotesk), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  padding: 0.625rem 1.5rem;
+  text-decoration: none !important;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.wp-block-button__link:hover,
+.wp-element-button:hover {
+  background-color: var(--wp--preset--color--teal-dark, #136E75);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+  color: #FFFFFF !important;
+}
+
+.wp-block-button__link:active,
+.wp-element-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+}
+
+.wp-block-button__link:focus-visible,
+.wp-element-button:focus-visible {
+  outline: 2px solid var(--wp--preset--color--teal, #15868F);
+  outline-offset: 2px;
+}
+
+/* Secondary Button Style (Brutalist Coral / Orange) */
+.wp-block-button.is-style-secondary .wp-block-button__link,
+.wp-block-button.is-style-coral .wp-block-button__link {
+  background-color: var(--wp--preset--color--coral, #E4874C);
+  color: #FFFFFF !important;
+  border: 2px solid var(--wp--preset--color--ink, #2A2A2A);
+  box-shadow: 3px 3px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+}
+
+.wp-block-button.is-style-secondary .wp-block-button__link:hover,
+.wp-block-button.is-style-coral .wp-block-button__link:hover {
+  background-color: var(--wp--preset--color--coral-dark, #D4763A);
+  box-shadow: 4px 4px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+  transform: translate(-1px, -1px);
+}
+
+/* Outline Button Style */
+.wp-block-button.is-style-outline .wp-block-button__link {
+  background-color: var(--wp--preset--color--surface, #FFFFFF);
+  color: var(--wp--preset--color--contrast, #18181B) !important;
+  border: 2px solid var(--wp--preset--color--ink, #2A2A2A);
+  box-shadow: 3px 3px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+}
+
+.wp-block-button.is-style-outline .wp-block-button__link:hover {
+  background-color: rgba(21, 134, 143, 0.1);
+  color: var(--wp--preset--color--teal, #15868F) !important;
+  border-color: var(--wp--preset--color--teal, #15868F);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px 0px var(--wp--preset--color--teal, #15868F);
+}

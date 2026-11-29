@@ -1,0 +1,670 @@
+/**
+ * Brutalist Hero Card & Speech Bubble Styles
+ * High-contrast, solid offset shadows, and clean neo-brutalist geometry.
+ */
+
+/* Hero Stage Header */
+.brutalist-hero-stage {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  width: 100%;
+  max-width: 1120px;
+  min-height: auto;
+  margin: 0 auto;
+  padding: 2.75rem 0 1rem 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 860px) {
+  .brutalist-hero-stage {
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: auto;
+    padding: 2rem 0 0.75rem 0;
+  }
+}
+
+/* Hero Media Frame */
+.brutalist-hero-media {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  background-color: var(--wp--preset--color--surface, #171717);
+  border: 4px solid var(--wp--preset--color--ink, #2A2A2A);
+  border-radius: 24px;
+  box-shadow: 8px 8px 0px 0px var(--wp--preset--color--teal, #15868F);
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+}
+
+.brutalist-hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 860px) {
+  .brutalist-hero-media {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    box-shadow: 6px 6px 0px 0px var(--wp--preset--color--teal, #15868F);
+  }
+}
+
+/* Neo-Brutalist Content Card & Speech Bubble Container */
+.brutalist-speech-bubble {
+  position: relative;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  background-color: var(--wp--preset--color--surface, #171717);
+  border: 4px solid var(--wp--preset--color--ink, #2A2A2A);
+  border-radius: 24px;
+  box-shadow: 8px 8px 0px 0px var(--wp--preset--color--teal, #15868F);
+  padding: clamp(1.75rem, 4vw, 3rem);
+  box-sizing: border-box;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+/* Brutalist Article Container (Single Posts & Pages) */
+.brutalist-article {
+  position: relative;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Comic Speech Bubble Tail for Single Posts and Pages */
+.brutalist-speech-bubble.has-tail::before,
+article.brutalist-speech-bubble::before {
+  content: "";
+  position: absolute;
+  bottom: -24px;
+  left: 48px;
+  width: 0;
+  height: 0;
+  border-left: 14px solid transparent;
+  border-right: 22px solid transparent;
+  border-top: 24px solid var(--wp--preset--color--ink, #2A2A2A);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.brutalist-speech-bubble.has-tail::after,
+article.brutalist-speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -18px;
+  left: 51px;
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 19px solid transparent;
+  border-top: 20px solid var(--wp--preset--color--surface, #171717);
+  z-index: 3;
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  .brutalist-speech-bubble {
+    padding: 1.5rem 1.25rem;
+    box-shadow: 6px 6px 0px 0px var(--wp--preset--color--teal, #15868F);
+    border-radius: 20px;
+  }
+
+  .brutalist-speech-bubble.has-tail::before,
+  article.brutalist-speech-bubble::before {
+    bottom: -18px;
+    left: 32px;
+    border-left: 10px solid transparent;
+    border-right: 16px solid transparent;
+    border-top: 18px solid var(--wp--preset--color--ink, #2A2A2A);
+  }
+
+  .brutalist-speech-bubble.has-tail::after,
+  article.brutalist-speech-bubble::after {
+    bottom: -14px;
+    left: 34px;
+    border-left: 8px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 15px solid var(--wp--preset--color--surface, #171717);
+  }
+}
+
+/* Hero Stage Speech Bubble Card */
+.brutalist-hero-stage .brutalist-speech-bubble {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+  min-height: 140px;
+  max-height: 160px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.brutalist-hero-stage .brutalist-speech-bubble:hover {
+  transform: translate(-2px, -2px);
+  border-color: var(--wp--preset--color--teal, #15868F);
+  box-shadow: 10px 10px 0px 0px var(--wp--preset--color--teal, #15868F);
+}
+
+/* Clickable Speech Bubble Home Link: fills 100% of the speech bubble */
+.brutalist-bubble-home-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  padding: 0.75rem 1.5rem;
+  box-sizing: border-box;
+  text-decoration: none !important;
+  color: inherit !important;
+  cursor: pointer;
+  position: relative;
+  border-radius: 20px;
+}
+
+.brutalist-bubble-home-link::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  z-index: 10;
+  cursor: pointer;
+  border-radius: 24px;
+}
+
+.brutalist-bubble-home-link:focus-visible {
+  outline: 2px solid var(--wp--preset--color--cyan, #00f0ff) !important;
+  outline-offset: 4px !important;
+}
+
+@media (max-width: 860px) {
+  .brutalist-hero-stage .brutalist-speech-bubble {
+    padding: 0;
+    width: 100%;
+    min-height: 100px;
+    max-height: 120px;
+    box-shadow: 4px 4px 0px 0px var(--wp--preset--color--teal, #15868F);
+  }
+
+  .brutalist-bubble-home-link {
+    padding: 0.5rem 1rem;
+  }
+}
+
+/* NHTFS Front Page CleverText Integration */
+.nhtfs-clever-container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+  z-index: 1;
+  pointer-events: none;
+  padding: 0 1.5rem;
+  box-sizing: border-box;
+}
+
+.nhtfs-clever-title {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  font-family: var(--wp--preset--font-family--space-mono, "Space Mono", ui-monospace, "SF Mono", Monaco, monospace);
+  font-size: clamp(1.5rem, 3.8vw, 2.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--wp--preset--color--contrast, #f8fafc);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+/* NHTFS Spider Animation: No web lines, spiders always white */
+.brutalist-speech-bubble .mc-spider-web {
+  display: none !important;
+}
+
+.brutalist-speech-bubble .mc-spider-glyph,
+.brutalist-speech-bubble .mc-spider-path {
+  fill: #FFFFFF !important;
+}
+
+/* Neo-Brutalist Featured Media Frame */
+.brutalist-speech-bubble .wp-block-post-featured-image,
+.brutalist-article .wp-block-post-featured-image {
+  border: 3px solid var(--wp--preset--color--ink, #2A2A2A);
+  border-radius: 18px;
+  box-shadow: 6px 6px 0px 0px var(--wp--preset--color--teal, #15868F);
+  overflow: hidden;
+  margin: 0 0 2rem 0;
+  background-color: var(--wp--preset--color--base, #0b0d13);
+}
+
+.brutalist-speech-bubble .wp-block-post-featured-image img,
+.brutalist-article .wp-block-post-featured-image img {
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: cover;
+  display: block;
+}
+
+/* Post Metadata & Taxonomies */
+.brutalist-speech-bubble .speech-bubble-meta,
+.brutalist-speech-bubble .wp-block-group.speech-bubble-meta,
+.brutalist-article .speech-bubble-meta,
+.brutalist-article .wp-block-group.speech-bubble-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.brutalist-speech-bubble .speech-bubble-meta .wp-block-post-date,
+.brutalist-article .speech-bubble-meta .wp-block-post-date {
+  color: var(--wp--preset--color--teal, #15868F);
+}
+
+.brutalist-speech-bubble .speech-bubble-meta .wp-block-post-author,
+.brutalist-article .speech-bubble-meta .wp-block-post-author {
+  color: var(--wp--preset--color--muted, #94a3b8);
+}
+
+.brutalist-speech-bubble .wp-block-post-terms.taxonomy-category a,
+.brutalist-speech-bubble .speech-bubble-category a,
+.brutalist-article .wp-block-post-terms.taxonomy-category a,
+.brutalist-article .speech-bubble-category a {
+  display: inline-flex;
+  align-items: center;
+  background-color: rgba(21, 134, 143, 0.12);
+  color: var(--wp--preset--color--teal, #15868F);
+  border: 1.5px solid rgba(21, 134, 143, 0.35);
+  padding: 0.3rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  margin-right: 0.5rem;
+  margin-bottom: 0.75rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.brutalist-speech-bubble .wp-block-post-terms.taxonomy-category a:hover,
+.brutalist-speech-bubble .speech-bubble-category a:hover,
+.brutalist-article .wp-block-post-terms.taxonomy-category a:hover,
+.brutalist-article .speech-bubble-category a:hover {
+  background-color: rgba(21, 134, 143, 0.25);
+  border-color: var(--wp--preset--color--teal, #15868F);
+  color: var(--wp--preset--color--teal-light, #17a1ac);
+}
+
+/* Post Tags (Centered) */
+.speech-bubble-tags,
+.brutalist-article .speech-bubble-tags,
+.brutalist-speech-bubble .speech-bubble-tags,
+.wp-block-post-terms.speech-bubble-tags,
+.wp-block-post-terms.taxonomy-post_tag {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  margin: 2.5rem auto 1.5rem auto;
+  width: 100%;
+}
+
+.speech-bubble-tags a,
+.brutalist-article .speech-bubble-tags a,
+.brutalist-speech-bubble .speech-bubble-tags a,
+.wp-block-post-terms.speech-bubble-tags a,
+.wp-block-post-terms.taxonomy-post_tag a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  background-color: var(--wp--preset--color--surface-elevated, #1e2230);
+  border: 1px solid var(--wp--preset--color--divider, #475569);
+  color: var(--wp--preset--color--contrast, #f8fafc);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin: 0;
+  transition: all 0.15s ease;
+}
+
+.speech-bubble-tags a:hover,
+.brutalist-article .speech-bubble-tags a:hover,
+.brutalist-speech-bubble .speech-bubble-tags a:hover,
+.wp-block-post-terms.speech-bubble-tags a:hover,
+.wp-block-post-terms.taxonomy-post_tag a:hover {
+  background-color: var(--wp--preset--color--surface-highest, #262b3a);
+  border-color: var(--wp--preset--color--teal, #15868f);
+  color: var(--wp--preset--color--teal-light, #17a1ac);
+}
+
+/* Post Content & Typography */
+.brutalist-speech-bubble .entry-content,
+.brutalist-speech-bubble .wp-block-post-content,
+.brutalist-article .entry-content,
+.brutalist-article .wp-block-post-content {
+  font-size: 1.125rem;
+  line-height: 1.75;
+  color: var(--wp--preset--color--contrast-secondary, #cbd5e1);
+}
+
+.brutalist-speech-bubble .entry-content p,
+.brutalist-speech-bubble .wp-block-post-content p,
+.brutalist-article .entry-content p,
+.brutalist-article .wp-block-post-content p {
+  margin-bottom: 1.5rem;
+}
+
+.brutalist-speech-bubble .entry-content h2,
+.brutalist-speech-bubble .wp-block-post-content h2,
+.brutalist-article .entry-content h2,
+.brutalist-article .wp-block-post-content h2 {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--wp--preset--color--contrast, #f8fafc);
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.brutalist-speech-bubble .entry-content h3,
+.brutalist-speech-bubble .wp-block-post-content h3,
+.brutalist-article .entry-content h3,
+.brutalist-article .wp-block-post-content h3 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--wp--preset--color--contrast, #f8fafc);
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.brutalist-speech-bubble .entry-content blockquote,
+.brutalist-speech-bubble .wp-block-quote,
+.brutalist-article .entry-content blockquote,
+.brutalist-article .wp-block-quote {
+  border-left: 4px solid var(--wp--preset--color--teal, #15868F);
+  margin: 1.75rem 0;
+  padding: 0.5rem 0 0.5rem 1.5rem;
+  font-style: italic;
+  color: var(--wp--preset--color--contrast, #f8fafc);
+}
+
+.brutalist-speech-bubble .page-link-card,
+.brutalist-article .page-link-card {
+  background-color: var(--wp--preset--color--surface-elevated, #1e2230);
+  border: 2px solid var(--wp--preset--color--ink, #2A2A2A);
+  border-radius: 12px;
+  padding: 0.875rem 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: 3px 3px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.brutalist-speech-bubble .page-link-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--wp--preset--color--teal, #15868F);
+  box-shadow: 4px 4px 0px 0px var(--wp--preset--color--teal, #15868F);
+}
+
+/* Badge Pill inside Content Card */
+.speech-bubble-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: rgba(21, 134, 143, 0.12);
+  color: var(--wp--preset--color--teal-light, #26C6D3);
+  border: 1.5px solid rgba(21, 134, 143, 0.35);
+  padding: 0.35rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.speech-bubble-badge .badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--wp--preset--color--teal-light, #26C6D3);
+  box-shadow: 0 0 8px var(--wp--preset--color--teal-light, #26C6D3);
+  display: inline-block;
+  animation: pulse-dot 2s infinite ease-in-out;
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.7;
+  }
+}
+
+/* Heading & Prose */
+.speech-bubble-title,
+.brutalist-speech-bubble .wp-block-post-title {
+  font-size: clamp(1.85rem, 4vw, 2.85rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--wp--preset--color--contrast, #f8fafc);
+  margin: 0 0 1rem 0;
+}
+
+.speech-bubble-tagline {
+  color: var(--wp--preset--color--teal-light, #26C6D3);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin: 0 0 1rem 0;
+}
+
+.speech-bubble-body {
+  font-size: 1.125rem;
+  line-height: 1.65;
+  color: var(--wp--preset--color--contrast-secondary, #cbd5e1);
+  margin: 0 0 1.75rem 0;
+}
+
+.speech-bubble-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+  align-items: center;
+}
+
+/* ==========================================================================
+   BRUTALIST FEATURED STORIES GRID
+   ========================================================================== */
+.brutalist-stories-section {
+  max-width: 1120px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.brutalist-stories-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .brutalist-stories-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+}
+
+.brutalist-story-card {
+  background-color: var(--wp--preset--color--surface, #171717);
+  border: 3px solid var(--wp--preset--color--ink, #2A2A2A);
+  border-radius: 20px;
+  box-shadow: 6px 6px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.brutalist-story-card:hover {
+  transform: translate(-3px, -3px);
+  border-color: var(--wp--preset--color--teal, #15868F);
+  box-shadow: 9px 9px 0px 0px var(--wp--preset--color--teal, #15868F);
+}
+
+.brutalist-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.brutalist-card-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background-color: #0b0d13;
+  border-bottom: 3px solid var(--wp--preset--color--ink, #2A2A2A);
+}
+
+.brutalist-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.brutalist-story-card:hover .brutalist-card-thumb img {
+  transform: scale(1.04);
+}
+
+.card-pill {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  margin: 0;
+  background-color: var(--wp--preset--color--surface, #171717);
+  color: #FFFFFF !important;
+  border: 2px solid var(--wp--preset--color--ink, #2A2A2A);
+  box-shadow: 3px 3px 0px 0px var(--wp--preset--color--ink, #2A2A2A);
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-family: var(--wp--preset--font-family--space-grotesk, "Space Grotesk", sans-serif);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  max-width: calc(100% - 2rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+  z-index: 2;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.brutalist-story-card:hover .card-pill {
+  border-color: var(--wp--preset--color--teal, #15868F);
+  box-shadow: 3px 3px 0px 0px var(--wp--preset--color--teal, #15868F);
+}
+
+.brutalist-card-content {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: center;
+}
+
+.brutalist-card-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--wp--preset--color--contrast, #f8fafc);
+  margin: 0 0 0.5rem 0;
+}
+
+.brutalist-card-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--wp--preset--color--contrast-secondary, #cbd5e1);
+  margin: 0;
+}
+
+/* ==========================================================================
+   BRUTALIST CENTERED SHARE ACTION BAR
+   ========================================================================== */
+.mwp-share-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  max-width: 1120px;
+  margin: 0.75rem auto 0 auto;
+  padding: 0.5rem 0;
+  border-top: none !important;
+  border-bottom: none !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mwp-share-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  gap: 0.875rem;
+}
+
+.mwp-share-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--wp--preset--font-family--space-grotesk, "Space Grotesk", sans-serif);
+  font-size: 1rem;
+  font-weight: 600;
+}
+

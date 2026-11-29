@@ -1,0 +1,375 @@
+/**
+ * GOV.UK Super Navigation Header & Mega-Menu Component Styles
+ *
+ * Implements the GOV.UK Super Navigation Header with royal blue (#1d70b8)
+ * background, desktop & mobile "Menu ⌄" and "Search 🔍" toggle buttons,
+ * full-width light-grey (#f3f2f1) mega-menu directory drawer, and
+ * WCAG 2.2 Level AA accessible focus states.
+ *
+ * @package WP_Lab_Theme
+ */
+
+.wp-site-blocks {
+  padding-top: 0 !important;
+}
+
+header.wp-block-template-part,
+.wp-block-template-part {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.gem-c-inverse-header {
+  margin-top: 0 !important;
+}
+
+.govuk-header {
+  background-color: #1d70b8;
+  color: #ffffff;
+  font-family: "GDS Transport", arial, sans-serif;
+  width: 100%;
+  position: relative;
+  border-bottom: none;
+}
+
+.govuk-header__container {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.4rem 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.govuk-header__logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.govuk-header__link--homepage {
+  display: inline-flex;
+  align-items: center;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.govuk-header__logotype {
+  display: inline-block;
+  vertical-align: middle;
+  height: 30px;
+  width: auto;
+  max-width: 100%;
+}
+
+.govuk-header__logotype .govuk-logo-dot {
+  fill: #00ffe0;
+}
+
+:focus .govuk-header__logotype .govuk-logo-dot,
+:focus-visible .govuk-header__logotype .govuk-logo-dot {
+  fill: currentColor;
+}
+
+.govuk-header__logotype .govuk-logo-wordmark {
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+:root[lang="ar"] .govuk-header__logotype .govuk-logo-wordmark,
+:root[dir="rtl"] .govuk-header__logotype .govuk-logo-wordmark,
+[dir="rtl"] .govuk-header__logotype .govuk-logo-wordmark {
+  letter-spacing: normal;
+}
+
+/* Progressive enhancement: when JavaScript is disabled, keep navigation drawers visible */
+html:not(.js-enabled) .govuk-header__mega-menu[hidden],
+html:not(.js-enabled) .govuk-header__search-drawer[hidden] {
+  display: block !important;
+}
+
+.govuk-header__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.govuk-header__toggle-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  color: #ffffff;
+  border: none;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.govuk-header__toggle-button:hover {
+  background-color: #003078;
+}
+
+.govuk-header__toggle-button--open,
+.govuk-header__toggle-button[aria-expanded="true"] {
+  background-color: #f3f2f1 !important;
+  color: #0b0c0c !important;
+}
+
+.govuk-header__toggle-button::after {
+  content: "";
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid currentColor;
+  vertical-align: middle;
+  transition: transform 0.15s ease-in-out;
+}
+
+.govuk-header__toggle-button--open::after,
+.govuk-header__toggle-button[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+.govuk-header__search-toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.govuk-header__search-toggle::after {
+  display: none !important;
+}
+
+/* Mega-Menu Drawer */
+.govuk-header__mega-menu {
+  background-color: #f3f2f1;
+  color: #0b0c0c;
+  border-bottom: 1px solid #b1b4b6;
+  width: 100%;
+  padding-top: 2rem;
+  padding-bottom: 2.5rem;
+  box-sizing: border-box;
+}
+
+.js-enabled .govuk-header__mega-menu[hidden] {
+  display: none !important;
+}
+
+.govuk-header__mega-menu-inner {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 30px;
+  padding-right: 30px;
+  box-sizing: border-box;
+}
+
+.govuk-header__mega-menu-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 3rem;
+}
+
+.govuk-header__mega-menu-language {
+  margin-bottom: 2rem;
+}
+
+.govuk-header__mega-menu-heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+  color: #0b0c0c;
+  border-bottom: 1px solid #b1b4b6;
+  padding-bottom: 0.5rem;
+}
+
+.govuk-header__mega-menu-subgrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1.5rem;
+}
+
+.govuk-header__mega-menu-list,
+.govuk-header__mega-menu .wp-block-latest-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.govuk-header__mega-menu-link,
+.govuk-header__mega-menu .wp-block-latest-posts a {
+  color: #1d70b8;
+  text-decoration: underline;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 700;
+  display: inline-block;
+}
+
+.govuk-header__mega-menu-link:hover,
+.govuk-header__mega-menu .wp-block-latest-posts a:hover {
+  color: #003078;
+  text-decoration-thickness: 3px;
+}
+
+.govuk-header__mega-menu-all-link {
+  margin-top: 1rem;
+  margin-bottom: 0;
+}
+
+/* Search Drawer */
+.govuk-header__search-drawer {
+  background-color: #ffffff;
+  color: #0b0c0c;
+  border-bottom: 1px solid #b1b4b6;
+  width: 100%;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+  box-sizing: border-box;
+}
+
+.js-enabled .govuk-header__search-drawer[hidden] {
+  display: none !important;
+}
+
+.govuk-header__search-inner {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 30px;
+  padding-right: 30px;
+  box-sizing: border-box;
+}
+
+.govuk-header__search-form {
+  display: flex;
+  width: 100%;
+  max-width: 650px;
+}
+
+.govuk-header__search-input {
+  flex-grow: 1;
+  height: 44px;
+  padding: 0.5rem 0.75rem;
+  font-family: inherit;
+  font-size: 1.15rem;
+  border: 2px solid #0b0c0c;
+  border-right: none;
+  background-color: #ffffff;
+  color: #0b0c0c;
+  box-sizing: border-box;
+}
+
+.govuk-header__search-submit {
+  width: 50px;
+  height: 44px;
+  background-color: #1d70b8;
+  border: 2px solid #1d70b8;
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.govuk-header__search-submit:hover {
+  background-color: #003078;
+  border-color: #003078;
+}
+
+/* GDS Accessible Focus State */
+.govuk-header__link--homepage:focus-visible,
+.govuk-header__service-name:focus-visible,
+.govuk-header__toggle-button:focus-visible,
+.govuk-header__mega-menu-link:focus-visible,
+.govuk-header__search-input:focus-visible,
+.govuk-header__search-submit:focus-visible {
+  outline: 3px solid transparent;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  text-decoration: none !important;
+}
+
+/* Global Content Padding and Container Rules */
+.govuk-width-container {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 30px;
+  padding-right: 30px;
+  box-sizing: border-box;
+}
+
+#main-content {
+  box-sizing: border-box;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .govuk-header__container {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  .govuk-header__mega-menu-inner,
+  .govuk-header__search-inner,
+  .govuk-width-container {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  .govuk-header__mega-menu-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .govuk-header__mega-menu-subgrid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .govuk-header__logotype {
+    width: auto;
+    height: 25px;
+    max-width: 100%;
+  }
+
+  .govuk-header__service-name {
+    font-size: 1rem;
+    margin-left: 0.5rem;
+    padding-left: 0.5rem;
+  }
+
+  .govuk-header__toggle-button {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.9rem;
+  }
+}

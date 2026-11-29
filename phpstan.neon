@@ -1,0 +1,17 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - plugins/mwp-core/src
+        - plugins/mwp-customers/src
+        - plugins/mwp-pwa/src
+        - plugins/mwp-agentic-browsing/src
+        - plugins/mwp-lingua/src
+        - plugins/mwp-share/src
+        - plugins/mp-svg-sanitiser/src
+    bootstrapFiles:
+        - tests/bootstrap.php
+        - vendor/wp-cli/wp-cli/php/utils.php
+    customRulesetUsed: true

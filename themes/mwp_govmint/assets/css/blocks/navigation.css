@@ -1,0 +1,23 @@
+/**
+ * Per-block style for core/navigation
+ *
+ * Enforces touch target dimensions >= 44x44px for WCAG 2.2 AA compliance.
+ *
+ * @package WP_Lab_Theme
+ */
+
+.wp-block-navigation .wp-block-navigation-item__content {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+}
+
+.wp-block-navigation__responsive-container-open,
+.wp-block-navigation__responsive-container-close {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

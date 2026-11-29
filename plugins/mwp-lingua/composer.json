@@ -1,0 +1,15 @@
+{
+  "name": "modern-wordpress/mwp-lingua",
+  "version": "0.6.1",
+  "description": "Content translation and localisation settings engine for Modern WordPress.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "ModernWordPress\\Lingua\\": "src/"
+    }
+  }
+}

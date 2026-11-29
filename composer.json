@@ -1,0 +1,54 @@
+{
+  "name": "goldlabelapps/mwp",
+  "description": "Shared Modern WordPress PSR-4 plugins and Full Site Editing block themes.",
+  "type": "library",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://modern-wordpress.pro",
+  "authors": [
+    {
+      "name": "Goldlabel Apps",
+      "homepage": "https://github.com/goldlabelapps"
+    }
+  ],
+  "require": {
+    "php": ">=8.2"
+  },
+  "require-dev": {
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+    "php-stubs/wordpress-stubs": "^7.1",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^11.5",
+    "squizlabs/php_codesniffer": "^3.11",
+    "szepeviktor/phpstan-wordpress": "^2.0",
+    "wp-cli/wp-cli": "^2.12",
+    "wp-coding-standards/wpcs": "^3.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "ModernWordPress\\Core\\": "plugins/mwp-core/src/",
+      "ModernWordPress\\Customers\\": "plugins/mwp-customers/src/",
+      "ModernWordPress\\PWA\\": "plugins/mwp-pwa/src/",
+      "ModernWordPress\\AgenticBrowsing\\": "plugins/mwp-agentic-browsing/src/",
+      "ModernWordPress\\Lingua\\": "plugins/mwp-lingua/src/",
+      "ModernWordPress\\Share\\": "plugins/mwp-share/src/",
+      "ModernPublishing\\SvgSanitiser\\": "plugins/mp-svg-sanitiser/src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "ModernWordPress\\Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "lint": "phpcs -n",
+    "lint:fix": "phpcbf",
+    "analyse": "phpstan analyse",
+    "test": "phpunit"
+  }
+}

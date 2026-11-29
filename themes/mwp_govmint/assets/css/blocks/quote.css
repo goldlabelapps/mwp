@@ -1,0 +1,30 @@
+/**
+ * Per-block style for core/quote (GOV.UK Inset Text Standard)
+ *
+ * Emulates the iconic govuk-inset-text component with a 10px solid border,
+ * high-contrast typography, and explicit padding.
+ *
+ * @package WP_Lab_Theme
+ */
+
+.wp-block-quote {
+  border-left: 10px solid var(--wp--preset--color--border, #b1b4b6);
+  margin: 1.5rem 0;
+  padding: 1rem 0 1rem 1.25rem;
+  font-style: normal;
+}
+
+.wp-block-quote p {
+  font-size: 1.1875rem;
+  line-height: 1.45;
+  color: var(--wp--preset--color--contrast, #0b0c0c);
+  margin-bottom: 0.5rem;
+}
+
+.wp-block-quote cite {
+  font-size: 0.95rem;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--wp--preset--color--secondary, #505a5f);
+  display: block;
+}

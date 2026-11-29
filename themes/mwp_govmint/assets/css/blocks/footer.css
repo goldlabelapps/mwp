@@ -1,0 +1,292 @@
+/**
+ * GOV.UK Footer Component Styles
+ *
+ * Implements the standard GDS Footer adhering strictly to the 960px
+ * govuk-width-container grid, two-column navigation, and OGL licence metadata.
+ *
+ * @package WP_Lab_Theme
+ */
+
+.govuk-footer {
+  background-color: #f3f2f1;
+  border-top: 1px solid #b1b4b6;
+  color: #0b0c0c;
+  font-family: "GDS Transport", arial, sans-serif;
+  padding-top: 40px;
+  padding-bottom: 25px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.govuk-footer .govuk-width-container {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 30px;
+  padding-right: 30px;
+  box-sizing: border-box;
+}
+
+.govuk-footer__navigation {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -15px;
+  margin-right: -15px;
+  margin-bottom: 25px;
+}
+
+.govuk-footer__section--two-thirds {
+  flex: 0 0 66.666%;
+  max-width: 66.666%;
+  padding-left: 15px;
+  padding-right: 15px;
+  box-sizing: border-box;
+}
+
+.govuk-footer__section--one-half {
+  flex: 0 0 50%;
+  max-width: 50%;
+  padding-left: 15px;
+  padding-right: 15px;
+  box-sizing: border-box;
+}
+
+.govuk-footer__section--one-third {
+  flex: 0 0 33.333%;
+  max-width: 33.333%;
+  padding-left: 15px;
+  padding-right: 15px;
+  box-sizing: border-box;
+}
+
+.govuk-footer__section--one-quarter {
+  flex: 0 0 25%;
+  max-width: 25%;
+  padding-left: 15px;
+  padding-right: 15px;
+  box-sizing: border-box;
+}
+
+.govuk-footer__heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 0;
+  margin-bottom: 15px;
+  color: #0b0c0c;
+  border-bottom: 1px solid #b1b4b6;
+  padding-bottom: 10px;
+}
+
+.govuk-footer__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.govuk-footer__list--columns-2 {
+  columns: 2;
+  column-gap: 30px;
+}
+
+.govuk-footer__list-item {
+  margin-bottom: 12px;
+  break-inside: avoid;
+}
+
+.govuk-footer__link {
+  color: #0b0c0c;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.govuk-footer__link:hover {
+  text-decoration-thickness: 3px;
+}
+
+.govuk-footer__section-break {
+  margin: 0 0 25px 0;
+  border: 0;
+  border-bottom: 1px solid #b1b4b6;
+}
+
+.govuk-footer__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.govuk-footer__meta-item--grow {
+  flex: 1 1 500px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.govuk-footer__licence-logo-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: #0b0c0c;
+  text-decoration: none;
+  margin-top: 2px;
+}
+
+.govuk-footer__licence-logo-link:hover .govuk-footer__licence-logo {
+  opacity: 0.8;
+}
+
+.govuk-footer__licence-logo {
+  flex-shrink: 0;
+}
+
+.govuk-footer__licence-description {
+  font-size: 0.925rem;
+  line-height: 1.45;
+  color: #0b0c0c;
+}
+
+.govuk-footer__copyright-logo {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
+  color: #0b0c0c;
+  font-size: 0.925rem;
+  min-width: 125px;
+}
+
+.govuk-footer__copyright-graphic {
+  display: block;
+  margin: 0 auto 0.35rem auto;
+  fill: currentColor;
+}
+
+/* WordPress Categories and Latest Posts blocks inside GDS Footer */
+.govuk-footer .wp-block-categories,
+.govuk-footer .wp-block-latest-posts {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 15px 0;
+}
+
+.govuk-footer .wp-block-categories ul {
+  list-style: none;
+  padding-left: 15px;
+  margin: 8px 0 0 0;
+}
+
+.govuk-footer .wp-block-categories li,
+.govuk-footer .wp-block-latest-posts li {
+  margin-bottom: 10px;
+}
+
+.govuk-footer .wp-block-categories a,
+.govuk-footer .wp-block-tag-cloud a,
+.govuk-footer .wp-block-latest-posts a {
+  color: #0b0c0c;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.govuk-footer .wp-block-categories a:hover,
+.govuk-footer .wp-block-tag-cloud a:hover,
+.govuk-footer .wp-block-latest-posts a:hover {
+  text-decoration-thickness: 3px;
+}
+
+.govuk-footer .wp-block-categories a:focus-visible,
+.govuk-footer .wp-block-tag-cloud a:focus-visible,
+.govuk-footer .wp-block-latest-posts a:focus-visible {
+  outline: 3px solid transparent;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  text-decoration: none !important;
+}
+
+.govuk-footer .wp-block-latest-posts__post-date {
+  display: block;
+  font-size: 0.875rem;
+  color: #505a5f;
+  margin-top: 2px;
+}
+
+/* WordPress Tag Cloud block inside GDS Footer - normal links like categories */
+.govuk-footer .wp-block-tag-cloud {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 15px 0;
+}
+
+.govuk-footer .wp-block-tag-cloud a {
+  display: inline;
+  color: #0b0c0c;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.govuk-footer .wp-block-tag-cloud a:hover {
+  text-decoration-thickness: 3px;
+  color: #0b0c0c;
+  background: none;
+  border: none;
+}
+
+.govuk-footer__all-link {
+  margin-top: 12px;
+  margin-bottom: 0;
+  font-size: 0.95rem;
+}
+
+.govuk-footer__all-link .govuk-footer__link {
+  font-weight: 700;
+}
+
+/* Accessibility focus state */
+.govuk-footer__link:focus-visible,
+.govuk-footer__licence-logo-link:focus-visible,
+.govuk-footer__copyright-logo:focus-visible {
+  outline: 3px solid transparent;
+  color: #0b0c0c !important;
+  background-color: #ffdd00 !important;
+  box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
+  text-decoration: none !important;
+}
+
+/* Responsive collapse on mobile */
+@media (max-width: 768px) {
+  .govuk-footer .govuk-width-container {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  .govuk-footer__section--two-thirds,
+  .govuk-footer__section--one-third,
+  .govuk-footer__section--one-half,
+  .govuk-footer__section--one-quarter {
+    flex: 0 0 100%;
+    max-width: 100%;
+    margin-bottom: 25px;
+  }
+
+  .govuk-footer__list--columns-2 {
+    columns: 1;
+  }
+
+  .govuk-footer__meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

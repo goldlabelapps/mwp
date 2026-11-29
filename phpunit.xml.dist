@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         executionOrder="depends,defects"
+         beStrictAboutOutputDuringTests="true"
+         failOnRisky="true"
+         failOnWarning="true">
+    <testsuites>
+        <testsuite name="Modern WordPress Shared Suite">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>plugins/mwp-core/src</directory>
+            <directory>plugins/mwp-customers/src</directory>
+            <directory>plugins/mwp-pwa/src</directory>
+            <directory>plugins/mwp-agentic-browsing/src</directory>
+            <directory>plugins/mwp-lingua/src</directory>
+            <directory>plugins/mwp-share/src</directory>
+            <directory>plugins/mp-svg-sanitiser/src</directory>
+        </include>
+    </source>
+</phpunit>

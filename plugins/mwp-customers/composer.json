@@ -1,0 +1,15 @@
+{
+  "name": "modern-wordpress/mwp-customers",
+  "version": "0.6.1",
+  "description": "Developer customer lifecycle management, custom customer role governance, automated API key provisioning, and remote REST licence verification.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "ModernWordPress\\Customers\\": "src/"
+    }
+  }
+}

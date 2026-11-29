@@ -1,0 +1,47 @@
+/**
+ * Page List block styles
+ * Tokyo cyber noir aesthetics, high contrast, clean hierarchy
+ */
+.wp-block-page-list {
+  list-style-type: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.wp-block-page-list .wp-block-pages-list__item {
+  margin: 0.75rem 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.wp-block-page-list .wp-block-pages-list__item a {
+  color: var(--wp--preset--color--contrast);
+  text-decoration: none;
+  font-weight: 500;
+  display: inline-block;
+  padding: 0.25rem 0;
+  transition: color 0.15s ease-in-out;
+}
+
+.wp-block-page-list .wp-block-pages-list__item a:hover {
+  color: var(--wp--preset--color--cyan);
+  text-decoration: underline;
+}
+
+.wp-block-page-list ul.wp-block-navigation__submenu-container {
+  list-style-type: none;
+  padding-left: 1.75rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.75rem;
+  border-left: 1px solid var(--wp--preset--color--divider);
+}
+
+.wp-block-page-list ul.wp-block-navigation__submenu-container .wp-block-pages-list__item {
+  font-size: 1rem;
+  margin: 0.5rem 0;
+}
+
+/* Hide self-referential home link in front-page list */
+.front-page-subpages .wp-block-page-list > .menu-item-home {
+  display: none;
+}
