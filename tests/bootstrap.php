@@ -992,6 +992,39 @@ if (!function_exists('wp_localize_script')) {
     }
 }
 
+if (!function_exists('wp_register_style')) {
+    function wp_register_style(string $handle, string|false $src = false, array $deps = [], mixed $ver = false, string $media = 'all'): bool
+    {
+        $GLOBALS['wp_registered_styles'][$handle] = [
+            'src'  => $src,
+            'deps' => $deps,
+            'ver'  => $ver,
+            'media' => $media,
+        ];
+        return true;
+    }
+}
+
+if (!function_exists('wp_enqueue_style')) {
+    function wp_enqueue_style(string $handle, string $src = '', array $deps = [], mixed $ver = false, string $media = 'all'): void
+    {
+        $GLOBALS['wp_enqueued_styles'][$handle] = [
+            'src'  => $src,
+            'deps' => $deps,
+            'ver'  => $ver,
+            'media' => $media,
+        ];
+    }
+}
+
+if (!function_exists('wp_add_inline_style')) {
+    function wp_add_inline_style(string $handle, string $data): bool
+    {
+        $GLOBALS['wp_inline_styles'][$handle][] = $data;
+        return true;
+    }
+}
+
 if (!function_exists('wp_generate_password')) {
     function wp_generate_password(int $length = 12, bool $special_chars = true, bool $extra_special_chars = false): string
     {
@@ -1522,10 +1555,48 @@ if (!class_exists('WP_CLI')) {
     }
 }
 
+if (!function_exists('plugin_basename')) {
+    function plugin_basename(string $file): string
+    {
+        return basename(dirname($file)) . '/' . basename($file);
+    }
+}
+
+if (!function_exists('plugin_dir_path')) {
+    function plugin_dir_path(string $file): string
+    {
+        return trailingslashit(dirname($file));
+    }
+}
+
+if (!function_exists('plugin_dir_url')) {
+    function plugin_dir_url(string $file): string
+    {
+        return 'https://example.com/wp-content/plugins/' . basename(dirname($file)) . '/';
+    }
+}
+
 if (!function_exists('wp_register_script')) {
     function wp_register_script(string $handle, string|false $src, array $deps = [], string|bool|null $ver = false, array|bool $args = []): bool
     {
+        $GLOBALS['wp_registered_scripts'][$handle] = [
+            'src'  => $src,
+            'deps' => $deps,
+            'ver'  => $ver,
+            'args' => $args,
+        ];
         return true;
+    }
+}
+
+if (!function_exists('wp_script_is')) {
+    function wp_script_is(string $handle, string $status = 'enqueued'): bool
+    {
+        return match ($status) {
+            'registered' => isset($GLOBALS['wp_registered_scripts'][$handle]),
+            'enqueued'   => isset($GLOBALS['wp_enqueued_scripts'][$handle]),
+            default      => isset($GLOBALS['wp_registered_scripts'][$handle]) || isset($GLOBALS['wp_enqueued_scripts'][$handle]),
+        };
     }
 }
 

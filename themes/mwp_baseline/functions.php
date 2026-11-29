@@ -563,21 +563,9 @@ add_action('wp_enqueue_scripts', static function (): void {
         );
     }
 
-    // Conditionally enqueue Modern Flash standalone runtime on the front page for the Ident hero
-    if (is_front_page()) {
-        $flash_bundle_path = get_theme_file_path('assets/js/flash-bundle.min.js');
-        if (file_exists($flash_bundle_path)) {
-            wp_enqueue_script(
-                'mwp-flash-bundle',
-                get_theme_file_uri('assets/js/flash-bundle.min.js'),
-                [],
-                (string) filemtime($flash_bundle_path),
-                [
-                    'in_footer' => true,
-                    'strategy'  => 'defer',
-                ]
-            );
-        }
+    // Enqueue Modern Flash standalone runtime whenever registered for the Ident hero
+    if (wp_script_is('modern-flash-runtime', 'registered')) {
+        wp_enqueue_script('modern-flash-runtime');
     }
 });
 
@@ -1439,6 +1427,59 @@ add_filter('render_block_core/post-navigation-link', static function (string $bl
 }, 10, 2);
 
 /**
+ * Resolves the canonical URL for all blog posts.
+ *
+ * Checks in order:
+ * 1. Configured 'page_for_posts' option permalink.
+ * 2. Published page with slug 'blog'.
+ * 3. Core post-type archive link if non-root.
+ * 4. Fallback to home anchor '/#blog-posts'.
+ */
+function baseline_get_posts_archive_url(): string {
+    $page_for_posts = (int) get_option('page_for_posts');
+    if ($page_for_posts > 0) {
+        $url = get_permalink($page_for_posts);
+        if (!empty($url)) {
+            return $url;
+        }
+    }
+
+    $blog_page = get_page_by_path('blog');
+    if ($blog_page instanceof WP_Post && $blog_page->post_status === 'publish') {
+        $url = get_permalink($blog_page);
+        if (!empty($url)) {
+            return $url;
+        }
+    }
+
+    $archive_url = get_post_type_archive_link('post');
+    if (!empty($archive_url) && untrailingslashit($archive_url) !== untrailingslashit(home_url())) {
+        return $archive_url;
+    }
+
+    return home_url('/#blog-posts');
+}
+
+/**
+ * Dynamically resolves "All" blog archive links in template buttons and post navigation.
+ */
+add_filter('render_block_core/button', static function (string $block_content, array $block): string {
+    if (str_contains($block_content, 'href="/blog"') || str_contains($block_content, 'href="/blog/"')) {
+        $target_url = esc_url(baseline_get_posts_archive_url());
+        return preg_replace('/href="\/blog\/?(?:"|\')/', 'href="' . $target_url . '"', $block_content) ?? $block_content;
+    }
+    return $block_content;
+}, 10, 2);
+
+add_filter('render_block_core/paragraph', static function (string $block_content, array $block): string {
+    if (!empty($block['attrs']['className']) && str_contains((string) $block['attrs']['className'], 'single-post-navigation__all')) {
+        $target_url = esc_url(baseline_get_posts_archive_url());
+        return preg_replace('/href="\/blog\/?(?:"|\')/', 'href="' . $target_url . '"', $block_content) ?? $block_content;
+    }
+    return $block_content;
+}, 10, 2);
+
+/**
  * Dynamic block: Random published page cards.
  * Formatted exactly as the original layout:
  * - Top grid: 2 items in wp-block-columns (padding: 2rem, badge-pill, 1.375rem title, excerpt).
@@ -1457,6 +1498,10 @@ function baseline_render_random_pages(): string {
     $front_page_id = (int) get_option('page_on_front');
     if ($front_page_id > 0) {
         $excluded_ids[] = $front_page_id;
+    }
+    $posts_page_id = (int) get_option('page_for_posts');
+    if ($posts_page_id > 0) {
+        $excluded_ids[] = $posts_page_id;
     }
 
     foreach ($excluded_slugs as $slug) {

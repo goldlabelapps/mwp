@@ -1616,7 +1616,7 @@ final class SettingsController {
 			<!-- Action Feedback & Notices -->
 			<?php \settings_errors(); ?>
 			<?php
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect notice flag.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only redirect notice flag.
 			$key_required = isset( $_GET['mwp_key_required'] ) && '1' === (string) \wp_unslash( $_GET['mwp_key_required'] );
 			if ( $key_required ) :
 				?>
