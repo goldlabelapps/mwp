@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace ModernWordPress\Tests;
 
 use ModernWordPress\Core\Admin\SettingsController;
+use ModernWordPress\Core\Services\ApiKeyService;
 use ModernWordPress\Core\Services\SettingsService;
 use PHPUnit\Framework\TestCase;
 
@@ -27,7 +28,20 @@ final class SettingsControllerTest extends TestCase {
 		$GLOBALS['wp_settings_fields']   = array();
 		$GLOBALS['wp_menu_pages']       = array();
 		$GLOBALS['wp_submenu_pages']    = array();
+		$GLOBALS['wp_transients']       = array();
 		$GLOBALS['wp_current_user_can'] = array( 'manage_options' => true );
+	}
+
+	private function activate_valid_api_key(): void {
+		$key = 'mwp_live_' . str_repeat( 'a', 32 );
+		$GLOBALS['wp_options'][ SettingsService::OPTION_NAME ] = array( 'api_key' => $key );
+		$GLOBALS['wp_transients'][ ApiKeyService::TRANSIENT_KEY . '_' . md5( $key ) ] = array(
+			'valid'      => true,
+			'status'     => 'active',
+			'tier'       => 'customer',
+			'tier_label' => 'FREE',
+			'message'    => 'Active',
+		);
 	}
 
 	public function test_singleton_instance(): void {
@@ -44,55 +58,134 @@ final class SettingsControllerTest extends TestCase {
 		$this->assertArrayHasKey( 'admin_init', $GLOBALS['wp_actions'] );
 	}
 
-	public function test_register_admin_menu(): void {
+	public function test_register_admin_menu_without_valid_api_key_shows_only_api_key(): void {
 		$controller = SettingsController::get_instance();
 		$controller->register_admin_menu();
 
 		$this->assertArrayHasKey( SettingsController::PAGE_SLUG, $GLOBALS['wp_menu_pages'] );
 		$page = $GLOBALS['wp_menu_pages'][ SettingsController::PAGE_SLUG ];
 		$this->assertSame( 'manage_options', $page['capability'] );
-		$this->assertSame( 'Modern WP', $page['menu_title'] );
-		$this->assertSame( 'Modern WordPress', $page['page_title'] );
+		$this->assertSame( 'Modern', $page['menu_title'] );
+		$this->assertSame( 'Modern', $page['page_title'] );
 		$this->assertStringStartsWith( 'data:image/svg+xml;base64,', $page['icon_url'] );
 		$this->assertSame( 3, $page['position'] );
 
 		$this->assertArrayHasKey( SettingsController::PAGE_SLUG, $GLOBALS['wp_submenu_pages'] );
 		$submenus = $GLOBALS['wp_submenu_pages'][ SettingsController::PAGE_SLUG ];
+		$this->assertSame( array( SettingsController::PAGE_SLUG ), array_keys( $submenus ) );
+		$this->assertSame( 'API Key', $submenus[ SettingsController::PAGE_SLUG ]['menu_title'] );
+	}
+
+	public function test_register_admin_menu_with_valid_api_key_registers_categories(): void {
+		$this->activate_valid_api_key();
+
+		$controller = SettingsController::get_instance();
+		$controller->register_admin_menu();
+
+		$submenus = $GLOBALS['wp_submenu_pages'][ SettingsController::PAGE_SLUG ];
 		$this->assertArrayHasKey( SettingsController::PAGE_SLUG, $submenus );
 		$this->assertSame( 'API Key', $submenus[ SettingsController::PAGE_SLUG ]['menu_title'] );
+
+		$this->assertArrayHasKey( SettingsController::CATEGORY_WORDPRESS_SLUG, $submenus );
+		$this->assertSame( 'WordPress', $submenus[ SettingsController::CATEGORY_WORDPRESS_SLUG ]['menu_title'] );
+
+		$this->assertArrayHasKey( SettingsController::CATEGORY_FLASH_SLUG, $submenus );
+		$this->assertSame( 'Flash', $submenus[ SettingsController::CATEGORY_FLASH_SLUG ]['menu_title'] );
+
+		$this->assertArrayHasKey( SettingsController::CATEGORY_PUBLISHING_SLUG, $submenus );
+		$this->assertSame( 'Publishing', $submenus[ SettingsController::CATEGORY_PUBLISHING_SLUG ]['menu_title'] );
 
 		$this->assertArrayHasKey( SettingsController::EXPERIMENTAL_PAGE_SLUG, $submenus );
 		$this->assertSame( 'Experimental', $submenus[ SettingsController::EXPERIMENTAL_PAGE_SLUG ]['menu_title'] );
 		$this->assertSame( 'Experimental', $submenus[ SettingsController::EXPERIMENTAL_PAGE_SLUG ]['page_title'] );
-		$this->assertSame( 9999, $submenus[ SettingsController::EXPERIMENTAL_PAGE_SLUG ]['position'] );
-
-		$this->assertArrayNotHasKey( SettingsController::PAGE_SLUG . '-mail', $submenus );
-		$this->assertArrayNotHasKey( SettingsController::PAGE_SLUG . '-branding', $submenus );
-		$this->assertArrayNotHasKey( SettingsController::PAGE_SLUG . '-general', $submenus );
 	}
 
-	public function test_position_experimental_submenu_always_at_bottom(): void {
+	public function test_position_experimental_submenu_strips_all_except_api_key_when_unverified(): void {
 		global $submenu;
 		$controller = SettingsController::get_instance();
 
 		$submenu = array(
 			SettingsController::PAGE_SLUG => array(
 				0  => array( 'API Key', 'manage_options', SettingsController::PAGE_SLUG, 'API Key' ),
-				1  => array( 'Experimental', 'manage_options', SettingsController::EXPERIMENTAL_PAGE_SLUG, 'Experimental' ),
-				2  => array( 'Customers', 'manage_options', 'mwp-customers', 'Customers' ),
-				5  => array( 'PWA', 'manage_options', 'mwp-pwa', 'PWA' ),
-				50 => array( 'Another Plugin', 'manage_options', 'another-plugin', 'Another Plugin' ),
+				10 => array( 'Agentic', 'manage_options', 'mwp-agentic-browsing-settings', 'Agentic' ),
+				20 => array( 'PWA', 'manage_options', 'mwp-pwa-settings', 'PWA' ),
+				30 => array( 'Share', 'manage_options', 'mwp-share-settings', 'Share' ),
+				40 => array( 'Experimental', 'manage_options', SettingsController::EXPERIMENTAL_PAGE_SLUG, 'Experimental' ),
 			),
 		);
 
 		$controller->position_experimental_submenu();
 
-		$keys     = array_keys( $submenu[ SettingsController::PAGE_SLUG ] );
-		$last_key = end( $keys );
-		$last_item = $submenu[ SettingsController::PAGE_SLUG ][ $last_key ];
+		$slugs = array_values( array_map( static fn( array $item ): string => (string) $item[2], $submenu[ SettingsController::PAGE_SLUG ] ) );
+		$this->assertSame( array( SettingsController::PAGE_SLUG ), $slugs );
+	}
 
-		$this->assertSame( SettingsController::EXPERIMENTAL_PAGE_SLUG, $last_item[2] );
-		$this->assertGreaterThan( 50, $last_key );
+	public function test_position_experimental_submenu_groups_categories_when_verified(): void {
+		global $submenu;
+		$this->activate_valid_api_key();
+		$controller = SettingsController::get_instance();
+
+		$submenu = array(
+			SettingsController::PAGE_SLUG => array(
+				0  => array( 'API Key', 'manage_options', SettingsController::PAGE_SLUG, 'API Key' ),
+				1  => array( 'Experimental', 'manage_options', SettingsController::EXPERIMENTAL_PAGE_SLUG, 'Experimental' ),
+				2  => array( 'WordPress', 'manage_options', SettingsController::CATEGORY_WORDPRESS_SLUG, 'WordPress' ),
+				3  => array( 'Share', 'manage_options', 'mwp-share-settings', 'Share' ),
+				4  => array( 'Flash', 'manage_options', SettingsController::CATEGORY_FLASH_SLUG, 'Flash' ),
+				5  => array( 'PWA', 'manage_options', 'mwp-pwa-settings', 'PWA' ),
+				6  => array( 'Publishing', 'manage_options', SettingsController::CATEGORY_PUBLISHING_SLUG, 'Publishing' ),
+				7  => array( 'Agentic', 'manage_options', 'mwp-agentic-browsing-settings', 'Agentic' ),
+			),
+		);
+
+		$controller->position_experimental_submenu();
+
+		$slugs = array_values( array_map( static fn( array $item ): string => (string) $item[2], $submenu[ SettingsController::PAGE_SLUG ] ) );
+		$this->assertSame(
+			array(
+				SettingsController::PAGE_SLUG,
+				SettingsController::CATEGORY_WORDPRESS_SLUG,
+				'mwp-agentic-browsing-settings',
+				'mwp-pwa-settings',
+				'mwp-share-settings',
+				SettingsController::EXPERIMENTAL_PAGE_SLUG,
+				SettingsController::CATEGORY_FLASH_SLUG,
+				SettingsController::CATEGORY_PUBLISHING_SLUG,
+			),
+			$slugs
+		);
+
+		$classes = array();
+		foreach ( $submenu[ SettingsController::PAGE_SLUG ] as $item ) {
+			$classes[ $item[2] ] = $item[4] ?? '';
+		}
+		$this->assertStringContainsString( 'mwp-menu-category', $classes[ SettingsController::CATEGORY_WORDPRESS_SLUG ] );
+		$this->assertStringContainsString( 'mwp-menu-category', $classes[ SettingsController::CATEGORY_FLASH_SLUG ] );
+		$this->assertStringContainsString( 'mwp-menu-category', $classes[ SettingsController::CATEGORY_PUBLISHING_SLUG ] );
+		$this->assertStringContainsString( 'mwp-menu-child', $classes['mwp-agentic-browsing-settings'] );
+		$this->assertStringContainsString( 'mwp-menu-child', $classes['mwp-pwa-settings'] );
+		$this->assertStringContainsString( 'mwp-menu-child', $classes['mwp-share-settings'] );
+		$this->assertStringContainsString( 'mwp-menu-child', $classes[ SettingsController::EXPERIMENTAL_PAGE_SLUG ] );
+	}
+
+	public function test_render_category_pages(): void {
+		$controller = SettingsController::get_instance();
+
+		ob_start();
+		$controller->render_wordpress_category_page();
+		$wp_output = ob_get_clean();
+		$this->assertStringContainsString( 'WordPress', $wp_output );
+		$this->assertStringContainsString( 'mwp-settings-wrap', $wp_output );
+
+		ob_start();
+		$controller->render_flash_category_page();
+		$flash_output = ob_get_clean();
+		$this->assertStringContainsString( 'Flash', $flash_output );
+
+		ob_start();
+		$controller->render_publishing_category_page();
+		$pub_output = ob_get_clean();
+		$this->assertStringContainsString( 'Publishing', $pub_output );
 	}
 
 	public function test_render_experimental_page(): void {

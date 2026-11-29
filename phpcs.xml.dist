@@ -3,7 +3,6 @@
     <description>Modern WordPress Coding Standards configuration for goldlabelapps/mwp.</description>
 
     <file>plugins/mwp-core</file>
-    <file>plugins/mwp-customers</file>
     <file>plugins/mwp-pwa</file>
     <file>plugins/mwp-agentic-browsing</file>
     <file>plugins/mwp-lingua</file>

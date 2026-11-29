@@ -26,7 +26,6 @@
   "autoload": {
     "psr-4": {
       "ModernWordPress\\Core\\": "plugins/mwp-core/src/",
-      "ModernWordPress\\Customers\\": "plugins/mwp-customers/src/",
       "ModernWordPress\\PWA\\": "plugins/mwp-pwa/src/",
       "ModernWordPress\\AgenticBrowsing\\": "plugins/mwp-agentic-browsing/src/",
       "ModernWordPress\\Lingua\\": "plugins/mwp-lingua/src/",

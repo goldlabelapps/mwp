@@ -33,6 +33,21 @@ final class SettingsController {
 	public const EXPERIMENTAL_PAGE_SLUG = 'modern-wordpress-experimental';
 
 	/**
+	 * Submenu page slug for the WordPress category.
+	 */
+	public const CATEGORY_WORDPRESS_SLUG = 'modern-wordpress';
+
+	/**
+	 * Submenu page slug for the Flash category.
+	 */
+	public const CATEGORY_FLASH_SLUG = 'modern-flash';
+
+	/**
+	 * Submenu page slug for the Publishing category.
+	 */
+	public const CATEGORY_PUBLISHING_SLUG = 'modern-publishing';
+
+	/**
 	 * Main plugin basename for action links filter.
 	 */
 	public const PLUGIN_BASENAME = 'mwp-core/mwp-core.php';
@@ -83,6 +98,8 @@ final class SettingsController {
 	public function register(): void {
 		\add_action( 'admin_menu', array( $this, 'register_admin_menu' ), 9 );
 		\add_action( 'admin_menu', array( $this, 'position_experimental_submenu' ), PHP_INT_MAX );
+		\add_action( 'admin_head', array( $this, 'render_admin_menu_styles' ) );
+		\add_action( 'admin_init', array( $this, 'enforce_api_key_gate' ) );
 		\add_action( 'admin_init', array( $this, 'register_settings' ) );
 		\add_action( 'admin_notices', array( $this, 'render_licence_admin_notice' ) );
 		\add_action( 'admin_post_mwp_send_test_email', array( $this, 'handle_send_test_email' ) );
@@ -175,10 +192,108 @@ final class SettingsController {
 	 *
 	 * @return void
 	 */
+	/**
+	 * Determine whether a verified, active API key is configured.
+	 *
+	 * @return bool
+	 */
+	public function is_api_key_active(): bool {
+		return ApiKeyService::get_instance()->is_active();
+	}
+
+	/**
+	 * Return the list of admin page slugs gated behind a verified API key.
+	 *
+	 * @return array<int, string>
+	 */
+	public function get_gated_page_slugs(): array {
+		$slugs = array(
+			self::CATEGORY_WORDPRESS_SLUG,
+			self::CATEGORY_FLASH_SLUG,
+			self::CATEGORY_PUBLISHING_SLUG,
+			self::EXPERIMENTAL_PAGE_SLUG,
+			'mwp-agentic-browsing-settings',
+			'mwp-pwa-settings',
+			'mwp-share-settings',
+			'mwp-lingua-settings',
+		);
+
+		if ( function_exists( 'apply_filters' ) ) {
+			$slugs = (array) \apply_filters( 'mwp_gated_admin_pages', $slugs );
+		}
+
+		return array_values( array_unique( array_map( 'strval', $slugs ) ) );
+	}
+
+	/**
+	 * Resolve which Modern menu category a submenu slug belongs to.
+	 *
+	 * @param string $slug Submenu page slug.
+	 * @return string One of 'wordpress', 'flash', or 'publishing'.
+	 */
+	public function get_submenu_category( string $slug ): string {
+		$map = array(
+			'mwp-agentic-browsing-settings' => 'wordpress',
+			'mwp-pwa-settings'              => 'wordpress',
+			'mwp-share-settings'            => 'wordpress',
+			'mwp-lingua-settings'           => 'wordpress',
+			self::EXPERIMENTAL_PAGE_SLUG    => 'wordpress',
+		);
+
+		if ( function_exists( 'apply_filters' ) ) {
+			$map = (array) \apply_filters( 'mwp_admin_menu_categories', $map );
+		}
+
+		if ( isset( $map[ $slug ] ) && in_array( $map[ $slug ], array( 'wordpress', 'flash', 'publishing' ), true ) ) {
+			return (string) $map[ $slug ];
+		}
+
+		if ( str_starts_with( $slug, 'modern-flash' ) || str_starts_with( $slug, 'mwp-flash' ) ) {
+			return 'flash';
+		}
+
+		if ( str_starts_with( $slug, 'modern-publishing' ) || str_starts_with( $slug, 'mwp-publishing' ) ) {
+			return 'publishing';
+		}
+
+		return 'wordpress';
+	}
+
+	/**
+	 * Redirect direct visits to gated Modern pages when no verified API key is active.
+	 *
+	 * @return void
+	 */
+	public function enforce_api_key_gate(): void {
+		if ( $this->is_api_key_active() ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page slug inspection for admin menu gate.
+		$page = isset( $_GET['page'] ) ? \sanitize_key( (string) \wp_unslash( $_GET['page'] ) ) : '';
+		if ( '' === $page || self::PAGE_SLUG === $page ) {
+			return;
+		}
+
+		if ( ! in_array( $page, $this->get_gated_page_slugs(), true ) ) {
+			return;
+		}
+
+		if ( function_exists( 'wp_safe_redirect' ) && function_exists( 'admin_url' ) ) {
+			\wp_safe_redirect( \admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&mwp_key_required=1' ) );
+			exit;
+		}
+	}
+
+	/**
+	 * Register Modern top-level admin menu and submenus.
+	 *
+	 * @return void
+	 */
 	public function register_admin_menu(): void {
 		\add_menu_page(
-			\__( 'Modern WordPress', 'mwp-core' ),
-			\__( 'Modern WP', 'mwp-core' ),
+			\__( 'Modern', 'mwp-core' ),
+			\__( 'Modern', 'mwp-core' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( $this, 'render_settings_page' ),
@@ -188,12 +303,26 @@ final class SettingsController {
 
 		\add_submenu_page(
 			self::PAGE_SLUG,
-			\__( 'Modern WordPress', 'mwp-core' ),
+			\__( 'API Key', 'mwp-core' ),
 			\__( 'API Key', 'mwp-core' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( $this, 'render_settings_page' ),
 			0
+		);
+
+		if ( ! $this->is_api_key_active() ) {
+			return;
+		}
+
+		\add_submenu_page(
+			self::PAGE_SLUG,
+			\__( 'WordPress', 'mwp-core' ),
+			\__( 'WordPress', 'mwp-core' ),
+			'manage_options',
+			self::CATEGORY_WORDPRESS_SLUG,
+			array( $this, 'render_wordpress_category_page' ),
+			10
 		);
 
 		\add_submenu_page(
@@ -205,11 +334,31 @@ final class SettingsController {
 			array( $this, 'render_experimental_page' ),
 			9999
 		);
+
+		\add_submenu_page(
+			self::PAGE_SLUG,
+			\__( 'Flash', 'mwp-core' ),
+			\__( 'Flash', 'mwp-core' ),
+			'manage_options',
+			self::CATEGORY_FLASH_SLUG,
+			array( $this, 'render_flash_category_page' ),
+			500
+		);
+
+		\add_submenu_page(
+			self::PAGE_SLUG,
+			\__( 'Publishing', 'mwp-core' ),
+			\__( 'Publishing', 'mwp-core' ),
+			'manage_options',
+			self::CATEGORY_PUBLISHING_SLUG,
+			array( $this, 'render_publishing_category_page' ),
+			600
+		);
 	}
 
 	/**
-	 * Ensure the Experimental submenu page is positioned at the very bottom of the MWP menu,
-	 * regardless of how many other plugins insert their items before or after it.
+	 * Enforce the API key gate and organise Modern submenus into WordPress, Flash, and Publishing categories,
+	 * keeping Experimental at the bottom of the WordPress category.
 	 *
 	 * @return void
 	 */
@@ -217,38 +366,209 @@ final class SettingsController {
 		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
 		global $submenu;
 
-		if ( isset( $submenu[ self::PAGE_SLUG ] ) && is_array( $submenu[ self::PAGE_SLUG ] ) ) {
-			$experimental_item = null;
-			$experimental_key  = null;
+		$is_active = $this->is_api_key_active();
 
-			foreach ( $submenu[ self::PAGE_SLUG ] as $key => $item ) {
-				if ( isset( $item[2] ) && self::EXPERIMENTAL_PAGE_SLUG === $item[2] ) {
-					$experimental_item = $item;
-					$experimental_key  = $key;
-					break;
+		if ( isset( $submenu[ self::PAGE_SLUG ] ) && is_array( $submenu[ self::PAGE_SLUG ] ) ) {
+			$items_by_slug = array();
+			foreach ( $submenu[ self::PAGE_SLUG ] as $item ) {
+				if ( isset( $item[2] ) && is_string( $item[2] ) ) {
+					$items_by_slug[ $item[2] ] = $item;
 				}
 			}
-			if ( null !== $experimental_item && null !== $experimental_key ) {
-				unset( $submenu[ self::PAGE_SLUG ][ $experimental_key ] );
 
-				$max_key = 0;
-				foreach ( array_keys( $submenu[ self::PAGE_SLUG ] ) as $k ) {
-					if ( is_numeric( $k ) && (int) $k > $max_key ) {
-						$max_key = (int) $k;
+			if ( ! $is_active ) {
+				$ordered = array();
+				if ( isset( $items_by_slug[ self::PAGE_SLUG ] ) ) {
+					$ordered[0] = $items_by_slug[ self::PAGE_SLUG ];
+				}
+				$submenu[ self::PAGE_SLUG ] = $ordered;
+			} else {
+				$ordered = array();
+				$pos     = 0;
+
+				if ( isset( $items_by_slug[ self::PAGE_SLUG ] ) ) {
+					$ordered[ $pos ] = $items_by_slug[ self::PAGE_SLUG ];
+					$pos            += 10;
+					unset( $items_by_slug[ self::PAGE_SLUG ] );
+				}
+
+				$categories = array(
+					'wordpress'  => self::CATEGORY_WORDPRESS_SLUG,
+					'flash'      => self::CATEGORY_FLASH_SLUG,
+					'publishing' => self::CATEGORY_PUBLISHING_SLUG,
+				);
+
+				$category_headers = array();
+				foreach ( $categories as $cat_key => $cat_slug ) {
+					if ( isset( $items_by_slug[ $cat_slug ] ) ) {
+						$header_item                  = $items_by_slug[ $cat_slug ];
+						$header_item[4]               = isset( $header_item[4] ) && '' !== (string) $header_item[4]
+							? trim( (string) $header_item[4] . ' mwp-menu-category' )
+							: 'mwp-menu-category';
+						$category_headers[ $cat_key ] = $header_item;
+						unset( $items_by_slug[ $cat_slug ] );
 					}
 				}
-				// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
 
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Reorders the registered core submenu.
-				$submenu[ self::PAGE_SLUG ][ $max_key + 100 ] = $experimental_item;
+				$experimental_item = null;
+				if ( isset( $items_by_slug[ self::EXPERIMENTAL_PAGE_SLUG ] ) ) {
+					$experimental_item    = $items_by_slug[ self::EXPERIMENTAL_PAGE_SLUG ];
+					$experimental_item[4] = isset( $experimental_item[4] ) && '' !== (string) $experimental_item[4]
+						? trim( (string) $experimental_item[4] . ' mwp-menu-child' )
+						: 'mwp-menu-child';
+					unset( $items_by_slug[ self::EXPERIMENTAL_PAGE_SLUG ] );
+				}
+
+				$grouped = array(
+					'wordpress'  => array(),
+					'flash'      => array(),
+					'publishing' => array(),
+				);
+
+				$wp_priority_order = array(
+					'mwp-agentic-browsing-settings',
+					'mwp-pwa-settings',
+					'mwp-share-settings',
+					'mwp-lingua-settings',
+				);
+
+				foreach ( $wp_priority_order as $priority_slug ) {
+					if ( isset( $items_by_slug[ $priority_slug ] ) ) {
+						$child                  = $items_by_slug[ $priority_slug ];
+						$child[4]               = isset( $child[4] ) && '' !== (string) $child[4]
+							? trim( (string) $child[4] . ' mwp-menu-child' )
+							: 'mwp-menu-child';
+						$grouped['wordpress'][] = $child;
+						unset( $items_by_slug[ $priority_slug ] );
+					}
+				}
+
+				foreach ( $items_by_slug as $slug => $item ) {
+					$cat              = $this->get_submenu_category( $slug );
+					$item[4]          = isset( $item[4] ) && '' !== (string) $item[4]
+						? trim( (string) $item[4] . ' mwp-menu-child' )
+						: 'mwp-menu-child';
+					$grouped[ $cat ][] = $item;
+				}
+
+				if ( null !== $experimental_item ) {
+					$grouped['wordpress'][] = $experimental_item;
+				}
+
+				foreach ( array( 'wordpress', 'flash', 'publishing' ) as $cat_key ) {
+					if ( isset( $category_headers[ $cat_key ] ) ) {
+						$ordered[ $pos ] = $category_headers[ $cat_key ];
+						$pos            += 10;
+					}
+					foreach ( $grouped[ $cat_key ] as $child_item ) {
+						$ordered[ $pos ] = $child_item;
+						$pos            += 10;
+					}
+				}
+
+				$submenu[ self::PAGE_SLUG ] = $ordered;
 			}
 		}
+		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
 
-		if ( isset( $GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ][ self::EXPERIMENTAL_PAGE_SLUG ] ) ) {
-			$mock_item = $GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ][ self::EXPERIMENTAL_PAGE_SLUG ];
-			unset( $GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ][ self::EXPERIMENTAL_PAGE_SLUG ] );
-			$GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ][ self::EXPERIMENTAL_PAGE_SLUG ] = $mock_item;
+		if ( isset( $GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ] ) && is_array( $GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ] ) ) {
+			$mock_pages = $GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ];
+
+			if ( ! $is_active ) {
+				$GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ] = isset( $mock_pages[ self::PAGE_SLUG ] )
+					? array( self::PAGE_SLUG => $mock_pages[ self::PAGE_SLUG ] )
+					: array();
+			} else {
+				$ordered_mock = array();
+				if ( isset( $mock_pages[ self::PAGE_SLUG ] ) ) {
+					$ordered_mock[ self::PAGE_SLUG ] = $mock_pages[ self::PAGE_SLUG ];
+					unset( $mock_pages[ self::PAGE_SLUG ] );
+				}
+
+				$mock_experimental = $mock_pages[ self::EXPERIMENTAL_PAGE_SLUG ] ?? null;
+				unset( $mock_pages[ self::EXPERIMENTAL_PAGE_SLUG ] );
+
+				$mock_headers = array(
+					'wordpress'  => $mock_pages[ self::CATEGORY_WORDPRESS_SLUG ] ?? null,
+					'flash'      => $mock_pages[ self::CATEGORY_FLASH_SLUG ] ?? null,
+					'publishing' => $mock_pages[ self::CATEGORY_PUBLISHING_SLUG ] ?? null,
+				);
+				unset(
+					$mock_pages[ self::CATEGORY_WORDPRESS_SLUG ],
+					$mock_pages[ self::CATEGORY_FLASH_SLUG ],
+					$mock_pages[ self::CATEGORY_PUBLISHING_SLUG ]
+				);
+
+				$mock_grouped = array(
+					'wordpress'  => array(),
+					'flash'      => array(),
+					'publishing' => array(),
+				);
+
+				foreach ( array( 'mwp-agentic-browsing-settings', 'mwp-pwa-settings', 'mwp-share-settings', 'mwp-lingua-settings' ) as $priority_slug ) {
+					if ( isset( $mock_pages[ $priority_slug ] ) ) {
+						$mock_grouped['wordpress'][ $priority_slug ] = $mock_pages[ $priority_slug ];
+						unset( $mock_pages[ $priority_slug ] );
+					}
+				}
+
+				foreach ( $mock_pages as $slug => $entry ) {
+					$cat                              = $this->get_submenu_category( (string) $slug );
+					$mock_grouped[ $cat ][ $slug ]    = $entry;
+				}
+
+				if ( null !== $mock_experimental ) {
+					$mock_grouped['wordpress'][ self::EXPERIMENTAL_PAGE_SLUG ] = $mock_experimental;
+				}
+
+				$category_slugs = array(
+					'wordpress'  => self::CATEGORY_WORDPRESS_SLUG,
+					'flash'      => self::CATEGORY_FLASH_SLUG,
+					'publishing' => self::CATEGORY_PUBLISHING_SLUG,
+				);
+
+				foreach ( array( 'wordpress', 'flash', 'publishing' ) as $cat_key ) {
+					if ( null !== $mock_headers[ $cat_key ] ) {
+						$ordered_mock[ $category_slugs[ $cat_key ] ] = $mock_headers[ $cat_key ];
+					}
+					foreach ( $mock_grouped[ $cat_key ] as $slug => $entry ) {
+						$ordered_mock[ $slug ] = $entry;
+					}
+				}
+
+				$GLOBALS['wp_submenu_pages'][ self::PAGE_SLUG ] = $ordered_mock;
+			}
 		}
+	}
+
+	/**
+	 * Output lightweight admin menu CSS to visually group Modern categories and child pages.
+	 *
+	 * @return void
+	 */
+	public function render_admin_menu_styles(): void {
+		?>
+		<style id="mwp-admin-menu-styles">
+			#toplevel_page_modern-wordpress-settings .wp-submenu li.mwp-menu-category {
+				margin-top: 6px;
+				padding-top: 6px;
+				border-top: 1px solid rgba(255, 255, 255, 0.12);
+			}
+			#toplevel_page_modern-wordpress-settings .wp-submenu li.mwp-menu-category > a {
+				font-weight: 600;
+				letter-spacing: 0.02em;
+			}
+			#toplevel_page_modern-wordpress-settings .wp-submenu li.mwp-menu-child > a {
+				padding-left: 22px;
+				font-size: 12.5px;
+			}
+			#toplevel_page_modern-wordpress-settings .wp-submenu li.mwp-menu-category > a:focus-visible,
+			#toplevel_page_modern-wordpress-settings .wp-submenu li.mwp-menu-child > a:focus-visible {
+				outline: 2px solid #72aee6;
+				outline-offset: -2px;
+			}
+		</style>
+		<?php
 	}
 
 	/**
@@ -1295,6 +1615,18 @@ final class SettingsController {
 
 			<!-- Action Feedback & Notices -->
 			<?php \settings_errors(); ?>
+			<?php
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect notice flag.
+			$key_required = isset( $_GET['mwp_key_required'] ) && '1' === (string) \wp_unslash( $_GET['mwp_key_required'] );
+			if ( $key_required ) :
+				?>
+				<div class="notice notice-warning mwp-notice">
+					<p>
+						<strong><?php \esc_html_e( 'Verified API Key Required:', 'mwp-core' ); ?></strong>
+						<?php \esc_html_e( 'Enter and verify a valid, up-to-date API key below to unlock the WordPress, Flash, and Publishing modules.', 'mwp-core' ); ?>
+					</p>
+				</div>
+			<?php endif; ?>
 
 			<!-- Main Single Column Dashboard Grid -->
 			<div class="mwp-dashboard-grid mwp-dashboard-grid-single">
@@ -2555,6 +2887,121 @@ final class SettingsController {
 				}
 			})();
 		</script>
+		<?php
+		$this->render_admin_styles();
+	}
+
+	/**
+	 * Render the WordPress category overview page.
+	 *
+	 * @return void
+	 */
+	public function render_wordpress_category_page(): void {
+		$this->render_category_page(
+			\__( 'WordPress', 'mwp-core' ),
+			\__( 'Core WordPress engineering modules active under your verified Modern licence.', 'mwp-core' ),
+			'wordpress'
+		);
+	}
+
+	/**
+	 * Render the Flash category overview page.
+	 *
+	 * @return void
+	 */
+	public function render_flash_category_page(): void {
+		$this->render_category_page(
+			\__( 'Flash', 'mwp-core' ),
+			\__( 'Modern Flash stage runtimes, MovieClips, and interactive vector modules.', 'mwp-core' ),
+			'flash'
+		);
+	}
+
+	/**
+	 * Render the Publishing category overview page.
+	 *
+	 * @return void
+	 */
+	public function render_publishing_category_page(): void {
+		$this->render_category_page(
+			\__( 'Publishing', 'mwp-core' ),
+			\__( 'Modern Publishing editorial workflows, manuscripts, and reader tools.', 'mwp-core' ),
+			'publishing'
+		);
+	}
+
+	/**
+	 * Render a shared Modern category overview screen listing registered child pages.
+	 *
+	 * @param string $title        Category heading label.
+	 * @param string $description  Short plain-English summary for the category.
+	 * @param string $category_key Category identifier ('wordpress', 'flash', or 'publishing').
+	 * @return void
+	 */
+	private function render_category_page( string $title, string $description, string $category_key ): void {
+		if ( ! \current_user_can( 'manage_options' ) ) {
+			\wp_die( \esc_html__( 'You do not have sufficient permissions to access this page.', 'mwp-core' ) );
+		}
+
+		global $submenu;
+		$children = array();
+
+		if ( isset( $submenu[ self::PAGE_SLUG ] ) && is_array( $submenu[ self::PAGE_SLUG ] ) ) {
+			$category_slugs = array(
+				self::PAGE_SLUG,
+				self::CATEGORY_WORDPRESS_SLUG,
+				self::CATEGORY_FLASH_SLUG,
+				self::CATEGORY_PUBLISHING_SLUG,
+			);
+
+			foreach ( $submenu[ self::PAGE_SLUG ] as $item ) {
+				if ( ! isset( $item[2] ) || ! is_string( $item[2] ) ) {
+					continue;
+				}
+				$slug = $item[2];
+				if ( in_array( $slug, $category_slugs, true ) ) {
+					continue;
+				}
+				if ( $this->get_submenu_category( $slug ) === $category_key ) {
+					$children[] = array(
+						'title' => (string) ( $item[0] ?? $slug ),
+						'slug'  => $slug,
+					);
+				}
+			}
+		}
+		?>
+		<div class="wrap mwp-settings-wrap" id="main-content" role="main">
+			<?php self::render_masthead( $title ); ?>
+
+			<div class="mwp-dashboard-grid mwp-dashboard-grid-single">
+				<div class="mwp-col-primary">
+					<div class="mwp-card mwp-card-form">
+						<p class="description" style="margin-top: 0; font-size: 14px;"><?php echo \esc_html( $description ); ?></p>
+						<?php if ( ! empty( $children ) ) : ?>
+							<ul style="list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px;">
+								<?php foreach ( $children as $child ) : ?>
+									<?php
+									$url = function_exists( 'admin_url' )
+										? \admin_url( 'admin.php?page=' . $child['slug'] )
+										: 'admin.php?page=' . $child['slug'];
+									?>
+									<li>
+										<a href="<?php echo \esc_url( $url ); ?>" class="button button-secondary" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; font-weight: 600;">
+											<?php echo \esc_html( \wp_strip_all_tags( $child['title'] ) ); ?>
+										</a>
+									</li>
+								<?php endforeach; ?>
+							</ul>
+						<?php else : ?>
+							<p style="margin: 16px 0 0; color: #50575e;">
+								<?php \esc_html_e( 'No modules are currently active in this category.', 'mwp-core' ); ?>
+							</p>
+						<?php endif; ?>
+					</div>
+				</div>
+			</div>
+		</div>
 		<?php
 		$this->render_admin_styles();
 	}

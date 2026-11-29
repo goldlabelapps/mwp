@@ -15,7 +15,6 @@
     <source>
         <include>
             <directory>plugins/mwp-core/src</directory>
-            <directory>plugins/mwp-customers/src</directory>
             <directory>plugins/mwp-pwa/src</directory>
             <directory>plugins/mwp-agentic-browsing/src</directory>
             <directory>plugins/mwp-lingua/src</directory>
