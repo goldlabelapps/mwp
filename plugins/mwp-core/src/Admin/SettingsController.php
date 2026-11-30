@@ -279,7 +279,7 @@ final class SettingsController {
 	 * @return void
 	 */
 	public function enforce_api_key_gate(): void {
-		if ( $this->is_api_key_active() ) {
+		if ( ApiKeyService::get_instance()->is_gate_bypassed() || $this->is_api_key_active() ) {
 			return;
 		}
 
@@ -877,7 +877,7 @@ final class SettingsController {
 			return;
 		}
 
-		if ( ApiKeyService::get_instance()->is_active() ) {
+		if ( ApiKeyService::get_instance()->is_gate_bypassed() || ApiKeyService::get_instance()->is_active() ) {
 			return;
 		}
 
@@ -1653,7 +1653,7 @@ final class SettingsController {
 			<?php
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only redirect notice flag.
 			$key_required = isset( $_GET['mwp_key_required'] ) && '1' === (string) \wp_unslash( $_GET['mwp_key_required'] );
-			if ( $key_required ) :
+			if ( $key_required && ! ApiKeyService::get_instance()->is_gate_bypassed() ) :
 				?>
 				<div class="notice notice-warning mwp-notice">
 					<p>

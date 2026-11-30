@@ -305,17 +305,17 @@
       "title": "Footer"
     },
     {
-      "area": "general",
+      "area": "uncategorized",
       "name": "post-meta",
       "title": "Post Meta"
     },
     {
-      "area": "general",
+      "area": "uncategorized",
       "name": "sidebar",
       "title": "Sidebar"
     },
     {
-      "area": "general",
+      "area": "uncategorized",
       "name": "flash-ident",
       "title": "Flash Ident"
     }

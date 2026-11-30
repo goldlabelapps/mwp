@@ -59,6 +59,7 @@ final class SettingsControllerTest extends TestCase {
 	}
 
 	public function test_register_admin_menu_without_valid_api_key_shows_only_api_key(): void {
+		\add_filter( 'mwp_bypass_api_key_gate', static fn(): bool => false );
 		$controller = SettingsController::get_instance();
 		$controller->register_admin_menu();
 
@@ -74,6 +75,18 @@ final class SettingsControllerTest extends TestCase {
 		$submenus = $GLOBALS['wp_submenu_pages'][ SettingsController::PAGE_SLUG ];
 		$this->assertSame( array( SettingsController::PAGE_SLUG ), array_keys( $submenus ) );
 		$this->assertSame( 'API Key', $submenus[ SettingsController::PAGE_SLUG ]['menu_title'] );
+		unset( $GLOBALS['wp_filters']['mwp_bypass_api_key_gate'] );
+	}
+
+	public function test_register_admin_menu_without_api_key_registers_categories_when_gate_bypassed(): void {
+		$controller = SettingsController::get_instance();
+		$controller->register_admin_menu();
+
+		$submenus = $GLOBALS['wp_submenu_pages'][ SettingsController::PAGE_SLUG ];
+		$this->assertArrayHasKey( SettingsController::PAGE_SLUG, $submenus );
+		$this->assertArrayHasKey( SettingsController::CATEGORY_WORDPRESS_SLUG, $submenus );
+		$this->assertArrayHasKey( SettingsController::CATEGORY_FLASH_SLUG, $submenus );
+		$this->assertArrayHasKey( SettingsController::CATEGORY_PUBLISHING_SLUG, $submenus );
 	}
 
 	public function test_register_admin_menu_with_valid_api_key_registers_categories(): void {
@@ -101,6 +114,7 @@ final class SettingsControllerTest extends TestCase {
 	}
 
 	public function test_position_experimental_submenu_strips_all_except_api_key_when_unverified(): void {
+		\add_filter( 'mwp_bypass_api_key_gate', static fn(): bool => false );
 		global $submenu;
 		$controller = SettingsController::get_instance();
 
@@ -118,6 +132,7 @@ final class SettingsControllerTest extends TestCase {
 
 		$slugs = array_values( array_map( static fn( array $item ): string => (string) $item[2], $submenu[ SettingsController::PAGE_SLUG ] ) );
 		$this->assertSame( array( SettingsController::PAGE_SLUG ), $slugs );
+		unset( $GLOBALS['wp_filters']['mwp_bypass_api_key_gate'] );
 	}
 
 	public function test_position_experimental_submenu_groups_categories_when_verified(): void {

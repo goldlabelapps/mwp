@@ -389,17 +389,17 @@
       "title": "Footer"
     },
     {
-      "area": "general",
+      "area": "uncategorized",
       "name": "sidebar-left",
       "title": "Sidebar Left"
     },
     {
-      "area": "general",
+      "area": "uncategorized",
       "name": "sidebar-right",
       "title": "Sidebar Right"
     },
     {
-      "area": "general",
+      "area": "uncategorized",
       "name": "flash-ident",
       "title": "Flash Ident"
     }

@@ -62,6 +62,7 @@ final class PluginTest extends TestCase
 
     public function test_register_core_bindings_bails_when_licence_inactive(): void
     {
+        add_filter('mwp_bypass_api_key_gate', static fn(): bool => false);
         $GLOBALS['wp_options']['modern_wordpress_settings'] = [
             'api_key'                => '',
             'enable_page_taxonomies' => true,
@@ -71,6 +72,7 @@ final class PluginTest extends TestCase
         $plugin->register_core_bindings();
 
         $this->assertFalse(ApiKeyService::get_instance()->is_active());
+        unset($GLOBALS['wp_filters']['mwp_bypass_api_key_gate']);
     }
 
     public function test_register_core_bindings_bails_when_taxonomies_disabled(): void

@@ -132,9 +132,18 @@ final class ApiKeyService {
 	/**
 	 * Determine whether the plugin has a valid, active API key.
 	 *
-	 * @return bool True if licensed and active.
+	 * Note: Gate requirement is temporarily disabled to allow all suite plugins
+	 * to operate with or without an active API key until hardened.
+	 *
+	 * @return bool True if licensed and active, or if temporary bypass is active.
 	 */
 	public function is_active(): bool {
+		// Temporary gate bypass: allow all plugins to operate with or without API key.
+		// TODO: Harden API key activation requirement properly.
+		if ( $this->is_gate_bypassed() ) {
+			return true;
+		}
+
 		$key = $this->get_api_key();
 		if ( empty( $key ) || ! $this->is_valid_format( $key ) ) {
 			return false;
@@ -142,6 +151,24 @@ final class ApiKeyService {
 
 		$status = $this->validate_key( $key );
 		return ! empty( $status['valid'] );
+	}
+
+	/**
+	 * Determine whether the API key activation gate is currently bypassed.
+	 *
+	 * @return bool True if gate is bypassed.
+	 */
+	public function is_gate_bypassed(): bool {
+		$bypass = true;
+		if ( function_exists( 'apply_filters' ) ) {
+			/**
+			 * Filter whether the API key activation gate is bypassed.
+			 *
+			 * @param bool $bypass Gate bypass state (defaults to true while requirement is disabled).
+			 */
+			$bypass = (bool) \apply_filters( 'mwp_bypass_api_key_gate', true );
+		}
+		return $bypass;
 	}
 
 	/**

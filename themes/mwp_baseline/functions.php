@@ -651,6 +651,11 @@ function baseline_render_settings_dialog(): void {
         $lingua_items = \ModernWordPress\Lingua\Services\SwitcherService::get_instance()->get_switcher_items();
     }
 
+    $lingua_shortcode_output = shortcode_exists('mwp_lingua_switcher')
+        ? trim((string) do_shortcode('[mwp_lingua_switcher]'))
+        : '';
+    $has_multiple_locales = !empty($lingua_shortcode_output) || count($lingua_items) > 1;
+
     $current_url = '';
     if (!empty($_SERVER['REQUEST_URI']) && function_exists('home_url')) {
         $raw_uri = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI']));
@@ -668,7 +673,7 @@ function baseline_render_settings_dialog(): void {
         <div class="mwp-action-dialog-frame mwp-settings-dialog-frame" role="dialog" aria-modal="true" aria-labelledby="mwp-settings-dialog-title" id="mwp-settings-dialog">
             <!-- Dialog Header -->
             <div class="mwp-action-dialog-header">
-                <div class="mwp-action-dialog-badge">
+                <div class="mwp-action-dialog-badge mwp-settings-dialog-badge">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                 </div>
                 <h2 id="mwp-settings-dialog-title" class="mwp-action-dialog-title"><?php echo esc_html__('Settings', 'mwp_baseline'); ?></h2>
@@ -687,34 +692,28 @@ function baseline_render_settings_dialog(): void {
                         <p class="mwp-settings-subtext"><?php echo esc_html__('Choose your visual colour scheme.', 'mwp_baseline'); ?></p>
                     </div>
                     <div class="mwp-theme-segmented-control" role="radiogroup" aria-label="<?php echo esc_attr__('Visual theme', 'mwp_baseline'); ?>">
-                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="dark" role="radio" aria-checked="false">
+                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="dark" role="radio" aria-checked="false" aria-label="<?php echo esc_attr__('Dark', 'mwp_baseline'); ?>" title="<?php echo esc_attr__('Dark', 'mwp_baseline'); ?>">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                            <span><?php echo esc_html__('Dark', 'mwp_baseline'); ?></span>
                         </button>
-                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="light" role="radio" aria-checked="false">
+                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="light" role="radio" aria-checked="false" aria-label="<?php echo esc_attr__('Light', 'mwp_baseline'); ?>" title="<?php echo esc_attr__('Light', 'mwp_baseline'); ?>">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                            <span><?php echo esc_html__('Light', 'mwp_baseline'); ?></span>
                         </button>
-                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="system" role="radio" aria-checked="false">
+                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="system" role="radio" aria-checked="false" aria-label="<?php echo esc_attr__('System', 'mwp_baseline'); ?>" title="<?php echo esc_attr__('System', 'mwp_baseline'); ?>">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-                            <span><?php echo esc_html__('System', 'mwp_baseline'); ?></span>
                         </button>
                     </div>
                 </section>
 
+                <?php if ($has_multiple_locales) : ?>
                 <!-- 2. Language / Locale Section (mwp-lingua) -->
                 <section class="mwp-settings-section" aria-labelledby="mwp-settings-lang-heading">
                     <div class="mwp-settings-section-head">
                         <h3 id="mwp-settings-lang-heading" class="mwp-settings-heading"><?php echo esc_html__('Language & Locale', 'mwp_baseline'); ?></h3>
                         <p class="mwp-settings-subtext"><?php echo esc_html__('Switch language for content and navigation.', 'mwp_baseline'); ?></p>
                     </div>
-                    <?php
-                    $lingua_shortcode_output = shortcode_exists('mwp_lingua_switcher')
-                        ? trim((string) do_shortcode('[mwp_lingua_switcher]'))
-                        : '';
-                    if (!empty($lingua_shortcode_output)) :
-                        echo $lingua_shortcode_output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitised within SwitcherService.
-                    elseif (!empty($lingua_items) && count($lingua_items) > 1) : ?>
+                    <?php if (!empty($lingua_shortcode_output)) : ?>
+                        <?php echo $lingua_shortcode_output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitised within SwitcherService. ?>
+                    <?php elseif (!empty($lingua_items) && count($lingua_items) > 1) : ?>
                         <div class="mwp-settings-locale-grid" role="list">
                             <?php foreach ($lingua_items as $item) : ?>
                                 <a href="<?php echo esc_url($item['url']); ?>" class="mwp-settings-locale-card <?php echo $item['is_current'] ? 'is-active' : ''; ?>" role="listitem" <?php echo $item['is_current'] ? 'aria-current="page"' : ''; ?> hreflang="<?php echo esc_attr(strtolower(str_replace('_', '-', $item['locale']))); ?>" lang="<?php echo esc_attr($item['code']); ?>">
@@ -730,36 +729,21 @@ function baseline_render_settings_dialog(): void {
                                 </a>
                             <?php endforeach; ?>
                         </div>
-                    <?php else : ?>
-                        <div class="mwp-settings-locale-card is-active" style="cursor:default">
-                            <span class="mwp-settings-flag-emoji" aria-hidden="true">🇬🇧</span>
-                            <span class="mwp-settings-locale-name">English (UK)</span>
-                            <span class="mwp-settings-current-badge"><?php echo esc_html__('Default', 'mwp_baseline'); ?></span>
-                        </div>
                     <?php endif; ?>
                 </section>
+                <?php endif; ?>
 
                 <!-- 3. Share Section (mwp-share) -->
                 <section class="mwp-settings-section" aria-labelledby="mwp-settings-share-heading">
                     <div class="mwp-settings-section-head">
-                        <h3 id="mwp-settings-share-heading" class="mwp-settings-heading"><?php echo esc_html__('Share This Page', 'mwp_baseline'); ?></h3>
-                        <p class="mwp-settings-subtext"><?php echo esc_html__('Distribute content or copy link to clipboard.', 'mwp_baseline'); ?></p>
+                        <h3 id="mwp-settings-share-heading" class="mwp-settings-heading"><?php echo esc_html__('Share', 'mwp_baseline'); ?></h3>
+                        <p class="mwp-settings-subtext"><?php echo esc_html__('Distribute content across social channels and devices.', 'mwp_baseline'); ?></p>
                     </div>
                     <div class="mwp-settings-share-box">
-                        <div class="mwp-share-copy-row">
-                            <label for="mwp-settings-copy-input" class="screen-reader-text"><?php echo esc_html__('Page URL', 'mwp_baseline'); ?></label>
-                            <input type="text" class="mwp-share-copy-input" id="mwp-settings-copy-input" readonly value="<?php echo esc_url($current_url); ?>" />
-                            <button type="button" class="mwp-share-copy-btn" id="mwp-settings-copy-btn" aria-label="<?php echo esc_attr__('Copy page link', 'mwp_baseline'); ?>">
-                                <span class="mwp-share-copy-btn-text" id="mwp-settings-copy-btn-text"><?php echo esc_html__('Copy', 'mwp_baseline'); ?></span>
-                            </button>
-                        </div>
-                        <div id="mwp-settings-copy-announcement" class="screen-reader-text" aria-live="polite"></div>
-                        <div class="mwp-settings-share-buttons">
-                            <button type="button" class="mwp-settings-open-share-suite-btn mwp-share-trigger-btn" id="mwp-settings-open-share-suite-btn" data-url="<?php echo esc_url($current_url); ?>" data-title="<?php echo esc_attr($page_title); ?>">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                                <span><?php echo esc_html__('Share', 'mwp_baseline'); ?></span>
-                            </button>
-                        </div>
+                        <button type="button" class="mwp-settings-open-share-suite-btn mwp-share-trigger-btn" id="mwp-settings-open-share-suite-btn" data-url="<?php echo esc_url($current_url); ?>" data-title="<?php echo esc_attr($page_title); ?>">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                            <span><?php echo esc_html__('Share', 'mwp_baseline'); ?></span>
+                        </button>
                     </div>
                 </section>
 
@@ -861,12 +845,6 @@ add_action('wp_footer', static function (): void {
                 }
                 document.body.classList.add('mwp-action-dialog-open');
 
-                // Update input URL dynamically if location changed
-                var copyInput = document.getElementById('mwp-settings-copy-input');
-                if (copyInput) {
-                    copyInput.value = window.location.href;
-                }
-
                 var closeBtn = modalRoot.querySelector('.mwp-action-dialog-close-btn');
                 if (closeBtn) {
                     closeBtn.focus();
@@ -937,37 +915,6 @@ add_action('wp_footer', static function (): void {
                     }
                 }
             });
-
-            // Quick Copy Link Handler in Settings
-            var copyBtn = document.getElementById('mwp-settings-copy-btn');
-            var copyInput = document.getElementById('mwp-settings-copy-input');
-            var copyText = document.getElementById('mwp-settings-copy-btn-text');
-            var copyAnnouncement = document.getElementById('mwp-settings-copy-announcement');
-
-            if (copyBtn && copyInput) {
-                copyBtn.addEventListener('click', function () {
-                    var targetUrl = copyInput.value || window.location.href;
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                        navigator.clipboard.writeText(targetUrl).then(function () {
-                            if (copyText) copyText.textContent = 'Copied!';
-                            if (copyAnnouncement) copyAnnouncement.textContent = 'Page link copied to clipboard.';
-                            setTimeout(function () {
-                                if (copyText) copyText.textContent = 'Copy';
-                            }, 2000);
-                        }).catch(function () {
-                            copyInput.select();
-                            document.execCommand('copy');
-                        });
-                    } else {
-                        copyInput.select();
-                        document.execCommand('copy');
-                        if (copyText) copyText.textContent = 'Copied!';
-                        setTimeout(function () {
-                            if (copyText) copyText.textContent = 'Copy';
-                        }, 2000);
-                    }
-                });
-            }
 
             // Open Full Share Suite trigger
             var openShareSuiteBtn = document.getElementById('mwp-settings-open-share-suite-btn');

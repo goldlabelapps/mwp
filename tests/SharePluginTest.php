@@ -65,6 +65,7 @@ final class SharePluginTest extends TestCase
 
     public function test_plugin_remains_inactive_when_core_lacks_valid_key(): void
     {
+        \add_filter('mwp_bypass_api_key_gate', static fn(): bool => false);
         $this->assertFalse(Plugin::is_active());
 
         $plugin = Plugin::get_instance();
@@ -72,6 +73,7 @@ final class SharePluginTest extends TestCase
 
         // Front-end share services must NOT register when core is unlicensed
         $this->assertArrayNotHasKey('wp_enqueue_scripts', $GLOBALS['wp_actions']);
+        unset($GLOBALS['wp_filters']['mwp_bypass_api_key_gate']);
     }
 
     public function test_plugin_activates_with_filter_override(): void
