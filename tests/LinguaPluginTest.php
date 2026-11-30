@@ -76,6 +76,7 @@ final class LinguaPluginTest extends TestCase
 
     public function test_plugin_remains_inactive_when_core_lacks_valid_key(): void
     {
+        \add_filter('mwp_bypass_api_key_gate', static fn(): bool => false);
         $this->assertFalse(Plugin::is_active());
 
         $plugin = Plugin::get_instance();
@@ -85,6 +86,7 @@ final class LinguaPluginTest extends TestCase
         $this->assertArrayNotHasKey('locale', $GLOBALS['wp_filters']);
         $this->assertArrayNotHasKey('determine_locale', $GLOBALS['wp_filters']);
         $this->assertArrayNotHasKey('wp_head', $GLOBALS['wp_actions']);
+        unset($GLOBALS['wp_filters']['mwp_bypass_api_key_gate']);
     }
 
     public function test_plugin_boot_registers_hooks(): void

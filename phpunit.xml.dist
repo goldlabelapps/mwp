@@ -20,6 +20,7 @@
             <directory>plugins/mwp-lingua/src</directory>
             <directory>plugins/mwp-share/src</directory>
             <directory>plugins/mp-svg-sanitiser/src</directory>
+            <directory>plugins/mwp-multiplayer/src</directory>
         </include>
     </source>
 </phpunit>

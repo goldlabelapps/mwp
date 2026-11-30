@@ -89,7 +89,7 @@ final class SettingsService {
 			'auto_display'     => true,
 			'display_position' => 'bottom',
 			'post_types'       => array( 'post', 'lesson', 'page' ),
-			'dialog_title'     => 'Share this article',
+			'dialog_title'     => 'Share',
 			'button_label'     => 'Share',
 			'twitter_handle'   => '@modern_wp',
 			'show_labels'      => true,

@@ -77,10 +77,20 @@ final class ApiKeyServiceTest extends TestCase
         $this->assertFalse($service->is_valid_format('mwp_other_' . str_repeat('a', 32)));
     }
 
-    public function test_is_active_returns_false_when_key_is_empty(): void
+    public function test_is_active_returns_true_by_default_due_to_temporary_gate_bypass(): void
     {
         $service = ApiKeyService::get_instance();
+        $this->assertTrue($service->is_gate_bypassed());
+        $this->assertTrue($service->is_active());
+    }
+
+    public function test_is_active_returns_false_when_key_is_empty_and_gate_enforced(): void
+    {
+        add_filter('mwp_bypass_api_key_gate', static fn(): bool => false);
+        $service = ApiKeyService::get_instance();
+        $this->assertFalse($service->is_gate_bypassed());
         $this->assertFalse($service->is_active());
+        unset($GLOBALS['wp_filters']['mwp_bypass_api_key_gate']);
     }
 
     public function test_is_active_returns_true_when_key_is_valid_and_endpoint_approves(): void

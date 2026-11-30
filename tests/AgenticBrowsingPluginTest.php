@@ -54,6 +54,7 @@ final class AgenticBrowsingPluginTest extends TestCase
 
     public function test_plugin_remains_inactive_when_core_lacks_valid_key(): void
     {
+        \add_filter('mwp_bypass_api_key_gate', static fn(): bool => false);
         $this->assertFalse(Plugin::is_active());
 
         $plugin = Plugin::get_instance();
@@ -64,6 +65,7 @@ final class AgenticBrowsingPluginTest extends TestCase
         $this->assertArrayNotHasKey('wp_head', $GLOBALS['wp_actions']);
         $this->assertArrayNotHasKey('init', $GLOBALS['wp_actions']);
         $this->assertArrayNotHasKey('the_content', $GLOBALS['wp_filters']);
+        unset($GLOBALS['wp_filters']['mwp_bypass_api_key_gate']);
     }
 
     public function test_plugin_boot_registers_orchestrated_hooks(): void

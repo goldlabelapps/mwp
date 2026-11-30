@@ -897,13 +897,14 @@ body.wp-theme-mwp_govmint,
   min-height: 250px;
   max-height: 250px;
   overflow: hidden;
-  background-color: #000000;
-  border: 1px solid #b1b4b6;
+  background-color: #ffffff;
+  border: none;
   box-sizing: border-box;
 }
 
 .mwp-flash-hero .flash-stage,
-.mwp-flash-hero .flash-ident {
+.mwp-flash-hero .flash-ident,
+.mwp-flash-hero .flash-govmint {
   width: 100% !important;
   height: 250px !important;
   min-height: 250px !important;

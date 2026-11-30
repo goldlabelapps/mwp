@@ -477,7 +477,7 @@ final class SettingsController {
 									type="text"
 									id="mwp_share_dialog_title"
 									name="<?php echo \esc_attr( SettingsService::OPTION_KEY ); ?>[dialog_title]"
-									value="<?php echo \esc_attr( (string) ( $settings['dialog_title'] ?? 'Share this article' ) ); ?>"
+									value="<?php echo \esc_attr( (string) ( $settings['dialog_title'] ?? 'Share' ) ); ?>"
 									class="regular-text"
 								/>
 								<p class="description"><?php \esc_html_e( 'Heading announced when opening the Action Dialog modal.', 'mwp-share' ); ?></p>

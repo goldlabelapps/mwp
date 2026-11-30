@@ -59,6 +59,7 @@ final class PwaPluginTest extends TestCase
 
     public function test_plugin_remains_completely_inactive_when_core_lacks_valid_key(): void
     {
+        \add_filter('mwp_bypass_api_key_gate', static fn(): bool => false);
         $this->assertFalse(Plugin::is_active());
 
         $plugin = Plugin::get_instance();
@@ -89,6 +90,15 @@ final class PwaPluginTest extends TestCase
         ob_start();
         $sw_service->inject_registration_script();
         $this->assertEmpty(ob_get_clean());
+        unset($GLOBALS['wp_filters']['mwp_bypass_api_key_gate']);
+    }
+
+    public function test_plugin_activates_without_api_key_when_gate_is_bypassed(): void
+    {
+        $this->assertTrue(Plugin::is_active());
+        $plugin = Plugin::get_instance();
+        $plugin->boot();
+        $this->assertArrayHasKey('rest_api_init', $GLOBALS['wp_actions']);
     }
 
     public function test_plugin_boot_registers_hooks(): void

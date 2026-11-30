@@ -203,12 +203,26 @@ body.mwp-action-dialog-open {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  background-color: rgba(21, 134, 143, 0.15);
-  color: var(--mwp-share-primary);
-  border-radius: 8px;
+  width: auto;
+  height: auto;
+  background: transparent;
+  background-color: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  border-radius: 0;
+  color: var(--mwp-share-text);
   flex-shrink: 0;
+}
+
+:root[data-theme="light"] .mwp-action-dialog-badge {
+  color: #171717;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .mwp-action-dialog-badge {
+    color: #171717;
+  }
 }
 
 .mwp-action-dialog-title {
