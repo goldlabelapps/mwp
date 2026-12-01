@@ -384,6 +384,18 @@ main#main-content {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: calc(var(--wp--style--global--content-size, 860px) + 4rem);
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
+main#main-content > .alignwide,
+main#main-content > .alignfull {
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 main#main-content > .wp-block-group:last-child {
@@ -763,6 +775,79 @@ body.home .antigravity-card .wp-block-post-excerpt p {
 @media (max-width: 480px) {
   .antigravity-card--full-width {
     padding: 1.25rem 1rem !important;
+  }
+}
+
+/* Book Catalogue 2-Column Responsive Grid & Portrait Cover Art (3:4) */
+#books-catalogue .mwp-book-cards-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.5rem !important;
+  align-items: stretch !important;
+}
+
+#books-catalogue .mwp-book-cards-grid > li.wp-block-post {
+  display: flex !important;
+  margin: 0 !important;
+}
+
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width {
+  margin-bottom: 0 !important;
+  padding: 1.25rem !important;
+  gap: 1rem !important;
+  height: 100%;
+  box-sizing: border-box;
+  align-items: flex-start !important;
+}
+
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width .antigravity-card__content {
+  flex: 1 1 50% !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+#books-catalogue .antigravity-card--full-width .antigravity-card__media {
+  flex: 0 0 calc(50% - 0.5rem) !important;
+  width: calc(50% - 0.5rem) !important;
+  max-width: calc(50% - 0.5rem) !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 4 !important;
+}
+
+#books-catalogue .antigravity-card--full-width .antigravity-card__media a {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+}
+
+#books-catalogue .antigravity-card--full-width .antigravity-card__media img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 4 !important;
+  object-fit: cover !important;
+}
+
+@media (max-width: 768px) {
+  #books-catalogue .mwp-book-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 640px) {
+  #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width .antigravity-card__content {
+    width: 100% !important;
+    flex: 1 1 auto !important;
+  }
+
+  #books-catalogue .antigravity-card--full-width .antigravity-card__media {
+    flex: 0 0 auto !important;
+    width: 50% !important;
+    max-width: 50% !important;
+    align-self: center !important;
   }
 }
 
