@@ -4,7 +4,7 @@ Theme URI: https://modern-wordpress.pro
 Author: Modern WordPress
 Author URI: https://modern-wordpress.pro
 Description: A high-assurance, Google Antigravity-inspired block theme with dark and light mode architecture and zero legacy chod.
-Version: 0.7.0
+Version: 0.7.1
 Requires at least: 6.5
 Tested up to: 7.1.5
 Requires PHP: 8.2
@@ -791,25 +791,53 @@ body.home .antigravity-card .wp-block-post-excerpt p {
   margin: 0 !important;
 }
 
-#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width {
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width,
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width:has(.antigravity-card__media),
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width:has(.wp-block-post-featured-image) {
   margin-bottom: 0 !important;
   padding: 1.25rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
   gap: 1rem !important;
   height: 100%;
   box-sizing: border-box;
-  align-items: flex-start !important;
+}
+
+#books-catalogue .mwp-book-cards-grid .mwp-book-card__main {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1rem;
+  width: 100%;
+}
+
+#books-catalogue .mwp-book-cards-grid .mwp-book-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  margin-top: auto;
+}
+
+#books-catalogue .mwp-book-cards-grid .mwp-book-card__actions > .mwp-book-read-btn,
+#books-catalogue .mwp-book-cards-grid .mwp-book-card__actions > .mwp-book-amazon-cta {
+  flex: 0 0 auto;
+  width: auto;
 }
 
 #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width .antigravity-card__content {
-  flex: 1 1 50% !important;
+  flex: 1 1 60% !important;
   width: auto !important;
   min-width: 0 !important;
 }
 
 #books-catalogue .antigravity-card--full-width .antigravity-card__media {
-  flex: 0 0 calc(50% - 0.5rem) !important;
-  width: calc(50% - 0.5rem) !important;
-  max-width: calc(50% - 0.5rem) !important;
+  flex: 0 0 calc(40% - 0.5rem) !important;
+  width: calc(40% - 0.5rem) !important;
+  max-width: calc(40% - 0.5rem) !important;
   height: auto !important;
   max-height: none !important;
   aspect-ratio: 3 / 4 !important;
@@ -838,6 +866,19 @@ body.home .antigravity-card .wp-block-post-excerpt p {
 }
 
 @media (max-width: 640px) {
+  #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width,
+  #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width:has(.antigravity-card__media),
+  #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width:has(.wp-block-post-featured-image) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  #books-catalogue .mwp-book-cards-grid .mwp-book-card__main {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 1.25rem;
+  }
+
   #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width .antigravity-card__content {
     width: 100% !important;
     flex: 1 1 auto !important;
@@ -1170,6 +1211,11 @@ button.wp-block-search__button:active {
 .single-post-navigation a:hover {
   color: var(--wp--preset--color--accent-hover, #e5e5e5);
   text-decoration-color: currentColor;
+}
+
+.single-post-navigation--icons a.theme-toggle-btn,
+.single-post-navigation--icons a.theme-toggle-btn:hover {
+  text-decoration: none;
 }
 
 :root[data-theme="light"] .single-post-navigation a {

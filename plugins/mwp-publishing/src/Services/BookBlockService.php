@@ -18,6 +18,13 @@ namespace ModernWordPress\Publishing\Services;
 final class BookBlockService {
 
 	/**
+	 * Tracks whether Amazon button styles have been emitted in the current request.
+	 *
+	 * @var bool
+	 */
+	private static bool $amazon_styles_rendered = false;
+
+	/**
 	 * Singleton instance holder.
 	 *
 	 * @var self|null
@@ -50,6 +57,7 @@ final class BookBlockService {
 	public function register(): void {
 		\add_action( 'init', array( $this, 'register_blocks' ) );
 		\add_filter( 'render_block', array( $this, 'suppress_flash_hero' ), 10, 2 );
+		\add_filter( 'render_block', array( $this, 'enhance_single_book_cover' ), 10, 2 );
 	}
 
 	/**
@@ -75,6 +83,12 @@ final class BookBlockService {
 			&& isset( $block['attrs']['anchor'] )
 			&& 'blog-posts' === $block['attrs']['anchor']
 		) {
+			if ( \is_tag() ) {
+				$tag_id = (int) \get_queried_object_id();
+				if ( $tag_id > 0 ) {
+					return $this->render_book_cards_query( array( 'tag_id' => $tag_id ) );
+				}
+			}
 			return '';
 		}
 
@@ -97,6 +111,240 @@ final class BookBlockService {
 	}
 
 	/**
+	 * Make the single book cover clickable and open a zoomable preview dialog.
+	 *
+	 * @param string               $block_content Rendered block HTML.
+	 * @param array<string, mixed> $block         Parsed block array.
+	 * @return string
+	 */
+	public function enhance_single_book_cover( string $block_content, array $block ): string {
+		if (
+			! isset( $block['blockName'] )
+			|| 'core/post-featured-image' !== $block['blockName']
+			|| ! \is_singular( BookPostTypeService::POST_TYPE )
+			|| '' === trim( $block_content )
+		) {
+			return $block_content;
+		}
+
+		$post_id = (int) \get_the_ID();
+		if ( $post_id <= 0 || ! \has_post_thumbnail( $post_id ) ) {
+			return $block_content;
+		}
+
+		$full_url = (string) \wp_get_attachment_image_url( (int) \get_post_thumbnail_id( $post_id ), 'full' );
+		if ( '' === $full_url ) {
+			return $block_content;
+		}
+
+		$title = (string) \get_the_title( $post_id );
+
+		ob_start();
+		?>
+		<style>
+			.mwp-book-cover-trigger {
+				display: block;
+				width: 100%;
+				padding: 0;
+				margin: 0;
+				border: 0;
+				background: transparent;
+				cursor: zoom-in;
+				border-radius: 4px;
+			}
+			.mwp-book-cover-trigger .wp-block-post-featured-image {
+				margin: 0 !important;
+				max-height: none !important;
+				height: auto !important;
+				overflow: visible !important;
+			}
+			.mwp-book-cover-trigger .wp-block-post-featured-image img {
+				display: block !important;
+				width: 100% !important;
+				height: auto !important;
+				max-height: none !important;
+				object-fit: contain !important;
+			}
+			.mwp-book-cover-trigger:focus-visible {
+				outline: 3px solid #15868F;
+				outline-offset: 4px;
+			}
+			.mwp-book-cover-dialog {
+				border: 0;
+				border-radius: 8px;
+				padding: 0;
+				width: min(92vw, 960px);
+				max-height: 92vh;
+				background: #1A1D21;
+				color: #FFFFFF;
+				box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+			}
+			.mwp-book-cover-dialog::backdrop {
+				background: rgba(0, 0, 0, 0.8);
+			}
+			.mwp-book-cover-dialog__inner {
+				display: flex;
+				flex-direction: column;
+				max-height: 92vh;
+			}
+			.mwp-book-cover-dialog__toolbar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.75rem;
+				padding: 0.75rem 1rem;
+				background: #111417;
+				border-bottom: 1px solid #2D3239;
+			}
+			.mwp-book-cover-dialog__controls {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+			}
+			.mwp-book-cover-dialog__btn {
+				min-width: 44px;
+				min-height: 44px;
+				padding: 0 0.85rem;
+				border: 1px solid #3B424B;
+				border-radius: 4px;
+				background: #24292F;
+				color: #FFFFFF;
+				font-size: 0.95rem;
+				font-weight: 600;
+				cursor: pointer;
+			}
+			.mwp-book-cover-dialog__btn:hover:not(:disabled) {
+				background: #15868F;
+				border-color: #15868F;
+			}
+			.mwp-book-cover-dialog__btn:disabled {
+				opacity: 0.45;
+				cursor: not-allowed;
+			}
+			.mwp-book-cover-dialog__btn:focus-visible {
+				outline: 2px solid #15868F;
+				outline-offset: 2px;
+			}
+			.mwp-book-cover-dialog__zoom-label {
+				font-size: 0.9rem;
+				color: #D0D7DE;
+				min-width: 3.2rem;
+				text-align: center;
+			}
+			.mwp-book-cover-dialog__viewport {
+				overflow: auto;
+				padding: 1.25rem;
+				text-align: center;
+				flex: 1;
+			}
+			.mwp-book-cover-dialog__img {
+				display: block;
+				margin: 0 auto;
+				max-width: 100%;
+				max-height: calc(90vh - 5rem);
+				height: auto;
+				border-radius: 4px;
+			}
+		</style>
+		<button type="button" class="mwp-book-cover-trigger" id="mwp-book-cover-trigger" aria-label="<?php echo \esc_attr( sprintf( 'Zoom in on cover of %s', $title ) ); ?>">
+			<?php echo $block_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		</button>
+		<dialog class="mwp-book-cover-dialog" id="mwp-book-cover-dialog" aria-label="<?php echo \esc_attr( sprintf( 'Cover preview for %s', $title ) ); ?>">
+			<div class="mwp-book-cover-dialog__inner">
+				<div class="mwp-book-cover-dialog__toolbar">
+					<div class="mwp-book-cover-dialog__controls">
+						<button type="button" class="mwp-book-cover-dialog__btn" id="mwp-cover-zoom-out" aria-label="Zoom out">-</button>
+						<button type="button" class="mwp-book-cover-dialog__btn" id="mwp-cover-zoom-reset" aria-label="Reset zoom to fit">Fit</button>
+						<button type="button" class="mwp-book-cover-dialog__btn" id="mwp-cover-zoom-in" aria-label="Zoom in">+</button>
+						<span class="mwp-book-cover-dialog__zoom-label" id="mwp-cover-zoom-label" aria-live="polite">Fit</span>
+					</div>
+					<button type="button" class="mwp-book-cover-dialog__btn" id="mwp-cover-close" aria-label="Close cover preview">Close</button>
+				</div>
+				<div class="mwp-book-cover-dialog__viewport">
+					<img class="mwp-book-cover-dialog__img" id="mwp-cover-dialog-img" src="<?php echo \esc_url( $full_url ); ?>" alt="<?php echo \esc_attr( sprintf( 'Full-size cover of %s', $title ) ); ?>" />
+				</div>
+			</div>
+		</dialog>
+		<script>
+			(function () {
+				var trigger = document.getElementById('mwp-book-cover-trigger');
+				var dialog = document.getElementById('mwp-book-cover-dialog');
+				var closeBtn = document.getElementById('mwp-cover-close');
+				var zoomInBtn = document.getElementById('mwp-cover-zoom-in');
+				var zoomOutBtn = document.getElementById('mwp-cover-zoom-out');
+				var zoomResetBtn = document.getElementById('mwp-cover-zoom-reset');
+				var zoomLabel = document.getElementById('mwp-cover-zoom-label');
+				var img = document.getElementById('mwp-cover-dialog-img');
+				if (!trigger || !dialog || !img) return;
+
+				var levels = [0, 100, 150, 200, 250, 300];
+				var levelIndex = 0;
+
+				function applyZoom() {
+					var level = levels[levelIndex];
+					if (level === 0) {
+						img.style.width = '';
+						img.style.maxWidth = '100%';
+						img.style.maxHeight = 'calc(90vh - 5rem)';
+						img.style.cursor = 'zoom-in';
+						zoomLabel.textContent = 'Fit';
+					} else {
+						img.style.maxWidth = 'none';
+						img.style.maxHeight = 'none';
+						img.style.width = level + '%';
+						img.style.cursor = levelIndex === levels.length - 1 ? 'zoom-out' : 'zoom-in';
+						zoomLabel.textContent = level + '%';
+					}
+					zoomOutBtn.disabled = levelIndex === 0;
+					zoomInBtn.disabled = levelIndex === levels.length - 1;
+				}
+
+				trigger.addEventListener('click', function () {
+					levelIndex = 0;
+					applyZoom();
+					dialog.showModal();
+				});
+
+				closeBtn.addEventListener('click', function () {
+					dialog.close();
+				});
+
+				dialog.addEventListener('click', function (e) {
+					if (e.target === dialog) {
+						dialog.close();
+					}
+				});
+
+				zoomInBtn.addEventListener('click', function () {
+					if (levelIndex < levels.length - 1) {
+						levelIndex += 1;
+						applyZoom();
+					}
+				});
+
+				zoomOutBtn.addEventListener('click', function () {
+					if (levelIndex > 0) {
+						levelIndex -= 1;
+						applyZoom();
+					}
+				});
+
+				zoomResetBtn.addEventListener('click', function () {
+					levelIndex = 0;
+					applyZoom();
+				});
+
+				img.addEventListener('click', function () {
+					levelIndex = levelIndex < levels.length - 1 ? levelIndex + 1 : 0;
+					applyZoom();
+				});
+			})();
+		</script>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
 	 * Register dynamic blocks with WordPress.
 	 *
 	 * @return void
@@ -114,6 +362,13 @@ final class BookBlockService {
 		);
 
 		\register_block_type(
+			'mwp-publishing/book-meta',
+			array(
+				'render_callback' => array( $this, 'render_book_meta' ),
+			)
+		);
+
+		\register_block_type(
 			'mwp-publishing/book-details',
 			array(
 				'render_callback' => array( $this, 'render_book_details' ),
@@ -127,15 +382,28 @@ final class BookBlockService {
 	 * @return string
 	 */
 	public function render_book_cards(): string {
-		$books = \get_posts(
+		return $this->render_book_cards_query();
+	}
+
+	/**
+	 * Render published books matching optional query arguments as content cards.
+	 *
+	 * @param array<string, mixed> $extra_args Optional WP_Query / get_posts overrides.
+	 * @return string
+	 */
+	private function render_book_cards_query( array $extra_args = array() ): string {
+		$query_args = array_merge(
 			array(
 				'post_type'      => BookPostTypeService::POST_TYPE,
 				'post_status'    => 'publish',
 				'posts_per_page' => -1,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
-			)
+				'orderby'        => 'modified',
+				'order'          => 'DESC',
+			),
+			$extra_args
 		);
+
+		$books = \get_posts( $query_args );
 
 		if ( empty( $books ) ) {
 			return '';
@@ -149,14 +417,11 @@ final class BookBlockService {
 					<?php
 					$permalink = (string) \get_permalink( $book );
 					$title     = (string) \get_the_title( $book );
-					$subtitle  = (string) \get_post_meta( $book->ID, '_mwp_book_subtitle', true );
-					$author    = (string) \get_post_meta( $book->ID, '_mwp_book_author', true );
-					$year      = (string) \get_post_meta( $book->ID, '_mwp_book_year', true );
-					$version   = (string) \get_post_meta( $book->ID, '_mwp_book_version', true );
-					$excerpt   = (string) \get_the_excerpt( $book );
-					if ( '' === trim( $excerpt ) ) {
-						$excerpt = \wp_trim_words( \wp_strip_all_tags( $book->post_content ), 30 );
-					}
+					$subtitle   = (string) \get_post_meta( $book->ID, '_mwp_book_subtitle', true );
+					$author     = (string) \get_post_meta( $book->ID, '_mwp_book_author', true );
+					$year       = (string) \get_post_meta( $book->ID, '_mwp_book_year', true );
+					$version    = (string) \get_post_meta( $book->ID, '_mwp_book_version', true );
+					$amazon_url = trim( (string) \get_post_meta( $book->ID, '_mwp_book_amazon_url', true ) );
 					$thumb_html = \has_post_thumbnail( $book->ID )
 						? \get_the_post_thumbnail( $book->ID, 'medium_large', array( 'alt' => $title ) )
 						: '';
@@ -171,29 +436,34 @@ final class BookBlockService {
 					?>
 					<li class="wp-block-post">
 						<article class="wp-block-group antigravity-card antigravity-card--full-width" style="margin-bottom:1.25rem;padding-top:1.25rem;padding-right:1.75rem;padding-bottom:1.25rem;padding-left:1.75rem">
-							<div class="wp-block-group antigravity-card__content">
-								<h3 class="wp-block-post-title" style="font-size:1.5rem;font-weight:400;line-height:1.25;margin-top:0;margin-bottom:0.25rem">
-									<a href="<?php echo \esc_url( $permalink ); ?>"><?php echo \esc_html( $title ); ?></a>
-								</h3>
-								<?php if ( '' !== $subtitle ) : ?>
-									<p style="font-size:0.9375rem;color:var(--wp--preset--color--contrast-secondary);margin:0 0 0.35rem"><?php echo \esc_html( $subtitle ); ?></p>
-								<?php endif; ?>
-								<?php if ( ! empty( $meta_parts ) ) : ?>
-									<p style="font-size:0.75rem;color:var(--wp--preset--color--muted);margin:0 0 0.5rem"><?php echo \esc_html( implode( ' · ', $meta_parts ) ); ?></p>
-								<?php endif; ?>
-								<?php if ( '' !== trim( $excerpt ) ) : ?>
-									<div class="wp-block-post-excerpt">
-										<p class="wp-block-post-excerpt__excerpt"><?php echo \esc_html( \wp_strip_all_tags( $excerpt ) ); ?></p>
-									</div>
+							<div class="mwp-book-card__main">
+								<div class="wp-block-group antigravity-card__content">
+									<h3 class="wp-block-post-title" style="font-size:1.5rem;font-weight:400;line-height:1.25;margin-top:0;margin-bottom:0.25rem">
+										<a href="<?php echo \esc_url( $permalink ); ?>"><?php echo \esc_html( $title ); ?></a>
+									</h3>
+									<?php if ( '' !== $subtitle ) : ?>
+										<p style="font-size:0.9375rem;color:var(--wp--preset--color--contrast-secondary);margin:0 0 0.35rem"><?php echo \esc_html( $subtitle ); ?></p>
+									<?php endif; ?>
+									<?php if ( ! empty( $meta_parts ) ) : ?>
+										<p style="font-size:0.75rem;color:var(--wp--preset--color--muted);margin:0"><?php echo \esc_html( implode( ' · ', $meta_parts ) ); ?></p>
+									<?php endif; ?>
+								</div>
+								<?php if ( '' !== $thumb_html ) : ?>
+									<figure class="wp-block-post-featured-image antigravity-card__media">
+										<a href="<?php echo \esc_url( $permalink ); ?>" aria-label="<?php echo \esc_attr( $title ); ?>">
+											<?php echo $thumb_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+										</a>
+									</figure>
 								<?php endif; ?>
 							</div>
-							<?php if ( '' !== $thumb_html ) : ?>
-								<figure class="wp-block-post-featured-image antigravity-card__media">
-									<a href="<?php echo \esc_url( $permalink ); ?>" aria-label="<?php echo \esc_attr( $title ); ?>">
-										<?php echo $thumb_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-									</a>
-								</figure>
-							<?php endif; ?>
+							<div class="mwp-book-card__actions">
+								<?php echo $this->render_read_now_button( $permalink ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<?php
+								if ( '' !== $amazon_url ) {
+									echo $this->render_amazon_button( $amazon_url, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+								}
+								?>
+							</div>
 						</article>
 					</li>
 				<?php endforeach; ?>
@@ -204,7 +474,225 @@ final class BookBlockService {
 	}
 
 	/**
-	 * Render metadata and Table of Contents on single Book pages.
+	 * Render cleaned-up book metadata box underneath the cover art.
+	 *
+	 * @return string
+	 */
+	public function render_book_meta(): string {
+		$post_id = (int) \get_the_ID();
+		if ( $post_id <= 0 || BookPostTypeService::POST_TYPE !== \get_post_type( $post_id ) ) {
+			return '';
+		}
+
+		$amazon_url = trim( (string) \get_post_meta( $post_id, '_mwp_book_amazon_url', true ) );
+
+		$meta_items = array(
+			'Author'    => (string) \get_post_meta( $post_id, '_mwp_book_author', true ),
+			'Publisher' => (string) \get_post_meta( $post_id, '_mwp_book_publisher', true ),
+			'Year'      => (string) \get_post_meta( $post_id, '_mwp_book_year', true ),
+			'Version'   => (string) \get_post_meta( $post_id, '_mwp_book_version', true ),
+			'Language'  => (string) \get_post_meta( $post_id, '_mwp_book_language', true ),
+			'Status'    => (string) \get_post_meta( $post_id, '_mwp_book_status', true ),
+		);
+
+		$meta_items = array_filter(
+			$meta_items,
+			static function ( string $value ): bool {
+				return '' !== trim( $value );
+			}
+		);
+
+		if ( '' === $amazon_url && empty( $meta_items ) ) {
+			return '';
+		}
+
+		ob_start();
+		?>
+		<?php
+		if ( '' !== $amazon_url ) {
+			echo $this->render_amazon_button( $amazon_url, false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+		?>
+		<?php if ( ! empty( $meta_items ) ) : ?>
+			<dl class="mwp-book-meta" style="margin:1.25rem 0 0;padding:0.875rem 1rem;background:var(--wp--preset--color--surface);border:1px solid rgba(128,128,128,0.22);border-radius:6px;display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem;align-items:baseline;font-size:0.875rem">
+				<?php foreach ( $meta_items as $label => $value ) : ?>
+					<dt style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--wp--preset--color--muted);margin:0"><?php echo \esc_html( $label ); ?></dt>
+					<dd style="margin:0;font-weight:500;text-align:right;overflow-wrap:anywhere"><?php echo \esc_html( $value ); ?></dd>
+				<?php endforeach; ?>
+			</dl>
+		<?php endif; ?>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Render shared CTA button styles once per request.
+	 *
+	 * @return string
+	 */
+	private function render_cta_button_styles(): string {
+		if ( self::$amazon_styles_rendered ) {
+			return '';
+		}
+		self::$amazon_styles_rendered = true;
+
+		ob_start();
+		?>
+		<style>
+			.mwp-book-amazon-cta {
+				position: relative;
+				z-index: 2;
+				margin: 1.25rem 0 0;
+			}
+			.mwp-book-amazon-cta--card {
+				margin: 0;
+				width: auto;
+			}
+			.mwp-book-amazon-btn,
+			.mwp-book-read-btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 0.45rem;
+				width: 100%;
+				min-height: 44px;
+				padding: 0.625rem 1.25rem;
+				box-sizing: border-box;
+				border-radius: 9999px;
+				font-family: inherit;
+				font-size: 0.9375rem;
+				font-weight: 500;
+				line-height: 1.25;
+				text-align: center;
+				text-decoration: none;
+				cursor: pointer;
+			}
+			.mwp-book-amazon-btn {
+				background-color: #FFD814;
+				border: 1px solid #FCD200;
+				color: #0F1111;
+				box-shadow: 0 2px 5px 0 rgba(213, 217, 217, 0.5);
+			}
+			.mwp-book-read-btn {
+				position: relative;
+				z-index: 2;
+				width: auto;
+				padding: 0.5rem 1.125rem;
+				font-size: 0.875rem;
+				background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+				border: 1px solid rgba(255, 255, 255, 0.22);
+				color: #ffffff;
+				backdrop-filter: blur(16px) saturate(180%);
+				-webkit-backdrop-filter: blur(16px) saturate(180%);
+				box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.3), 0 4px 20px -2px rgba(0, 0, 0, 0.35), 0 0 12px 0 rgba(255, 255, 255, 0.05);
+				transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+			}
+			.mwp-book-amazon-cta--card .mwp-book-amazon-btn {
+				width: auto;
+				padding: 0.5rem 1.125rem;
+				font-size: 0.875rem;
+			}
+			.mwp-book-amazon-btn:hover {
+				background-color: #F7CA00;
+				border-color: #F2C200;
+				color: #0F1111;
+				text-decoration: none;
+			}
+			.mwp-book-read-btn:hover {
+				background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.09) 100%);
+				border-color: rgba(255, 255, 255, 0.38);
+				color: #ffffff;
+				box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.5), 0 8px 24px -2px rgba(0, 0, 0, 0.4), 0 0 20px 0 rgba(255, 255, 255, 0.12);
+				transform: translateY(-1.5px);
+				text-decoration: none;
+			}
+			.mwp-book-amazon-btn:active {
+				background-color: #F0B800;
+				border-color: #008296;
+				box-shadow: 0 0 0 3px #C8F3FA, 0 1px 2px rgba(15, 17, 17, 0.15) inset;
+				color: #0F1111;
+			}
+			.mwp-book-read-btn:active {
+				transform: translateY(0) scale(0.98);
+				box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.15), 0 2px 8px -1px rgba(0, 0, 0, 0.3);
+			}
+			.mwp-book-amazon-btn:focus-visible {
+				outline: 2px solid #007185;
+				outline-offset: 2px;
+				color: #0F1111;
+			}
+			.mwp-book-read-btn:focus-visible {
+				outline: 2px solid currentColor;
+				outline-offset: 2px;
+			}
+			.mwp-book-amazon-btn svg,
+			.mwp-book-read-btn svg {
+				flex-shrink: 0;
+			}
+		</style>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Render a "Read Now" CTA button linking to the book page.
+	 *
+	 * @param string $permalink Target book page URL.
+	 * @return string
+	 */
+	private function render_read_now_button( string $permalink ): string {
+		$safe_url = \esc_url( trim( $permalink ) );
+		if ( '' === $safe_url ) {
+			return '';
+		}
+
+		ob_start();
+		echo $this->render_cta_button_styles(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		?>
+		<a href="<?php echo $safe_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="mwp-book-read-btn wp-element-button">
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+				<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+			</svg>
+			<span><?php \esc_html_e( 'Read Now', 'mwp-publishing' ); ?></span>
+		</a>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Render an Amazon-styled "Buy on Amazon" CTA button.
+	 *
+	 * @param string $amazon_url Target Amazon product URL.
+	 * @param bool   $compact    Whether to render compactly inside a catalogue card.
+	 * @return string
+	 */
+	private function render_amazon_button( string $amazon_url, bool $compact = false ): string {
+		$safe_url = \esc_url( trim( $amazon_url ) );
+		if ( '' === $safe_url ) {
+			return '';
+		}
+
+		ob_start();
+		echo $this->render_cta_button_styles(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$wrapper_class = $compact ? 'mwp-book-amazon-cta mwp-book-amazon-cta--card' : 'mwp-book-amazon-cta';
+		?>
+		<div class="<?php echo \esc_attr( $wrapper_class ); ?>">
+			<a href="<?php echo $safe_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="mwp-book-amazon-btn" target="_blank" rel="noopener noreferrer">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<circle cx="9" cy="21" r="1"></circle>
+					<circle cx="20" cy="21" r="1"></circle>
+					<path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+				</svg>
+				<span><?php \esc_html_e( 'Buy on Amazon', 'mwp-publishing' ); ?></span>
+			</a>
+		</div>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Render subtitle and Table of Contents on single Book pages.
 	 *
 	 * @return string
 	 */
@@ -215,12 +703,6 @@ final class BookBlockService {
 		}
 
 		$subtitle     = (string) \get_post_meta( $post_id, '_mwp_book_subtitle', true );
-		$author       = (string) \get_post_meta( $post_id, '_mwp_book_author', true );
-		$publisher    = (string) \get_post_meta( $post_id, '_mwp_book_publisher', true );
-		$language     = (string) \get_post_meta( $post_id, '_mwp_book_language', true );
-		$version      = (string) \get_post_meta( $post_id, '_mwp_book_version', true );
-		$year         = (string) \get_post_meta( $post_id, '_mwp_book_year', true );
-		$status       = (string) \get_post_meta( $post_id, '_mwp_book_status', true );
 		$chapters_raw = (string) \get_post_meta( $post_id, '_mwp_book_chapters', true );
 		$chapters     = json_decode( $chapters_raw, true );
 
@@ -232,27 +714,6 @@ final class BookBlockService {
 					<?php echo \esc_html( $subtitle ); ?>
 				</p>
 			<?php endif; ?>
-
-			<dl class="mwp-book-meta" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.75rem 1.5rem;margin:0 0 2rem;padding:1rem 1.25rem;border:1px solid var(--wp--preset--color--contrast-secondary);border-radius:4px">
-				<?php if ( '' !== $author ) : ?>
-					<div><dt style="font-size:0.75rem;text-transform:uppercase;color:var(--wp--preset--color--muted)">Author</dt><dd style="margin:0.15rem 0 0;font-weight:600"><?php echo \esc_html( $author ); ?></dd></div>
-				<?php endif; ?>
-				<?php if ( '' !== $publisher ) : ?>
-					<div><dt style="font-size:0.75rem;text-transform:uppercase;color:var(--wp--preset--color--muted)">Publisher</dt><dd style="margin:0.15rem 0 0;font-weight:600"><?php echo \esc_html( $publisher ); ?></dd></div>
-				<?php endif; ?>
-				<?php if ( '' !== $year ) : ?>
-					<div><dt style="font-size:0.75rem;text-transform:uppercase;color:var(--wp--preset--color--muted)">Year</dt><dd style="margin:0.15rem 0 0;font-weight:600"><?php echo \esc_html( $year ); ?></dd></div>
-				<?php endif; ?>
-				<?php if ( '' !== $version ) : ?>
-					<div><dt style="font-size:0.75rem;text-transform:uppercase;color:var(--wp--preset--color--muted)">Version</dt><dd style="margin:0.15rem 0 0;font-weight:600"><?php echo \esc_html( $version ); ?></dd></div>
-				<?php endif; ?>
-				<?php if ( '' !== $language ) : ?>
-					<div><dt style="font-size:0.75rem;text-transform:uppercase;color:var(--wp--preset--color--muted)">Language</dt><dd style="margin:0.15rem 0 0;font-weight:600"><?php echo \esc_html( $language ); ?></dd></div>
-				<?php endif; ?>
-				<?php if ( '' !== $status ) : ?>
-					<div><dt style="font-size:0.75rem;text-transform:uppercase;color:var(--wp--preset--color--muted)">Status</dt><dd style="margin:0.15rem 0 0;font-weight:600"><?php echo \esc_html( $status ); ?></dd></div>
-				<?php endif; ?>
-			</dl>
 
 			<?php if ( is_array( $chapters ) && ! empty( $chapters ) ) : ?>
 				<section aria-label="<?php \esc_attr_e( 'Table of Contents', 'mwp-publishing' ); ?>" style="margin-top:2rem">

@@ -69,6 +69,7 @@ final class BookPostTypeService {
 		\add_filter( 'mwp_admin_menu_categories', array( $this, 'register_menu_category' ) );
 		\add_action( 'add_meta_boxes_' . self::POST_TYPE, array( $this, 'add_meta_box' ) );
 		\add_action( 'save_post_' . self::POST_TYPE, array( $this, 'save_meta_box' ) );
+		\add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_assets' ) );
 	}
 
 	/**
@@ -167,6 +168,18 @@ final class BookPostTypeService {
 
 		\register_post_meta(
 			self::POST_TYPE,
+			'_mwp_book_amazon_url',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'esc_url_raw',
+				'auth_callback'     => static fn(): bool => \current_user_can( 'edit_posts' ),
+			)
+		);
+
+		\register_post_meta(
+			self::POST_TYPE,
 			'_mwp_book_year',
 			array(
 				'type'              => 'integer',
@@ -191,11 +204,40 @@ final class BookPostTypeService {
 	}
 
 	/**
-	 * Register the Book Metadata meta box.
+	 * Enqueue the Gutenberg Document Setting Panel script for `book` posts.
+	 *
+	 * @return void
+	 */
+	public function enqueue_editor_assets(): void {
+		$screen = \function_exists( 'get_current_screen' ) ? \get_current_screen() : null;
+		if ( ! $screen || self::POST_TYPE !== $screen->post_type ) {
+			return;
+		}
+
+		$plugin_file = dirname( __DIR__, 2 ) . '/mwp-publishing.php';
+		$script_path = dirname( __DIR__, 2 ) . '/assets/js/book-metadata-sidebar.js';
+		$version     = file_exists( $script_path ) ? (string) filemtime( $script_path ) : \ModernWordPress\Publishing\Plugin::VERSION;
+
+		\wp_enqueue_script(
+			'mwp-publishing-book-metadata-sidebar',
+			\plugins_url( 'assets/js/book-metadata-sidebar.js', $plugin_file ),
+			array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-i18n' ),
+			$version,
+			true
+		);
+	}
+
+	/**
+	 * Register the Book Metadata meta box (Classic Editor fallback only).
 	 *
 	 * @return void
 	 */
 	public function add_meta_box(): void {
+		$screen = \function_exists( 'get_current_screen' ) ? \get_current_screen() : null;
+		if ( $screen && $screen->is_block_editor() ) {
+			return;
+		}
+
 		\add_meta_box(
 			'mwp-publishing-book-metadata',
 			\__( 'Book Metadata', 'mwp-publishing' ),
@@ -225,6 +267,7 @@ final class BookPostTypeService {
 		$scrivener          = (string) \get_post_meta( $post->ID, '_mwp_book_scrivener', true );
 		$chapters_directory = (string) \get_post_meta( $post->ID, '_mwp_book_chapters_directory', true );
 		$chapters_raw       = (string) \get_post_meta( $post->ID, '_mwp_book_chapters', true );
+		$amazon_url         = (string) \get_post_meta( $post->ID, '_mwp_book_amazon_url', true );
 		$zero_code_blocks   = (bool) \get_post_meta( $post->ID, '_mwp_book_zero_code_blocks', true );
 		?>
 		<table class="form-table" role="presentation">
@@ -270,6 +313,10 @@ final class BookPostTypeService {
 					<td>
 						<textarea id="mwp_book_chapters" name="mwp_book_chapters" rows="6" class="large-text code"><?php echo \esc_textarea( $chapters_raw ); ?></textarea>
 					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="mwp_book_amazon_url"><?php \esc_html_e( 'Amazon URL', 'mwp-publishing' ); ?></label></th>
+					<td><input type="url" id="mwp_book_amazon_url" name="mwp_book_amazon_url" value="<?php echo \esc_attr( $amazon_url ); ?>" class="large-text" placeholder="https://www.amazon.co.uk/..." /></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php \esc_html_e( 'Zero Code Blocks', 'mwp-publishing' ); ?></th>
@@ -328,6 +375,14 @@ final class BookPostTypeService {
 					\sanitize_text_field( \wp_unslash( $_POST[ $input_key ] ) )
 				);
 			}
+		}
+
+		if ( isset( $_POST['mwp_book_amazon_url'] ) ) {
+			\update_post_meta(
+				$post_id,
+				'_mwp_book_amazon_url',
+				\esc_url_raw( (string) \wp_unslash( $_POST['mwp_book_amazon_url'] ) )
+			);
 		}
 
 		if ( isset( $_POST['mwp_book_year'] ) ) {

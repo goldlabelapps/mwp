@@ -1367,8 +1367,25 @@ add_filter('render_block_core/post-featured-image', static function (string $blo
  * Injects button element classes into post navigation links styled as buttons.
  */
 add_filter('render_block_core/post-navigation-link', static function (string $block_content, array $block): string {
-    if (!empty($block['attrs']['className']) && str_contains((string) $block['attrs']['className'], 'wp-block-button')) {
+    $class_name = (string) ($block['attrs']['className'] ?? '');
+    if (str_contains($class_name, 'wp-block-button')) {
         return str_replace('<a ', '<a class="wp-block-button__link wp-element-button" ', $block_content);
+    }
+    if (str_contains($class_name, 'single-book-nav-btn') && $block_content !== '') {
+        $type    = (string) ($block['attrs']['type'] ?? 'next');
+        $is_prev = ($type === 'previous');
+        $label   = $is_prev ? 'Previous Book' : 'Next Book';
+        $svg     = $is_prev
+            ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>'
+            : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+
+        $updated = preg_replace(
+            '/<a\s+([^>]*)>.*?<\/a>/s',
+            '<a $1 class="theme-toggle-btn" aria-label="' . esc_attr($label) . '" title="' . esc_attr($label) . '">' . $svg . '</a>',
+            $block_content,
+            1
+        );
+        return $updated ?? $block_content;
     }
     return $block_content;
 }, 10, 2);

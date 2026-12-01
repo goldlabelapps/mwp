@@ -128,6 +128,11 @@ final class SyncCommand {
 			$chapters_dir = (string) ( $meta['chaptersDirectory'] ?? 'chapters' );
 			\update_post_meta( $post_id, '_mwp_book_chapters_directory', $chapters_dir );
 
+			$amazon_url = (string) ( $meta['amazonUrl'] ?? $entry['amazonUrl'] ?? '' );
+			if ( '' !== trim( $amazon_url ) ) {
+				\update_post_meta( $post_id, '_mwp_book_amazon_url', \esc_url_raw( $amazon_url ) );
+			}
+
 			if ( isset( $meta['zeroCodeBlocks'] ) ) {
 				\update_post_meta( $post_id, '_mwp_book_zero_code_blocks', (bool) $meta['zeroCodeBlocks'] );
 			} else {
