@@ -4,7 +4,7 @@
 	const { registerPlugin } = wp.plugins;
 	const { createElement: el } = wp.element;
 	const { useSelect, useDispatch } = wp.data;
-	const { TextControl, TextareaControl, ToggleControl } = wp.components;
+	const { TextControl, TextareaControl, ToggleControl, Button } = wp.components;
 	const { __ } = wp.i18n;
 	const PluginDocumentSettingPanel =
 		( wp.editor && wp.editor.PluginDocumentSettingPanel ) ||
@@ -31,6 +31,28 @@
 
 		function updateMeta( key, value ) {
 			editPost( { meta: { [ key ]: value } } );
+		}
+
+		function openIconPicker() {
+			if ( ! window.wp || ! window.wp.media ) {
+				return;
+			}
+			const frame = window.wp.media( {
+				title: __( 'Select Book Icon', 'mwp-publishing' ),
+				button: { text: __( 'Use as Book Icon', 'mwp-publishing' ) },
+				multiple: false,
+				library: { type: 'image' },
+			} );
+			frame.on( 'select', function () {
+				const selection = frame.state().get( 'selection' ).first();
+				if ( selection ) {
+					const data = selection.toJSON();
+					if ( data && data.url ) {
+						updateMeta( '_mwp_book_icon', data.url );
+					}
+				}
+			} );
+			frame.open();
 		}
 
 		return el(
@@ -123,6 +145,69 @@
 				},
 				__nextHasNoMarginBottom: true,
 			} ),
+			el(
+				'div',
+				{ style: { marginBottom: '16px' } },
+				el( TextControl, {
+					label: __( 'Icon URL (optional)', 'mwp-publishing' ),
+					help: __(
+						'Applied to this book page and all of its chapters when set.',
+						'mwp-publishing'
+					),
+					type: 'url',
+					value: meta._mwp_book_icon || '',
+					onChange: function ( val ) {
+						updateMeta( '_mwp_book_icon', val );
+					},
+					__nextHasNoMarginBottom: true,
+				} ),
+				el(
+					'div',
+					{
+						style: {
+							display: 'flex',
+							alignItems: 'center',
+							gap: '8px',
+							marginTop: '6px',
+						},
+					},
+					meta._mwp_book_icon
+						? el( 'img', {
+								src: meta._mwp_book_icon,
+								alt: '',
+								style: {
+									width: '28px',
+									height: '28px',
+									borderRadius: '4px',
+									objectFit: 'cover',
+								},
+						  } )
+						: null,
+					el(
+						Button,
+						{
+							variant: 'secondary',
+							size: 'small',
+							onClick: openIconPicker,
+						},
+						__( 'Select Icon', 'mwp-publishing' )
+					),
+					meta._mwp_book_icon
+						? el(
+								Button,
+								{
+									variant: 'link',
+									isDestructive: true,
+									size: 'small',
+									onClick: function () {
+										updateMeta( '_mwp_book_icon', '' );
+									},
+								},
+								__( 'Clear', 'mwp-publishing' )
+						  )
+						: null
+				)
+			),
 			el( TextareaControl, {
 				label: __( 'Table of Contents (JSON)', 'mwp-publishing' ),
 				rows: 6,

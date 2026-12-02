@@ -58,6 +58,15 @@ add_action('init', static function (): void {
 });
 
 /**
+ * Removes the site name suffix from document titles so page titles render
+ * without trailing "- Modern WordPress" or "- Modern Publishing" branding.
+ */
+add_filter('document_title_parts', static function (array $parts): array {
+    unset($parts['site']);
+    return $parts;
+});
+
+/**
  * Enforces modern WebP image generation for uploaded media sub-sizes.
  */
 add_filter('image_editor_output_format', static function (array $formats): array {

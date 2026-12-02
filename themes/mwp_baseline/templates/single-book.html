@@ -7,22 +7,22 @@
   <div class="wp-block-group alignfull hero-glow-container" style="padding-top:2.5rem;padding-right:2rem;padding-bottom:1.5rem;padding-left:2rem">
     <!-- wp:group {"layout":{"type":"constrained"},"style":{"spacing":{"blockGap":"0.75rem"}}} -->
     <div class="wp-block-group">
-      <!-- wp:post-title {"level":1,"style":{"typography":{"fontSize":"var:preset|font-size|2x-large","fontWeight":"400","lineHeight":"1.18","letterSpacing":"-0.02em"},"spacing":{"margin":{"top":"0","bottom":"0"}}}} /-->
-      <!-- wp:mwp-publishing/book-subtitle /-->
-      <!-- wp:group {"className":"single-book-hero-bar","layout":{"type":"flex","justifyContent":"space-between","verticalAlignment":"center","flexWrap":"wrap"},"style":{"spacing":{"margin":{"top":"0.5rem"},"blockGap":"1rem"}}} -->
-      <div class="wp-block-group single-book-hero-bar" style="margin-top:0.5rem">
-        <!-- wp:mwp-publishing/book-actions /-->
-        <!-- wp:group {"className":"single-post-navigation single-post-navigation--icons single-book-hero-nav","layout":{"type":"flex","justifyContent":"flex-end","verticalAlignment":"center","flexWrap":"nowrap"},"style":{"spacing":{"blockGap":"0.25rem"}}} -->
+      <!-- wp:post-title {"level":1,"className":"screen-reader-text","style":{"typography":{"fontSize":"var:preset|font-size|2x-large","fontWeight":"400","lineHeight":"1.18","letterSpacing":"-0.02em"},"spacing":{"margin":{"top":"0","bottom":"0"}}}} /-->
+      <!-- wp:group {"className":"single-book-hero-bar","layout":{"type":"flex","justifyContent":"space-between","verticalAlignment":"center","flexWrap":"wrap"},"style":{"spacing":{"blockGap":"1rem"}}} -->
+      <div class="wp-block-group single-book-hero-bar">
+        <!-- wp:group {"className":"single-post-navigation single-post-navigation--icons single-book-hero-nav","layout":{"type":"flex","justifyContent":"flex-start","verticalAlignment":"center","flexWrap":"nowrap"},"style":{"spacing":{"blockGap":"0.25rem"}}} -->
         <div class="wp-block-group single-post-navigation single-post-navigation--icons single-book-hero-nav">
           <!-- wp:post-navigation-link {"type":"previous","label":"Previous Book","className":"single-book-nav-btn"} /-->
           <!-- wp:html -->
-          <p class="single-post-navigation__all"><a href="/" class="theme-toggle-btn" aria-label="All Books" title="All Books"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></a></p>
+          <p class="single-post-navigation__all"><a href="/" class="theme-toggle-btn" aria-label="All Books" title="All Books"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg></a></p>
           <!-- /wp:html -->
           <!-- wp:post-navigation-link {"type":"next","label":"Next Book","className":"single-book-nav-btn"} /-->
         </div>
         <!-- /wp:group -->
+        <!-- wp:mwp-publishing/book-actions /-->
       </div>
       <!-- /wp:group -->
+      <!-- wp:mwp-publishing/book-subtitle /-->
     </div>
     <!-- /wp:group -->
   </div>

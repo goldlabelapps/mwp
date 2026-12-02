@@ -13,6 +13,7 @@ use ModernWordPress\Publishing\Admin\SettingsController;
 use ModernWordPress\Publishing\Cli\SyncCommand;
 use ModernWordPress\Publishing\Services\BookBlockService;
 use ModernWordPress\Publishing\Services\BookPostTypeService;
+use ModernWordPress\Publishing\Services\ChapterPostTypeService;
 
 /**
  * Class Plugin
@@ -56,6 +57,7 @@ final class Plugin {
 	 */
 	public function boot(): void {
 		BookPostTypeService::get_instance()->register();
+		ChapterPostTypeService::get_instance()->register();
 		BookBlockService::get_instance()->register();
 
 		if ( function_exists( 'is_admin' ) && \is_admin() ) {
@@ -74,6 +76,7 @@ final class Plugin {
 	 */
 	public static function activate(): void {
 		BookPostTypeService::get_instance()->register_post_type();
+		ChapterPostTypeService::get_instance()->register_post_type();
 		\flush_rewrite_rules();
 	}
 

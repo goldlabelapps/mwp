@@ -14,6 +14,7 @@ namespace ModernWordPress\Publishing\Cli;
 
 use ModernWordPress\Publishing\Admin\SettingsController;
 use ModernWordPress\Publishing\Services\BookPostTypeService;
+use ModernWordPress\Publishing\Services\ChapterPostTypeService;
 
 /**
  * Class SyncCommand
@@ -37,6 +38,12 @@ final class SyncCommand {
 	 * [--books-dir=<path>]
 	 * : Path to the books directory containing library.json.
 	 *
+	 * [--book=<slug>]
+	 * : Sync only the specified book slug (also syncs its chapters).
+	 *
+	 * [--chapters]
+	 * : Also sync individual `chapter` posts for each synced book.
+	 *
 	 * @param array<int, string>    $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Associative arguments.
 	 * @return void
@@ -46,7 +53,9 @@ final class SyncCommand {
 		$default    = is_array( $options ) && ! empty( $options['books_path'] )
 			? (string) $options['books_path']
 			: '/Users/milky/My Drive/GitHub/modern/modern-publishing/books';
-		$books_root = rtrim( (string) ( $assoc_args['books-dir'] ?? $default ), '/' );
+		$books_root   = rtrim( (string) ( $assoc_args['books-dir'] ?? $default ), '/' );
+		$only_book    = isset( $assoc_args['book'] ) ? \sanitize_title( (string) $assoc_args['book'] ) : '';
+		$sync_chapters = isset( $assoc_args['chapters'] ) || '' !== $only_book;
 
 		$library_file = $books_root . '/library.json';
 		if ( ! file_exists( $library_file ) ) {
@@ -71,6 +80,9 @@ final class SyncCommand {
 			}
 
 			$slug      = \sanitize_title( (string) $entry['slug'] );
+			if ( '' !== $only_book && $slug !== $only_book ) {
+				continue;
+			}
 			$book_dir  = $books_root . '/' . $slug;
 			$book_json = $book_dir . '/book.json';
 
@@ -133,6 +145,11 @@ final class SyncCommand {
 				\update_post_meta( $post_id, '_mwp_book_amazon_url', \esc_url_raw( $amazon_url ) );
 			}
 
+			$book_icon = (string) ( $meta['icon'] ?? $entry['icon'] ?? '' );
+			if ( '' !== trim( $book_icon ) ) {
+				\update_post_meta( $post_id, '_mwp_book_icon', \esc_url_raw( $book_icon ) );
+			}
+
 			if ( isset( $meta['zeroCodeBlocks'] ) ) {
 				\update_post_meta( $post_id, '_mwp_book_zero_code_blocks', (bool) $meta['zeroCodeBlocks'] );
 			} else {
@@ -143,8 +160,14 @@ final class SyncCommand {
 			if ( ! empty( $meta['chapters'] ) && is_array( $meta['chapters'] ) ) {
 				foreach ( $meta['chapters'] as $chapter_file ) {
 					$chapter_file = (string) $chapter_file;
+					if ( false !== stripos( $chapter_file, 'front-matter' ) ) {
+						continue;
+					}
 					$chapter_path = $book_dir . '/' . $chapters_dir . '/' . $chapter_file;
 					$chapter_name = self::extract_chapter_title( $chapter_path, $chapter_file );
+					if ( 0 === strcasecmp( trim( $chapter_name ), 'Front Matter' ) ) {
+						continue;
+					}
 					$toc[]        = array(
 						'file'  => $chapter_file,
 						'title' => $chapter_name,
@@ -162,6 +185,11 @@ final class SyncCommand {
 			$cover_path = $book_dir . '/' . ltrim( $cover_rel, '/' );
 			if ( file_exists( $cover_path ) ) {
 				self::attach_cover_image( $post_id, $slug, $title, $cover_path );
+			}
+
+			if ( $sync_chapters && ! empty( $meta['chapters'] ) && is_array( $meta['chapters'] ) ) {
+				$synced_count = self::sync_book_chapters( $post_id, $slug, $book_dir, $chapters_dir, $meta );
+				\WP_CLI::log( sprintf( 'Synced %d chapter posts for %s', $synced_count, $title ) );
 			}
 
 			\WP_CLI::log( sprintf( 'Synced book [%d] %s (%d chapters)', $post_id, $title, count( $toc ) ) );
@@ -216,8 +244,17 @@ final class SyncCommand {
 
 		if ( $existing_id > 0 ) {
 			$attached = (string) \get_attached_file( $existing_id );
-			if ( '' !== $attached && basename( $attached ) === $target_name ) {
-				return;
+			if ( '' !== $attached ) {
+				$attached_base = basename( $attached );
+				$attached_stem = pathinfo( $attached_base, PATHINFO_FILENAME );
+				$target_stem   = sprintf( 'book-cover-%s', $slug );
+				if (
+					$attached_base === $target_name
+					|| $attached_stem === $target_stem
+					|| $attached_stem === $target_stem . '-scaled'
+				) {
+					return;
+				}
 			}
 		}
 
@@ -246,5 +283,317 @@ final class SyncCommand {
 			\wp_update_attachment_metadata( $attach_id, $attach_data );
 			\set_post_thumbnail( $post_id, $attach_id );
 		}
+	}
+
+	/**
+	 * Sync individual `chapter` posts for a book from its markdown files.
+	 *
+	 * @param int                  $book_id      Parent `book` post ID.
+	 * @param string               $book_slug    Book slug.
+	 * @param string               $book_dir     Filesystem path to the book directory.
+	 * @param string               $chapters_dir Relative chapters directory name.
+	 * @param array<string, mixed> $meta         Decoded `book.json` array.
+	 * @return int Number of synced chapter posts.
+	 */
+	private static function sync_book_chapters(
+		int $book_id,
+		string $book_slug,
+		string $book_dir,
+		string $chapters_dir,
+		array $meta
+	): int {
+		$chapters_list = isset( $meta['chapters'] ) && is_array( $meta['chapters'] ) ? $meta['chapters'] : array();
+		$chapters_meta = isset( $meta['chaptersMeta'] ) && is_array( $meta['chaptersMeta'] ) ? $meta['chaptersMeta'] : array();
+		$book_thumb_id = (int) \get_post_thumbnail_id( $book_id );
+		$synced        = 0;
+
+		foreach ( $chapters_list as $index => $chapter_file ) {
+			$chapter_file = (string) $chapter_file;
+			$chapter_path = $book_dir . '/' . $chapters_dir . '/' . $chapter_file;
+			if ( ! file_exists( $chapter_path ) ) {
+				\WP_CLI::warning( sprintf( 'Chapter file missing for %s: %s', $book_slug, $chapter_file ) );
+				continue;
+			}
+
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local CLI file read.
+			$raw_markdown = (string) file_get_contents( $chapter_path );
+			$item_meta    = isset( $chapters_meta[ $chapter_file ] ) && is_array( $chapters_meta[ $chapter_file ] )
+				? $chapters_meta[ $chapter_file ]
+				: array();
+
+			$title     = self::extract_chapter_title( $chapter_path, $chapter_file );
+			$order     = isset( $item_meta['order'] ) ? (int) $item_meta['order'] : ( $index + 1 );
+			$icon      = isset( $item_meta['icon'] ) ? trim( (string) $item_meta['icon'] ) : '';
+			$subheader = isset( $item_meta['subheader'] )
+				? trim( (string) $item_meta['subheader'] )
+				: self::extract_chapter_subheader( $raw_markdown );
+
+			$blocks_content = self::markdown_to_gutenberg_blocks( $raw_markdown );
+			$chapter_slug   = \sanitize_title( $book_slug . '-' . pathinfo( $chapter_file, PATHINFO_FILENAME ) );
+			$existing       = self::find_existing_chapter( $book_id, $chapter_file, $chapter_slug );
+
+			$post_arr = array(
+				'post_type'    => ChapterPostTypeService::POST_TYPE,
+				'post_status'  => 'publish',
+				'post_title'   => $title,
+				'post_name'    => $chapter_slug,
+				'post_excerpt' => $subheader,
+				'post_content' => $blocks_content,
+				'menu_order'   => $order,
+			);
+
+			if ( $existing instanceof \WP_Post ) {
+				$post_arr['ID'] = $existing->ID;
+				$chapter_id     = \wp_update_post( $post_arr, true );
+			} else {
+				$chapter_id = \wp_insert_post( $post_arr, true );
+			}
+
+			if ( \is_wp_error( $chapter_id ) ) {
+				\WP_CLI::warning( sprintf( 'Failed saving chapter %s: %s', $chapter_file, $chapter_id->get_error_message() ) );
+				continue;
+			}
+
+			$chapter_id = (int) $chapter_id;
+			\update_post_meta( $chapter_id, '_mwp_chapter_book_id', $book_id );
+			\update_post_meta( $chapter_id, '_mwp_chapter_subheader', $subheader );
+			\update_post_meta( $chapter_id, '_mwp_chapter_order', $order );
+			\update_post_meta( $chapter_id, '_mwp_chapter_source_file', $chapter_file );
+
+			if ( '' !== $icon ) {
+				\update_post_meta( $chapter_id, '_mwp_chapter_icon', \esc_url_raw( $icon ) );
+			} else {
+				\delete_post_meta( $chapter_id, '_mwp_chapter_icon' );
+			}
+
+			$chapter_image_rel = isset( $item_meta['featuredImage'] ) ? trim( (string) $item_meta['featuredImage'] ) : '';
+			if ( '' !== $chapter_image_rel && file_exists( $book_dir . '/' . ltrim( $chapter_image_rel, '/' ) ) ) {
+				self::attach_cover_image(
+					$chapter_id,
+					$chapter_slug,
+					$title,
+					$book_dir . '/' . ltrim( $chapter_image_rel, '/' )
+				);
+			} elseif ( $book_thumb_id > 0 && ! \has_post_thumbnail( $chapter_id ) ) {
+				\set_post_thumbnail( $chapter_id, $book_thumb_id );
+			}
+
+			++$synced;
+		}
+
+		return $synced;
+	}
+
+	/**
+	 * Locate an existing `chapter` post by book ID and source file or slug.
+	 *
+	 * @param int    $book_id      Parent book ID.
+	 * @param string $chapter_file Source markdown filename.
+	 * @param string $chapter_slug Deterministic chapter slug.
+	 * @return \WP_Post|null
+	 */
+	private static function find_existing_chapter( int $book_id, string $chapter_file, string $chapter_slug ): ?\WP_Post {
+		$matches = \get_posts(
+			array(
+				'post_type'      => ChapterPostTypeService::POST_TYPE,
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+				'posts_per_page' => 1,
+				'meta_query'     => array(
+					'relation' => 'AND',
+					array(
+						'key'   => '_mwp_chapter_book_id',
+						'value' => (string) $book_id,
+					),
+					array(
+						'key'   => '_mwp_chapter_source_file',
+						'value' => $chapter_file,
+					),
+				),
+			)
+		);
+
+		if ( ! empty( $matches ) && $matches[0] instanceof \WP_Post ) {
+			return $matches[0];
+		}
+
+		$by_slug = \get_page_by_path( $chapter_slug, OBJECT, ChapterPostTypeService::POST_TYPE );
+		return $by_slug instanceof \WP_Post ? $by_slug : null;
+	}
+
+	/**
+	 * Extract a concise subheader (meta description) from chapter markdown.
+	 *
+	 * @param string $markdown Raw chapter markdown.
+	 * @return string
+	 */
+	private static function extract_chapter_subheader( string $markdown ): string {
+		if ( preg_match( '/<!--\s*subheader:\s*(.+?)\s*-->/i', $markdown, $matches ) ) {
+			return trim( $matches[1] );
+		}
+
+		$lines = preg_split( '/\r\n|\r|\n/', $markdown ) ?: array();
+		foreach ( $lines as $line ) {
+			$trimmed = trim( $line );
+			if ( '' === $trimmed || str_starts_with( $trimmed, '#' ) || str_starts_with( $trimmed, '>' ) || str_starts_with( $trimmed, '<!--' ) || str_starts_with( $trimmed, '- ' ) || str_starts_with( $trimmed, '* ' ) ) {
+				continue;
+			}
+			$plain = preg_replace( '/\[([^\]]+)\]\([^)]+\)/', '$1', $trimmed );
+			$plain = str_replace( array( '**', '__', '`', '*' ), '', (string) $plain );
+			$plain = trim( (string) $plain );
+			if ( mb_strlen( $plain ) > 155 ) {
+				$cut   = mb_substr( $plain, 0, 152 );
+				$space = mb_strrpos( $cut, ' ' );
+				$plain = ( false !== $space ? mb_substr( $cut, 0, $space ) : $cut ) . '...';
+			}
+			return $plain;
+		}
+
+		return '';
+	}
+
+	/**
+	 * Convert chapter markdown into clean Gutenberg block markup.
+	 *
+	 * Strips the leading H1 heading (rendered by the template `post-title` block)
+	 * and metadata HTML comments.
+	 *
+	 * @param string $markdown Raw chapter markdown.
+	 * @return string
+	 */
+	private static function markdown_to_gutenberg_blocks( string $markdown ): string {
+		$lines        = preg_split( '/\r\n|\r|\n/', $markdown ) ?: array();
+		$blocks       = array();
+		$para_lines   = array();
+		$list_items   = array();
+		$list_ordered = false;
+		$quote_lines  = array();
+		$skipped_h1   = false;
+
+		$flush_paragraph = static function () use ( &$para_lines, &$blocks ): void {
+			if ( empty( $para_lines ) ) {
+				return;
+			}
+			$text     = self::format_inline_markdown( implode( ' ', $para_lines ) );
+			$blocks[] = "<!-- wp:paragraph -->\n<p>" . $text . "</p>\n<!-- /wp:paragraph -->";
+			$para_lines = array();
+		};
+
+		$flush_quote = static function () use ( &$quote_lines, &$blocks ): void {
+			if ( empty( $quote_lines ) ) {
+				return;
+			}
+			$text     = self::format_inline_markdown( implode( ' ', $quote_lines ) );
+			$blocks[] = "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><p>" . $text . "</p></blockquote>\n<!-- /wp:quote -->";
+			$quote_lines = array();
+		};
+
+		$flush_list = static function () use ( &$list_items, &$list_ordered, &$blocks ): void {
+			if ( empty( $list_items ) ) {
+				return;
+			}
+			$tag   = $list_ordered ? 'ol' : 'ul';
+			$attrs = $list_ordered ? ' {"ordered":true}' : '';
+			$items = array_map(
+				static fn( string $item ): string => '<!-- wp:list-item --><li>' . self::format_inline_markdown( $item ) . '</li><!-- /wp:list-item -->',
+				$list_items
+			);
+			$blocks[]     = sprintf( "<!-- wp:list%s -->\n<%s>%s</%s>\n<!-- /wp:list -->", $attrs, $tag, implode( '', $items ), $tag );
+			$list_items   = array();
+			$list_ordered = false;
+		};
+
+		foreach ( $lines as $line ) {
+			$trimmed = trim( $line );
+
+			if ( '' === $trimmed ) {
+				$flush_paragraph();
+				$flush_quote();
+				$flush_list();
+				continue;
+			}
+
+			if ( preg_match( '/^<!--.*-->$/', $trimmed ) ) {
+				continue;
+			}
+
+			if ( ! $skipped_h1 && preg_match( '/^#\s+(.+)$/', $trimmed ) ) {
+				$skipped_h1 = true;
+				continue;
+			}
+
+			if ( preg_match( '/^(#{2,6})\s+(.+)$/', $trimmed, $m ) ) {
+				$flush_paragraph();
+				$flush_quote();
+				$flush_list();
+				$level    = strlen( $m[1] );
+				$heading  = self::format_inline_markdown( trim( $m[2] ) );
+				$blocks[] = sprintf(
+					"<!-- wp:heading {\"level\":%d} -->\n<h%d class=\"wp-block-heading\">%s</h%d>\n<!-- /wp:heading -->",
+					$level,
+					$level,
+					$heading,
+					$level
+				);
+				continue;
+			}
+
+			if ( preg_match( '/^>\s?(.*)$/', $trimmed, $m ) ) {
+				$flush_paragraph();
+				$flush_list();
+				$quote_lines[] = trim( $m[1] );
+				continue;
+			}
+
+			if ( preg_match( '/^[-*]\s+(.+)$/', $trimmed, $m ) ) {
+				$flush_paragraph();
+				$flush_quote();
+				if ( $list_ordered ) {
+					$flush_list();
+				}
+				$list_ordered = false;
+				$list_items[] = trim( $m[1] );
+				continue;
+			}
+
+			if ( preg_match( '/^\d+\.\s+(.+)$/', $trimmed, $m ) ) {
+				$flush_paragraph();
+				$flush_quote();
+				if ( ! $list_ordered && ! empty( $list_items ) ) {
+					$flush_list();
+				}
+				$list_ordered = true;
+				$list_items[] = trim( $m[1] );
+				continue;
+			}
+
+			$flush_quote();
+			$flush_list();
+			$para_lines[] = $trimmed;
+		}
+
+		$flush_paragraph();
+		$flush_quote();
+		$flush_list();
+
+		return implode( "\n\n", $blocks );
+	}
+
+	/**
+	 * Format inline markdown (bold, italic, inline code, links) as safe HTML.
+	 *
+	 * @param string $text Raw inline markdown text.
+	 * @return string
+	 */
+	private static function format_inline_markdown( string $text ): string {
+		$escaped = \esc_html( $text );
+		$escaped = (string) preg_replace( '/\*\*(.+?)\*\*/', '<strong>$1</strong>', $escaped );
+		$escaped = (string) preg_replace( '/\*(.+?)\*/', '<em>$1</em>', $escaped );
+		$escaped = (string) preg_replace( '/`([^`]+)`/', '<code>$1</code>', $escaped );
+		$escaped = (string) preg_replace_callback(
+			'/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/',
+			static fn( array $m ): string => sprintf( '<a href="%s">%s</a>', \esc_url( $m[2] ), $m[1] ),
+			$escaped
+		);
+		return $escaped;
 	}
 }

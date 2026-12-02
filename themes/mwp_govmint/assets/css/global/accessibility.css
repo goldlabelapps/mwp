@@ -924,7 +924,7 @@ body.wp-theme-mwp_govmint,
   min-height: 250px;
   max-height: 250px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: transparent;
   border: none;
   box-sizing: border-box;
 }

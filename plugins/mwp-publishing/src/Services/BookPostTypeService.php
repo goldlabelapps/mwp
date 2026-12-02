@@ -215,6 +215,18 @@ final class BookPostTypeService {
 
 		\register_post_meta(
 			self::POST_TYPE,
+			'_mwp_book_icon',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'esc_url_raw',
+				'auth_callback'     => static fn(): bool => \current_user_can( 'edit_posts' ),
+			)
+		);
+
+		\register_post_meta(
+			self::POST_TYPE,
 			'_mwp_book_year',
 			array(
 				'type'              => 'integer',
@@ -239,6 +251,20 @@ final class BookPostTypeService {
 	}
 
 	/**
+	 * Resolve the optional icon URL configured on a Book post.
+	 *
+	 * @param int $book_id Book post ID.
+	 * @return string
+	 */
+	public static function get_icon_url( int $book_id ): string {
+		if ( $book_id <= 0 ) {
+			return '';
+		}
+
+		return trim( (string) \get_post_meta( $book_id, '_mwp_book_icon', true ) );
+	}
+
+	/**
 	 * Enqueue the Gutenberg Document Setting Panel script for `book` posts.
 	 *
 	 * @return void
@@ -247,6 +273,10 @@ final class BookPostTypeService {
 		$screen = \function_exists( 'get_current_screen' ) ? \get_current_screen() : null;
 		if ( ! $screen || self::POST_TYPE !== $screen->post_type ) {
 			return;
+		}
+
+		if ( \function_exists( 'wp_enqueue_media' ) ) {
+			\wp_enqueue_media();
 		}
 
 		$plugin_file = dirname( __DIR__, 2 ) . '/mwp-publishing.php';
@@ -303,6 +333,7 @@ final class BookPostTypeService {
 		$chapters_directory = (string) \get_post_meta( $post->ID, '_mwp_book_chapters_directory', true );
 		$chapters_raw       = (string) \get_post_meta( $post->ID, '_mwp_book_chapters', true );
 		$amazon_url         = (string) \get_post_meta( $post->ID, '_mwp_book_amazon_url', true );
+		$icon_url           = (string) \get_post_meta( $post->ID, '_mwp_book_icon', true );
 		$zero_code_blocks   = (bool) \get_post_meta( $post->ID, '_mwp_book_zero_code_blocks', true );
 		?>
 		<table class="form-table" role="presentation">
@@ -352,6 +383,10 @@ final class BookPostTypeService {
 				<tr>
 					<th scope="row"><label for="mwp_book_amazon_url"><?php \esc_html_e( 'Amazon URL', 'mwp-publishing' ); ?></label></th>
 					<td><input type="url" id="mwp_book_amazon_url" name="mwp_book_amazon_url" value="<?php echo \esc_attr( $amazon_url ); ?>" class="large-text" placeholder="https://www.amazon.co.uk/..." /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="mwp_book_icon"><?php \esc_html_e( 'Icon URL (optional)', 'mwp-publishing' ); ?></label></th>
+					<td><input type="url" id="mwp_book_icon" name="mwp_book_icon" value="<?php echo \esc_attr( $icon_url ); ?>" class="large-text" placeholder="<?php echo \esc_attr( \get_site_icon_url( 64 ) ); ?>" /></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php \esc_html_e( 'Zero Code Blocks', 'mwp-publishing' ); ?></th>
@@ -418,6 +453,15 @@ final class BookPostTypeService {
 				'_mwp_book_amazon_url',
 				\esc_url_raw( (string) \wp_unslash( $_POST['mwp_book_amazon_url'] ) )
 			);
+		}
+
+		if ( isset( $_POST['mwp_book_icon'] ) ) {
+			$icon_url = \esc_url_raw( trim( (string) \wp_unslash( $_POST['mwp_book_icon'] ) ) );
+			if ( '' !== $icon_url ) {
+				\update_post_meta( $post_id, '_mwp_book_icon', $icon_url );
+			} else {
+				\delete_post_meta( $post_id, '_mwp_book_icon' );
+			}
 		}
 
 		if ( isset( $_POST['mwp_book_year'] ) ) {

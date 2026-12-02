@@ -166,6 +166,20 @@ textarea:focus-visible,
   top: 1.5rem;
 }
 
+/* Visually hidden but preserved in DOM for search spiders and screen readers */
+.screen-reader-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Antigravity Frosted Glass Header (Bottom-Docked) */
 header.wp-block-template-part,
 .wp-block-template-part:has(.site-header-frosted) {
@@ -1285,6 +1299,10 @@ button.wp-block-search__button:active {
   justify-content: space-between;
   gap: 1rem;
   width: 100%;
+}
+
+.mwp-book-actions-centered .mwp-book-actions {
+  justify-content: center;
 }
 
 .single-book-hero-nav.single-post-navigation {
@@ -2779,7 +2797,7 @@ body.mwp-action-dialog-open {
   max-height: 125px;
   border-radius: 4px;
   overflow: hidden;
-  background-color: #000000;
+  background-color: transparent;
   box-sizing: border-box;
 }
 

@@ -22263,7 +22263,7 @@ const C5 = {
     width: 1200,
     height: 675,
     aspectRatio: "16/9",
-    backgroundColor: "#050b14",
+    backgroundColor: "transparent",
     fps: 60
   },
   defaultProps: {
