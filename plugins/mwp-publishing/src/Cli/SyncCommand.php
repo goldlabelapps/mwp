@@ -187,6 +187,14 @@ final class SyncCommand {
 				self::attach_cover_image( $post_id, $slug, $title, $cover_path );
 			}
 
+			$og_rel = isset( $meta['ogImage'] ) ? trim( (string) $meta['ogImage'] ) : '';
+			if ( '' !== $og_rel ) {
+				$og_path = $book_dir . '/' . ltrim( $og_rel, '/' );
+				if ( file_exists( $og_path ) ) {
+					self::attach_og_image( $post_id, $slug, $title, $og_path );
+				}
+			}
+
 			if ( $sync_chapters && ! empty( $meta['chapters'] ) && is_array( $meta['chapters'] ) ) {
 				$synced_count = self::sync_book_chapters( $post_id, $slug, $book_dir, $chapters_dir, $meta );
 				\WP_CLI::log( sprintf( 'Synced %d chapter posts for %s', $synced_count, $title ) );
@@ -238,16 +246,53 @@ final class SyncCommand {
 	 * @return void
 	 */
 	private static function attach_cover_image( int $post_id, string $slug, string $title, string $cover_path ): void {
-		$ext          = strtolower( pathinfo( $cover_path, PATHINFO_EXTENSION ) );
-		$target_name  = sprintf( 'book-cover-%s.%s', $slug, '' !== $ext ? $ext : 'jpg' );
-		$existing_id  = (int) \get_post_thumbnail_id( $post_id );
+		self::attach_image_for_meta( $post_id, $slug, sprintf( '%s Cover', $title ), $cover_path, 'book-cover', '_thumbnail_id' );
+	}
+
+	/**
+	 * Upload and attach an Open Graph image to `_mwp_og_image_id` if not already attached.
+	 *
+	 * @param int    $post_id Book post ID.
+	 * @param string $slug    Book slug.
+	 * @param string $title   Book title.
+	 * @param string $og_path Filesystem path to Open Graph image.
+	 * @return void
+	 */
+	private static function attach_og_image( int $post_id, string $slug, string $title, string $og_path ): void {
+		self::attach_image_for_meta( $post_id, $slug, sprintf( '%s Open Graph', $title ), $og_path, 'book-og', '_mwp_og_image_id' );
+	}
+
+	/**
+	 * Upload and attach an image to a post meta key (`_thumbnail_id` or `_mwp_og_image_id`).
+	 *
+	 * @param int    $post_id     Post ID.
+	 * @param string $slug        Slug suffix for deterministic filename.
+	 * @param string $attach_name Attachment post title.
+	 * @param string $image_path  Filesystem path to source image.
+	 * @param string $prefix      Filename prefix (e.g. `book-cover` or `book-og`).
+	 * @param string $meta_key    Target post meta key.
+	 * @return void
+	 */
+	private static function attach_image_for_meta(
+		int $post_id,
+		string $slug,
+		string $attach_name,
+		string $image_path,
+		string $prefix,
+		string $meta_key
+	): void {
+		$ext         = strtolower( pathinfo( $image_path, PATHINFO_EXTENSION ) );
+		$target_stem = sprintf( '%s-%s', $prefix, $slug );
+		$target_name = sprintf( '%s.%s', $target_stem, '' !== $ext ? $ext : 'jpg' );
+		$existing_id = '_thumbnail_id' === $meta_key
+			? (int) \get_post_thumbnail_id( $post_id )
+			: (int) \get_post_meta( $post_id, $meta_key, true );
 
 		if ( $existing_id > 0 ) {
 			$attached = (string) \get_attached_file( $existing_id );
 			if ( '' !== $attached ) {
 				$attached_base = basename( $attached );
 				$attached_stem = pathinfo( $attached_base, PATHINFO_FILENAME );
-				$target_stem   = sprintf( 'book-cover-%s', $slug );
 				if (
 					$attached_base === $target_name
 					|| $attached_stem === $target_stem
@@ -259,7 +304,7 @@ final class SyncCommand {
 		}
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local CLI file read.
-		$bits = file_get_contents( $cover_path );
+		$bits = file_get_contents( $image_path );
 		if ( false === $bits ) {
 			return;
 		}
@@ -272,7 +317,7 @@ final class SyncCommand {
 		$filetype = \wp_check_filetype( $upload['file'], null );
 		$attach   = array(
 			'post_mime_type' => $filetype['type'] ?? 'image/jpeg',
-			'post_title'     => sprintf( '%s Cover', $title ),
+			'post_title'     => $attach_name,
 			'post_content'   => '',
 			'post_status'    => 'inherit',
 		);
@@ -281,7 +326,11 @@ final class SyncCommand {
 		if ( ! \is_wp_error( $attach_id ) && $attach_id > 0 ) {
 			$attach_data = \wp_generate_attachment_metadata( $attach_id, $upload['file'] );
 			\wp_update_attachment_metadata( $attach_id, $attach_data );
-			\set_post_thumbnail( $post_id, $attach_id );
+			if ( '_thumbnail_id' === $meta_key ) {
+				\set_post_thumbnail( $post_id, $attach_id );
+			} else {
+				\update_post_meta( $post_id, $meta_key, $attach_id );
+			}
 		}
 	}
 

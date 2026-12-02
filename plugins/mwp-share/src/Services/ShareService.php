@@ -414,7 +414,7 @@ final class ShareService {
 		$output .= '<div class="mwp-action-dialog-badge mwp-share-dialog-badge">';
 		$output .= '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>';
 		$output .= '</div>'; // .mwp-action-dialog-badge
-		$output .= '<h2 id="mwp-share-dialog-title" class="mwp-action-dialog-title">' . esc_html( $dialog_title ) . '</h2>';
+		$output .= '<h2 id="mwp-share-dialog-title" class="mwp-action-dialog-title screen-reader-text">' . esc_html( $dialog_title ) . '</h2>';
 		$output .= '<button type="button" class="mwp-action-dialog-close-btn" aria-label="' . esc_attr__( 'Close share dialog', 'mwp-share' ) . '">';
 		$output .= '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
 		$output .= '</button>';
@@ -422,16 +422,6 @@ final class ShareService {
 
 		// Dialog body.
 		$output .= '<div class="mwp-action-dialog-body">';
-
-		// Copy link section.
-		$output .= '<div class="mwp-share-copy-row">';
-		$output .= '<label for="mwp-share-copy-input" class="screen-reader-text">' . esc_html__( 'Article link', 'mwp-share' ) . '</label>';
-		$output .= '<input type="text" id="mwp-share-copy-input" class="mwp-share-copy-input" readonly value="' . esc_url( $url ) . '" />';
-		$output .= '<button type="button" class="mwp-share-copy-btn" id="mwp-share-copy-btn" aria-label="' . esc_attr__( 'Copy link', 'mwp-share' ) . '">';
-		$output .= '<span class="mwp-share-copy-btn-text">' . esc_html__( 'Copy', 'mwp-share' ) . '</span>';
-		$output .= '</button>';
-		$output .= '</div>'; // .mwp-share-copy-row
-		$output .= '<div id="mwp-share-copy-announcement" class="screen-reader-text" aria-live="polite"></div>';
 
 		// Social link preview card (Open Graph / Twitter card).
 		$parsed_host = '' !== $url ? (string) parse_url( $url, PHP_URL_HOST ) : '';
@@ -449,6 +439,16 @@ final class ShareService {
 		$output .= '<p class="mwp-share-preview-description" id="mwp-share-preview-description"' . ( $has_desc ? '' : ' style="display:none;"' ) . '>' . esc_html( $description ) . '</p>';
 		$output .= '</figcaption>';
 		$output .= '</figure>';
+
+		// Copy link section.
+		$output .= '<div class="mwp-share-copy-row">';
+		$output .= '<label for="mwp-share-copy-input" class="screen-reader-text">' . esc_html__( 'Article link', 'mwp-share' ) . '</label>';
+		$output .= '<input type="text" id="mwp-share-copy-input" class="mwp-share-copy-input" readonly value="' . esc_url( $url ) . '" />';
+		$output .= '<button type="button" class="mwp-share-copy-btn" id="mwp-share-copy-btn" aria-label="' . esc_attr__( 'Copy link', 'mwp-share' ) . '">';
+		$output .= '<span class="mwp-share-copy-btn-text">' . esc_html__( 'Copy', 'mwp-share' ) . '</span>';
+		$output .= '</button>';
+		$output .= '</div>'; // .mwp-share-copy-row
+		$output .= '<div id="mwp-share-copy-announcement" class="screen-reader-text" aria-live="polite"></div>';
 
 		// Channels grid.
 		$output .= '<div class="mwp-share-channels-grid" role="list">';

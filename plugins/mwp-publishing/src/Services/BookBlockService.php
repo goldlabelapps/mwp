@@ -662,7 +662,7 @@ final class BookBlockService {
 	}
 
 	/**
-	 * Render the book action buttons row (Buy on Amazon if set, plus Read).
+	 * Render the book action buttons row (Buy if set, plus Read).
 	 *
 	 * @return string
 	 */
@@ -948,7 +948,7 @@ final class BookBlockService {
 	}
 
 	/**
-	 * Render an Amazon-styled "Buy on Amazon" CTA button.
+	 * Render an Amazon-styled "Buy" CTA button.
 	 *
 	 * @param string $amazon_url Target Amazon product URL.
 	 * @param bool   $compact    Whether to render compactly inside a catalogue card.
@@ -971,7 +971,7 @@ final class BookBlockService {
 					<circle cx="20" cy="21" r="1"></circle>
 					<path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
 				</svg>
-				<span><?php \esc_html_e( 'Buy on Amazon', 'mwp-publishing' ); ?></span>
+				<span><?php \esc_html_e( 'Buy', 'mwp-publishing' ); ?></span>
 			</a>
 		</div>
 		<?php
@@ -999,7 +999,7 @@ final class BookBlockService {
 		ob_start();
 		if ( '' !== $subtitle ) {
 			printf(
-				'<p class="mwp-book-subtitle" style="font-size:1.125rem;color:var(--wp--preset--color--contrast-secondary);margin:0">%s</p>',
+				'<h2 class="mwp-book-subtitle" style="font-size:clamp(1.375rem,2.5vw,1.875rem);font-weight:500;line-height:1.3;letter-spacing:-0.015em;color:var(--wp--preset--color--contrast);margin:0">%s</h2>',
 				\esc_html( $subtitle )
 			);
 		}
@@ -1174,16 +1174,16 @@ final class BookBlockService {
 		ob_start();
 		?>
 		<div class="mwp-chapter-subtitle-wrap" style="display:flex;flex-direction:column;gap:0.5rem">
-			<p class="mwp-chapter-subheader" style="font-size:1.125rem;color:var(--wp--preset--color--contrast-secondary);margin:0">
+			<h2 class="mwp-chapter-subheader" style="font-size:clamp(1.375rem,2.5vw,1.875rem);font-weight:500;line-height:1.3;letter-spacing:-0.015em;color:var(--wp--preset--color--contrast);margin:0">
 				<?php echo \esc_html( $subheader ); ?>
-			</p>
+			</h2>
 		</div>
 		<?php
 		return (string) ob_get_clean();
 	}
 
 	/**
-	 * Render the Read and Download CTA buttons on single Chapter pages.
+	 * Render the Buy (if set), Read, and Download CTA buttons on single Chapter pages.
 	 *
 	 * @return string
 	 */
@@ -1193,12 +1193,18 @@ final class BookBlockService {
 			return '';
 		}
 
-		$book_id = (int) \get_post_meta( $post_id, '_mwp_chapter_book_id', true );
+		$book_id    = (int) \get_post_meta( $post_id, '_mwp_chapter_book_id', true );
+		$amazon_url = $book_id > 0 ? trim( (string) \get_post_meta( $book_id, '_mwp_book_amazon_url', true ) ) : '';
 
 		ob_start();
 		echo $this->render_cta_button_styles(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		?>
-		<div class="mwp-book-actions">
+		<div class="mwp-book-actions" role="group" aria-label="<?php \esc_attr_e( 'Chapter actions', 'mwp-publishing' ); ?>">
+			<?php
+			if ( '' !== $amazon_url ) {
+				echo $this->render_amazon_button( $amazon_url, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+			?>
 			<a href="#chapter-content" class="mwp-book-read-btn wp-element-button">
 				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>

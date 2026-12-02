@@ -190,6 +190,20 @@ final class FeaturedImageService {
 
 			$dir       = $this->get_default_images_directory();
 			$file_path = $dir . '/' . $filename;
+			if ( ! file_exists( $file_path ) && '' !== $path ) {
+				if ( defined( 'WP_CONTENT_DIR' ) && str_contains( $path, '/wp-content/' ) ) {
+					$rel       = substr( $path, strpos( $path, '/wp-content/' ) + strlen( '/wp-content' ) );
+					$candidate = WP_CONTENT_DIR . $rel;
+					if ( file_exists( $candidate ) ) {
+						$file_path = $candidate;
+					}
+				} elseif ( defined( 'ABSPATH' ) ) {
+					$candidate = ABSPATH . ltrim( $path, '/' );
+					if ( file_exists( $candidate ) ) {
+						$file_path = $candidate;
+					}
+				}
+			}
 			if ( file_exists( $file_path ) && is_readable( $file_path ) && function_exists( 'getimagesize' ) ) {
 				$img_info = getimagesize( $file_path );
 				if ( false !== $img_info ) {
@@ -444,13 +458,9 @@ final class FeaturedImageService {
 		$stylesheet = \function_exists( 'get_stylesheet' ) ? (string) \get_stylesheet() : '';
 		$is_govmint = ( 'mwp_govmint' === $template || 'mwp_govmint' === $stylesheet );
 
-		if ( ! $is_govmint && ! \is_singular() && ! \is_front_page() && ! \is_home() ) {
-			return;
-		}
-
-		$post_id      = \is_singular() && function_exists( 'get_queried_object_id' )
+		$post_id      = ( \is_singular() || \is_front_page() || \is_home() ) && function_exists( 'get_queried_object_id' )
 			? (int) \get_queried_object_id()
-			: (int) \get_the_ID();
+			: ( \is_singular() ? (int) \get_the_ID() : 0 );
 		$image_url    = '';
 		$fallback     = null;
 		$thumb_width  = 0;
@@ -472,9 +482,12 @@ final class FeaturedImageService {
 			$og_height = 630;
 			$mime_type = 'image/png';
 		} else {
-			if ( $post_id > 0 && \has_post_thumbnail( $post_id ) ) {
-				$thumb_id = (int) \get_post_thumbnail_id( $post_id );
-				$thumb    = \wp_get_attachment_image_url( $thumb_id, 'full' );
+			$og_thumb_id = $post_id > 0 ? (int) \get_post_meta( $post_id, '_mwp_og_image_id', true ) : 0;
+			$thumb_id    = $og_thumb_id > 0
+				? $og_thumb_id
+				: ( $post_id > 0 && \has_post_thumbnail( $post_id ) ? (int) \get_post_thumbnail_id( $post_id ) : 0 );
+			if ( $thumb_id > 0 ) {
+				$thumb = \wp_get_attachment_image_url( $thumb_id, 'full' );
 				if ( is_string( $thumb ) && ! empty( $thumb ) ) {
 					$image_url = $thumb;
 					if ( function_exists( 'wp_get_attachment_metadata' ) ) {
