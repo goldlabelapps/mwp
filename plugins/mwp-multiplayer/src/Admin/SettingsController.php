@@ -279,7 +279,7 @@ final class SettingsController {
 		}
 
 		$telemetry = MultiplayerService::get_instance()->get_telemetry();
-		$version   = defined( 'MWP_MULTIPLAYER_VERSION' ) ? MWP_MULTIPLAYER_VERSION : '0.7.0';
+		$version   = defined( 'MWP_MULTIPLAYER_VERSION' ) ? MWP_MULTIPLAYER_VERSION : '1.0.0';
 		?>
 		<div class="wrap" style="max-width: 1200px; margin-top: 20px;">
 			<div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; background: #15868F; border-radius: 8px; color: #ffffff; margin-bottom: 24px; border: 2px solid #2A2A2A; box-shadow: 3px 3px 0 0 #2A2A2A;">
