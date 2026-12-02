@@ -25,7 +25,9 @@
         const container = btn.closest('.mwp-share-container');
         const url = container ? container.getAttribute('data-url') : window.location.href;
         const title = container ? container.getAttribute('data-title') : document.title;
-        openDialog(btn, url, title);
+        const description = container ? container.getAttribute('data-description') : '';
+        const image = container ? container.getAttribute('data-image') : '';
+        openDialog(btn, url, title, description, image);
       });
     });
 
@@ -95,10 +97,82 @@
     return modalRoot && modalRoot.style.display !== 'none';
   }
 
-  function openDialog(triggerElement, url, title) {
+  function getMetaContent(selectors) {
+    for (let i = 0; i < selectors.length; i += 1) {
+      const el = document.querySelector(selectors[i]);
+      if (el) {
+        const content = (el.getAttribute('content') || '').trim();
+        if (content) return content;
+      }
+    }
+    return '';
+  }
+
+  function extractDomain(url) {
+    try {
+      return new URL(url, window.location.origin).hostname.replace(/^www\./i, '');
+    } catch {
+      return window.location.hostname.replace(/^www\./i, '');
+    }
+  }
+
+  function updatePreviewCard(url, title, description, image) {
+    const mediaEl = document.getElementById('mwp-share-preview-media');
+    const imgEl = document.getElementById('mwp-share-preview-image');
+    const domainEl = document.getElementById('mwp-share-preview-domain');
+    const titleEl = document.getElementById('mwp-share-preview-title');
+    const descEl = document.getElementById('mwp-share-preview-description');
+
+    const resolvedUrl = url || window.location.href;
+    const resolvedTitle =
+      (title && title.trim()) ||
+      getMetaContent(['meta[property="og:title"]', 'meta[name="twitter:title"]']) ||
+      document.title;
+    const resolvedDescription =
+      (description && description.trim()) ||
+      getMetaContent([
+        'meta[property="og:description"]',
+        'meta[name="twitter:description"]',
+        'meta[name="description"]',
+      ]);
+    const resolvedImage =
+      (image && image.trim()) ||
+      getMetaContent(['meta[property="og:image"]', 'meta[name="twitter:image"]']);
+
+    if (domainEl) {
+      domainEl.textContent = extractDomain(resolvedUrl);
+    }
+
+    if (titleEl) {
+      titleEl.textContent = resolvedTitle;
+    }
+
+    if (descEl) {
+      descEl.textContent = resolvedDescription;
+      descEl.style.display = resolvedDescription ? '' : 'none';
+    }
+
+    if (mediaEl && imgEl) {
+      if (resolvedImage) {
+        imgEl.onerror = () => {
+          mediaEl.style.display = 'none';
+        };
+        imgEl.onload = () => {
+          mediaEl.style.display = '';
+        };
+        imgEl.src = resolvedImage;
+        imgEl.alt = resolvedTitle;
+        mediaEl.style.display = '';
+      } else {
+        imgEl.removeAttribute('src');
+        mediaEl.style.display = 'none';
+      }
+    }
+  }
+
+  function openDialog(triggerElement, url, title, description, image) {
     const modalRoot = document.getElementById('mwp-share-modal-root');
     const copyInput = document.getElementById('mwp-share-copy-input');
-    const dialogTitle = document.getElementById('mwp-share-dialog-title');
 
     if (!modalRoot) return;
 
@@ -108,6 +182,8 @@
     if (url && copyInput) {
       copyInput.value = url;
     }
+
+    updatePreviewCard(url, title, description, image);
 
     // Update outbound social links dynamically if necessary
     if (url) {

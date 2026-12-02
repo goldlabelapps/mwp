@@ -4,7 +4,7 @@ Theme URI: https://modern-wordpress.pro
 Author: Modern WordPress
 Author URI: https://modern-wordpress.pro
 Description: A high-assurance, Google Antigravity-inspired block theme with dark and light mode architecture and zero legacy chod.
-Version: 0.7.0
+Version: 0.7.1
 Requires at least: 6.5
 Tested up to: 7.1.5
 Requires PHP: 8.2
@@ -166,47 +166,44 @@ textarea:focus-visible,
   top: 1.5rem;
 }
 
-/* Antigravity Frosted Glass Header */
+/* Antigravity Frosted Glass Header (Bottom-Docked) */
 header.wp-block-template-part,
-.wp-block-template-part:has(.site-header-frosted),
-.site-header-frosted {
-  position: sticky;
-  top: 0;
+.wp-block-template-part:has(.site-header-frosted) {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
   z-index: 999;
   width: 100%;
 }
 
 .site-header-frosted {
+  position: relative;
+  width: 100%;
   background: rgba(17, 17, 17, 0.82) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   border-bottom: none !important;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
   transition: background-color 0.2s ease;
 }
 
 :root[data-theme="light"] .site-header-frosted {
   background: rgba(255, 255, 255, 0.85) !important;
+  border-top-color: rgba(0, 0, 0, 0.08);
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) .site-header-frosted {
     background: rgba(255, 255, 255, 0.85) !important;
+    border-top-color: rgba(0, 0, 0, 0.08);
   }
 }
 
-/* Admin bar sticky offset */
-body.admin-bar header.wp-block-template-part,
-body.admin-bar .wp-block-template-part:has(.site-header-frosted),
-body.admin-bar .site-header-frosted {
-  top: 32px;
-}
-
-@media screen and (max-width: 782px) {
-  body.admin-bar header.wp-block-template-part,
-  body.admin-bar .wp-block-template-part:has(.site-header-frosted),
-  body.admin-bar .site-header-frosted {
-    top: 46px;
-  }
+/* Reserve space for bottom-docked bar so footer content is never obscured */
+.wp-site-blocks {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Header Favicon Home Link & Dynamic Brand Logo */
@@ -384,6 +381,18 @@ main#main-content {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: calc(var(--wp--style--global--content-size, 860px) + 4rem);
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
+main#main-content > .alignwide,
+main#main-content > .alignfull {
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 main#main-content > .wp-block-group:last-child {
@@ -766,6 +775,120 @@ body.home .antigravity-card .wp-block-post-excerpt p {
   }
 }
 
+/* Book Catalogue 2-Column Responsive Grid & Portrait Cover Art (3:4) */
+#books-catalogue .mwp-book-cards-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.5rem !important;
+  align-items: stretch !important;
+}
+
+#books-catalogue .mwp-book-cards-grid > li.wp-block-post {
+  display: flex !important;
+  margin: 0 !important;
+}
+
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width,
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width:has(.antigravity-card__media),
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width:has(.wp-block-post-featured-image) {
+  margin-bottom: 0 !important;
+  padding: 1.25rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 1rem !important;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+#books-catalogue .mwp-book-cards-grid .mwp-book-card__main {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1rem;
+  width: 100%;
+}
+
+#books-catalogue .mwp-book-cards-grid .mwp-book-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  margin-top: auto;
+}
+
+#books-catalogue .mwp-book-cards-grid .mwp-book-card__actions > .mwp-book-read-btn,
+#books-catalogue .mwp-book-cards-grid .mwp-book-card__actions > .mwp-book-amazon-cta {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+#books-catalogue .mwp-book-cards-grid .antigravity-card--full-width .antigravity-card__content {
+  flex: 1 1 60% !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+#books-catalogue .antigravity-card--full-width .antigravity-card__media {
+  flex: 0 0 calc(40% - 0.5rem) !important;
+  width: calc(40% - 0.5rem) !important;
+  max-width: calc(40% - 0.5rem) !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 4 !important;
+}
+
+#books-catalogue .antigravity-card--full-width .antigravity-card__media a {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+}
+
+#books-catalogue .antigravity-card--full-width .antigravity-card__media img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 4 !important;
+  object-fit: cover !important;
+}
+
+@media (max-width: 768px) {
+  #books-catalogue .mwp-book-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 640px) {
+  #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width,
+  #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width:has(.antigravity-card__media),
+  #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width:has(.wp-block-post-featured-image) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  #books-catalogue .mwp-book-cards-grid .mwp-book-card__main {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 1.25rem;
+  }
+
+  #books-catalogue .mwp-book-cards-grid .antigravity-card--full-width .antigravity-card__content {
+    width: 100% !important;
+    flex: 1 1 auto !important;
+  }
+
+  #books-catalogue .antigravity-card--full-width .antigravity-card__media {
+    flex: 0 0 auto !important;
+    width: 50% !important;
+    max-width: 50% !important;
+    align-self: center !important;
+  }
+}
+
 ul.wp-block-post-template:not(.is-layout-grid) {
   display: flex !important;
   flex-direction: column !important;
@@ -856,6 +979,69 @@ a.badge-pill:focus-visible {
     color: #333333;
     border-color: rgba(0, 0, 0, 0.2);
     background: rgba(0, 0, 0, 0.05);
+  }
+}
+
+.mwp-book-tag-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.mwp-book-tag-pills .wp-block-post-terms__separator {
+  display: none;
+}
+
+.mwp-book-tag-pills a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--wp--preset--color--contrast, #ffffff);
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mwp-book-tag-pills a:hover {
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--wp--preset--color--contrast, #ffffff);
+}
+
+.mwp-book-tag-pills a:focus-visible {
+  outline: 2px solid var(--wp--preset--color--primary, #15868F);
+  outline-offset: 2px;
+}
+
+:root[data-theme="light"] .mwp-book-tag-pills a {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.12);
+  color: var(--wp--preset--color--contrast, #171717);
+}
+
+:root[data-theme="light"] .mwp-book-tag-pills a:hover {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.24);
+  color: var(--wp--preset--color--contrast, #171717);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .mwp-book-tag-pills a {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.12);
+    color: var(--wp--preset--color--contrast, #171717);
+  }
+  :root:not([data-theme="dark"]) .mwp-book-tag-pills a:hover {
+    background: rgba(0, 0, 0, 0.08);
+    border-color: rgba(0, 0, 0, 0.24);
+    color: var(--wp--preset--color--contrast, #171717);
   }
 }
 
@@ -1085,6 +1271,33 @@ button.wp-block-search__button:active {
 .single-post-navigation a:hover {
   color: var(--wp--preset--color--accent-hover, #e5e5e5);
   text-decoration-color: currentColor;
+}
+
+.single-post-navigation--icons a.theme-toggle-btn,
+.single-post-navigation--icons a.theme-toggle-btn:hover {
+  text-decoration: none;
+}
+
+.single-book-hero-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.single-book-hero-nav.single-post-navigation {
+  width: auto;
+  flex: 0 0 auto;
+  gap: 0.25rem;
+}
+
+.single-book-hero-nav.single-post-navigation .post-navigation-link-previous,
+.single-book-hero-nav.single-post-navigation .single-post-navigation__all,
+.single-book-hero-nav.single-post-navigation .post-navigation-link-next {
+  flex: 0 0 auto;
+  text-align: center;
 }
 
 :root[data-theme="light"] .single-post-navigation a {
@@ -2561,9 +2774,9 @@ body.mwp-action-dialog-open {
 /* Modern Flash Ident Hero Stage */
 .mwp-flash-hero {
   width: 100%;
-  height: 250px;
-  min-height: 250px;
-  max-height: 250px;
+  height: 125px;
+  min-height: 125px;
+  max-height: 125px;
   border-radius: 4px;
   overflow: hidden;
   background-color: #000000;
@@ -2573,9 +2786,9 @@ body.mwp-action-dialog-open {
 .mwp-flash-hero .flash-stage,
 .mwp-flash-hero .flash-ident {
   width: 100% !important;
-  height: 250px !important;
-  min-height: 250px !important;
-  max-height: 250px !important;
+  height: 125px !important;
+  min-height: 125px !important;
+  max-height: 125px !important;
 }
 
 /* Reduced Motion Override */

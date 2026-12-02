@@ -196,10 +196,12 @@ final class SharePluginTest extends TestCase
     {
         $shareService = ShareService::get_instance();
 
-        // Test Action Dialog rendering
+        // Test Action Dialog rendering with Open Graph / Twitter card preview metadata
         $dialogMarkup = $shareService->render_action_dialog(
             'https://modern-wordpress.pro/post-1/',
-            'Accessible WordPress Engineering'
+            'Accessible WordPress Engineering',
+            'Engineering-first WordPress systems and WCAG 2.2 AA patterns.',
+            'https://modern-wordpress.pro/wp-content/uploads/og-card.png'
         );
 
         $this->assertStringContainsString('id="mwp-share-modal-root"', $dialogMarkup);
@@ -207,6 +209,12 @@ final class SharePluginTest extends TestCase
         $this->assertStringContainsString('aria-modal="true"', $dialogMarkup);
         $this->assertStringContainsString('mwp-action-dialog-badge', $dialogMarkup);
         $this->assertStringContainsString('mwp-share-copy-row', $dialogMarkup);
+        $this->assertStringContainsString('id="mwp-share-preview-card"', $dialogMarkup);
+        $this->assertStringContainsString('id="mwp-share-preview-image"', $dialogMarkup);
+        $this->assertStringContainsString('https://modern-wordpress.pro/wp-content/uploads/og-card.png', $dialogMarkup);
+        $this->assertStringContainsString('>modern-wordpress.pro<', $dialogMarkup);
+        $this->assertStringContainsString('>Accessible WordPress Engineering<', $dialogMarkup);
+        $this->assertStringContainsString('>Engineering-first WordPress systems and WCAG 2.2 AA patterns.<', $dialogMarkup);
         $this->assertStringContainsString('mwp-share-channels-grid', $dialogMarkup);
         $this->assertStringContainsString('mwp-share-qr-drawer', $dialogMarkup);
 

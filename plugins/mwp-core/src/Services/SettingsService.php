@@ -63,8 +63,9 @@ final class SettingsService {
 			'invert_logo_on_light'   => true,
 			'mail_delivery_mode'     => 'auto',
 			'mail_from_email'        => '',
-			'mail_from_name'         => '',
-			'enable_debug_logging'   => false,
+			'mail_from_name'          => '',
+			'enable_debug_logging'    => false,
+			'show_footer_github_link' => false,
 		);
 	}
 
@@ -143,7 +144,8 @@ final class SettingsService {
 			|| array_key_exists( 'enable_page_taxonomies', $input )
 			|| array_key_exists( 'show_client_admin_bar', $input )
 			|| array_key_exists( 'enable_debug_logging', $input )
-			|| array_key_exists( 'header_logo_light_id', $input );
+			|| array_key_exists( 'header_logo_light_id', $input )
+			|| array_key_exists( 'show_footer_github_link', $input );
 
 		if ( $is_exp_submission || ! $is_api_key_submission ) {
 			// Client-side admin bar front-end visibility toggle.
@@ -187,6 +189,9 @@ final class SettingsService {
 
 			// Debug logging toggle.
 			$sanitised['enable_debug_logging'] = ! empty( $input['enable_debug_logging'] );
+
+			// Baseline footer GitHub repository link toggle.
+			$sanitised['show_footer_github_link'] = ! empty( $input['show_footer_github_link'] );
 		}
 
 		if ( $is_api_key_submission ) {

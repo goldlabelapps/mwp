@@ -448,9 +448,14 @@ final class FeaturedImageService {
 			return;
 		}
 
-		$post_id   = (int) \get_the_ID();
-		$image_url = '';
-		$fallback  = null;
+		$post_id      = \is_singular() && function_exists( 'get_queried_object_id' )
+			? (int) \get_queried_object_id()
+			: (int) \get_the_ID();
+		$image_url    = '';
+		$fallback     = null;
+		$thumb_width  = 0;
+		$thumb_height = 0;
+		$thumb_mime   = '';
 
 		if ( $is_govmint ) {
 			$custom_url = (string) \apply_filters( 'mwp_featured_image_fallback_url', '', $post_id > 0 ? $post_id : null );
@@ -468,9 +473,25 @@ final class FeaturedImageService {
 			$mime_type = 'image/png';
 		} else {
 			if ( $post_id > 0 && \has_post_thumbnail( $post_id ) ) {
-				$thumb = \wp_get_attachment_image_url( (int) \get_post_thumbnail_id( $post_id ), 'full' );
+				$thumb_id = (int) \get_post_thumbnail_id( $post_id );
+				$thumb    = \wp_get_attachment_image_url( $thumb_id, 'full' );
 				if ( is_string( $thumb ) && ! empty( $thumb ) ) {
 					$image_url = $thumb;
+					if ( function_exists( 'wp_get_attachment_metadata' ) ) {
+						$attach_meta = \wp_get_attachment_metadata( $thumb_id );
+						if ( is_array( $attach_meta ) ) {
+							$thumb_width  = (int) ( $attach_meta['width'] ?? 0 );
+							$thumb_height = (int) ( $attach_meta['height'] ?? 0 );
+						}
+					}
+					if ( str_ends_with( strtolower( $image_url ), '.webp' ) ) {
+						$thumb_mime = 'image/webp';
+					} elseif ( function_exists( 'get_post_mime_type' ) ) {
+						$mime = \get_post_mime_type( $thumb_id );
+						if ( is_string( $mime ) && '' !== $mime ) {
+							$thumb_mime = $mime;
+						}
+					}
 				}
 			}
 
@@ -497,11 +518,13 @@ final class FeaturedImageService {
 		}
 
 		if ( ! $is_govmint ) {
-			$og_width  = isset( $fallback['width'] ) ? (int) $fallback['width'] : 1672;
-			$og_height = isset( $fallback['height'] ) ? (int) $fallback['height'] : 941;
-			$mime_type = isset( $fallback['mime_type'] )
-				? (string) $fallback['mime_type']
-				: ( str_ends_with( strtolower( (string) ( $fallback['filename'] ?? '' ) ), '.webp' ) ? 'image/webp' : 'image/png' );
+			$og_width  = $thumb_width > 0 ? $thumb_width : ( isset( $fallback['width'] ) ? (int) $fallback['width'] : 1672 );
+			$og_height = $thumb_height > 0 ? $thumb_height : ( isset( $fallback['height'] ) ? (int) $fallback['height'] : 941 );
+			$mime_type = '' !== $thumb_mime
+				? $thumb_mime
+				: ( isset( $fallback['mime_type'] )
+					? (string) $fallback['mime_type']
+					: ( str_ends_with( strtolower( (string) ( $fallback['filename'] ?? '' ) ), '.webp' ) ? 'image/webp' : 'image/png' ) );
 		}
 
 		echo "\n<!-- Modern WordPress // Open Graph & Social Cards -->\n";

@@ -268,6 +268,7 @@ final class SettingsControllerTest extends TestCase {
 		$this->assertStringContainsString( 'mwp_mail_mode_auto', $output );
 		$this->assertStringContainsString( 'mwp-test-dispatch-section', $output );
 		$this->assertStringContainsString( 'Dispatch Test Email', $output );
+		$this->assertStringContainsString( 'mwp_show_footer_github_link', $output );
 
 		// API Key section must NOT be rendered on experimental page.
 		$this->assertStringNotContainsString( 'mwp_api_key', $output );

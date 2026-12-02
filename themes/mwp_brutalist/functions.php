@@ -199,14 +199,18 @@ function brutalist_render_homepage_subpages_nav(string $block_content, array $bl
 add_filter('render_block_core/navigation', 'brutalist_render_homepage_subpages_nav', 10, 2);
 
 /**
- * Include both posts and pages in taxonomy archive queries (categories, tags, custom taxonomies).
+ * Include posts, pages, and books (when registered) in taxonomy archive queries.
  *
  * Ensures all taxonomy-assigned content items across the laboratory appear in archive views.
  */
 add_action('pre_get_posts', static function (WP_Query $query): void {
     if (!is_admin() && $query->is_main_query()) {
-        if ($query->is_category() || $query->is_tag() || $query->is_tax() || $query->is_archive()) {
-            $query->set('post_type', ['post', 'page']);
+        if ($query->is_category() || $query->is_tag() || $query->is_tax() || ($query->is_archive() && !$query->is_post_type_archive())) {
+            $post_types = ['post', 'page'];
+            if (post_type_exists('book')) {
+                $post_types[] = 'book';
+            }
+            $query->set('post_type', $post_types);
         }
     }
 });

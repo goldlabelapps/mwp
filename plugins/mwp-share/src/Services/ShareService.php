@@ -278,6 +278,7 @@ final class ShareService {
 		$post_id    = (int) ( $resolved_post->ID ?? 0 );
 		$post_url   = function_exists( 'get_permalink' ) ? (string) \get_permalink( $post_id ) : '';
 		$post_title = function_exists( 'get_the_title' ) ? (string) \get_the_title( $post_id ) : '';
+		$preview    = $this->resolve_preview_meta( $post_id );
 
 		$button_label = (string) $this->settings->get( 'button_label', 'Share' );
 		$dialog_title = (string) $this->settings->get( 'dialog_title', 'Share' );
@@ -286,7 +287,7 @@ final class ShareService {
 		}
 
 		// Assemble share bar wrapper.
-		$output  = '<div class="mwp-share-container" data-post-id="' . esc_attr( (string) $post_id ) . '" data-url="' . esc_url( $post_url ) . '" data-title="' . esc_attr( $post_title ) . '">';
+		$output  = '<div class="mwp-share-container" data-post-id="' . esc_attr( (string) $post_id ) . '" data-url="' . esc_url( $post_url ) . '" data-title="' . esc_attr( $post_title ) . '" data-description="' . esc_attr( $preview['description'] ) . '" data-image="' . esc_url( $preview['image'] ) . '">';
 		$output .= '<div class="mwp-share-bar" role="region" aria-label="' . esc_attr__( 'Article sharing options', 'mwp-share' ) . '">';
 
 		// Primary Action Dialog trigger button.
@@ -339,18 +340,62 @@ final class ShareService {
 			$post_title = (string) \get_bloginfo( 'name' );
 		}
 
-		echo $this->render_action_dialog( $post_url, $post_title ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitised by render_action_dialog.
+		$preview = $this->resolve_preview_meta( $post_id );
+
+		echo $this->render_action_dialog( $post_url, $post_title, $preview['description'], $preview['image'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitised by render_action_dialog.
 		$this->modal_rendered = true;
+	}
+
+	/**
+	 * Resolve Open Graph and Twitter card preview metadata for a post or site.
+	 *
+	 * @param int $post_id WordPress post ID, or 0 for non-singular views.
+	 * @return array{description: string, image: string}
+	 */
+	private function resolve_preview_meta( int $post_id ): array {
+		$description = '';
+		if ( $post_id > 0 && function_exists( 'get_the_excerpt' ) ) {
+			$excerpt = (string) \get_the_excerpt( $post_id );
+			if ( '' !== trim( $excerpt ) ) {
+				$description = function_exists( 'wp_strip_all_tags' )
+					? (string) \wp_strip_all_tags( $excerpt )
+					: (string) preg_replace( '@<[^>]*?>@u', '', $excerpt );
+			}
+		}
+		if ( '' === $description && function_exists( 'get_bloginfo' ) ) {
+			$description = (string) \get_bloginfo( 'description' );
+		}
+
+		$image = '';
+		if ( $post_id > 0 && function_exists( 'get_the_post_thumbnail_url' ) ) {
+			$thumb = \get_the_post_thumbnail_url( $post_id, 'full' );
+			if ( is_string( $thumb ) && '' !== $thumb ) {
+				$image = $thumb;
+			}
+		}
+		if ( '' === $image && function_exists( 'apply_filters' ) ) {
+			$fallback = (string) \apply_filters( 'mwp_featured_image_fallback_url', '', $post_id > 0 ? $post_id : null );
+			if ( '' !== $fallback ) {
+				$image = $fallback;
+			}
+		}
+
+		return array(
+			'description' => trim( $description ),
+			'image'       => trim( $image ),
+		);
 	}
 
 	/**
 	 * Construct the Action Dialog modal HTML.
 	 *
-	 * @param string $url Canonical URL to share.
-	 * @param string $title Canonical article title.
+	 * @param string $url         Canonical URL to share.
+	 * @param string $title       Canonical article title.
+	 * @param string $description Optional Open Graph / Twitter card description.
+	 * @param string $image       Optional Open Graph / Twitter card image URL.
 	 * @return string HTML mark-up.
 	 */
-	public function render_action_dialog( string $url = '', string $title = '' ): string {
+	public function render_action_dialog( string $url = '', string $title = '', string $description = '', string $image = '' ): string {
 		$all_channels  = $this->get_channels();
 		$enabled_slugs = (array) $this->settings->get( 'enabled_channels', array_keys( $all_channels ) );
 		$dialog_title  = (string) $this->settings->get( 'dialog_title', 'Share' );
@@ -387,6 +432,23 @@ final class ShareService {
 		$output .= '</button>';
 		$output .= '</div>'; // .mwp-share-copy-row
 		$output .= '<div id="mwp-share-copy-announcement" class="screen-reader-text" aria-live="polite"></div>';
+
+		// Social link preview card (Open Graph / Twitter card).
+		$parsed_host = '' !== $url ? (string) parse_url( $url, PHP_URL_HOST ) : '';
+		$domain      = (string) preg_replace( '/^www\./i', '', $parsed_host );
+		$has_image   = '' !== trim( $image );
+		$has_desc    = '' !== trim( $description );
+
+		$output .= '<figure class="mwp-share-preview-card" id="mwp-share-preview-card">';
+		$output .= '<div class="mwp-share-preview-media" id="mwp-share-preview-media"' . ( $has_image ? '' : ' style="display:none;"' ) . '>';
+		$output .= '<img class="mwp-share-preview-image" id="mwp-share-preview-image" src="' . ( $has_image ? esc_url( $image ) : '' ) . '" alt="' . esc_attr( $title ) . '" loading="lazy" />';
+		$output .= '</div>';
+		$output .= '<figcaption class="mwp-share-preview-meta">';
+		$output .= '<span class="mwp-share-preview-domain" id="mwp-share-preview-domain">' . esc_html( $domain ) . '</span>';
+		$output .= '<p class="mwp-share-preview-title" id="mwp-share-preview-title">' . esc_html( $title ) . '</p>';
+		$output .= '<p class="mwp-share-preview-description" id="mwp-share-preview-description"' . ( $has_desc ? '' : ' style="display:none;"' ) . '>' . esc_html( $description ) . '</p>';
+		$output .= '</figcaption>';
+		$output .= '</figure>';
 
 		// Channels grid.
 		$output .= '<div class="mwp-share-channels-grid" role="list">';
