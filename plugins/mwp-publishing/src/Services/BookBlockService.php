@@ -61,7 +61,7 @@ final class BookBlockService {
 	}
 
 	/**
-	 * Remove the Flash ident hero and blog posts section on Modern Publishing.
+	 * Remove the blog posts section on Modern Publishing.
 	 *
 	 * @param string               $block_content Rendered block HTML.
 	 * @param array<string, mixed> $block         Parsed block array.
@@ -70,19 +70,16 @@ final class BookBlockService {
 	public function suppress_flash_hero( string $block_content, array $block ): string {
 		if (
 			isset( $block['blockName'] )
-			&& 'core/template-part' === $block['blockName']
-			&& isset( $block['attrs']['slug'] )
-			&& 'flash-ident' === $block['attrs']['slug']
-		) {
-			return '';
-		}
-
-		if (
-			isset( $block['blockName'] )
 			&& 'core/group' === $block['blockName']
 			&& isset( $block['attrs']['anchor'] )
 			&& 'blog-posts' === $block['attrs']['anchor']
 		) {
+			if ( \is_category() ) {
+				$cat_id = (int) \get_queried_object_id();
+				if ( $cat_id > 0 ) {
+					return $this->render_book_cards_query( array( 'cat' => $cat_id ) );
+				}
+			}
 			if ( \is_tag() ) {
 				$tag_id = (int) \get_queried_object_id();
 				if ( $tag_id > 0 ) {
@@ -90,21 +87,6 @@ final class BookBlockService {
 				}
 			}
 			return '';
-		}
-
-		if (
-			isset( $block['blockName'] )
-			&& 'core/template-part' === $block['blockName']
-			&& isset( $block['attrs']['slug'] )
-			&& 'footer' === $block['attrs']['slug']
-		) {
-			$block_content = (string) preg_replace(
-				'/<div\s+class="wp-block-column[^"]*"[^>]*>(?:(?!<div\b).)*?href="\/categories\/".*?<\/div>\s*/is',
-				'',
-				$block_content,
-				1
-			);
-			$block_content = str_replace( '>Tags</a>', '>Authors</a>', $block_content );
 		}
 
 		return $block_content;
@@ -369,6 +351,20 @@ final class BookBlockService {
 		);
 
 		\register_block_type(
+			'mwp-publishing/book-actions',
+			array(
+				'render_callback' => array( $this, 'render_book_actions' ),
+			)
+		);
+
+		\register_block_type(
+			'mwp-publishing/book-subtitle',
+			array(
+				'render_callback' => array( $this, 'render_book_subtitle' ),
+			)
+		);
+
+		\register_block_type(
 			'mwp-publishing/book-details',
 			array(
 				'render_callback' => array( $this, 'render_book_details' ),
@@ -474,6 +470,34 @@ final class BookBlockService {
 	}
 
 	/**
+	 * Render the book action buttons row (Buy on Amazon if set, plus Read).
+	 *
+	 * @return string
+	 */
+	public function render_book_actions(): string {
+		$post_id = (int) \get_the_ID();
+		if ( $post_id <= 0 || BookPostTypeService::POST_TYPE !== \get_post_type( $post_id ) ) {
+			return '';
+		}
+
+		$amazon_url = trim( (string) \get_post_meta( $post_id, '_mwp_book_amazon_url', true ) );
+
+		ob_start();
+		echo $this->render_cta_button_styles(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		?>
+		<div class="mwp-book-actions" role="group" aria-label="<?php \esc_attr_e( 'Book actions', 'mwp-publishing' ); ?>">
+			<?php
+			if ( '' !== $amazon_url ) {
+				echo $this->render_amazon_button( $amazon_url, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+			echo $this->render_read_button( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			?>
+		</div>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
 	 * Render cleaned-up book metadata box underneath the cover art.
 	 *
 	 * @return string
@@ -483,8 +507,6 @@ final class BookBlockService {
 		if ( $post_id <= 0 || BookPostTypeService::POST_TYPE !== \get_post_type( $post_id ) ) {
 			return '';
 		}
-
-		$amazon_url = trim( (string) \get_post_meta( $post_id, '_mwp_book_amazon_url', true ) );
 
 		$meta_items = array(
 			'Author'    => (string) \get_post_meta( $post_id, '_mwp_book_author', true ),
@@ -502,25 +524,18 @@ final class BookBlockService {
 			}
 		);
 
-		if ( '' === $amazon_url && empty( $meta_items ) ) {
+		if ( empty( $meta_items ) ) {
 			return '';
 		}
 
 		ob_start();
 		?>
-		<?php
-		if ( '' !== $amazon_url ) {
-			echo $this->render_amazon_button( $amazon_url, false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		}
-		?>
-		<?php if ( ! empty( $meta_items ) ) : ?>
-			<dl class="mwp-book-meta" style="margin:1.25rem 0 0;padding:0.875rem 1rem;background:var(--wp--preset--color--surface);border:1px solid rgba(128,128,128,0.22);border-radius:6px;display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem;align-items:baseline;font-size:0.875rem">
-				<?php foreach ( $meta_items as $label => $value ) : ?>
-					<dt style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--wp--preset--color--muted);margin:0"><?php echo \esc_html( $label ); ?></dt>
-					<dd style="margin:0;font-weight:500;text-align:right;overflow-wrap:anywhere"><?php echo \esc_html( $value ); ?></dd>
-				<?php endforeach; ?>
-			</dl>
-		<?php endif; ?>
+		<dl class="mwp-book-meta" style="margin:1.25rem 0 0;padding:0.875rem 1rem;background:var(--wp--preset--color--surface);border:1px solid rgba(128,128,128,0.22);border-radius:6px;display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem;align-items:baseline;font-size:0.875rem">
+			<?php foreach ( $meta_items as $label => $value ) : ?>
+				<dt style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--wp--preset--color--muted);margin:0"><?php echo \esc_html( $label ); ?></dt>
+				<dd style="margin:0;font-weight:500;text-align:right;overflow-wrap:anywhere"><?php echo \esc_html( $value ); ?></dd>
+			<?php endforeach; ?>
+		</dl>
 		<?php
 		return (string) ob_get_clean();
 	}
@@ -539,6 +554,12 @@ final class BookBlockService {
 		ob_start();
 		?>
 		<style>
+			.mwp-book-actions {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.75rem;
+			}
 			.mwp-book-amazon-cta {
 				position: relative;
 				z-index: 2;
@@ -629,7 +650,56 @@ final class BookBlockService {
 			.mwp-book-read-btn svg {
 				flex-shrink: 0;
 			}
+			:root[data-theme="light"] .mwp-book-read-btn {
+				background: rgba(15, 17, 17, 0.06);
+				border-color: rgba(15, 17, 17, 0.22);
+				color: #0F1111;
+				box-shadow: 0 2px 5px 0 rgba(15, 17, 17, 0.08);
+			}
+			:root[data-theme="light"] .mwp-book-read-btn:hover {
+				background: rgba(15, 17, 17, 0.12);
+				border-color: rgba(15, 17, 17, 0.36);
+				color: #0F1111;
+				box-shadow: 0 4px 12px rgba(15, 17, 17, 0.12);
+			}
+			@media (prefers-color-scheme: light) {
+				:root:not([data-theme="dark"]) .mwp-book-read-btn {
+					background: rgba(15, 17, 17, 0.06);
+					border-color: rgba(15, 17, 17, 0.22);
+					color: #0F1111;
+					box-shadow: 0 2px 5px 0 rgba(15, 17, 17, 0.08);
+				}
+				:root:not([data-theme="dark"]) .mwp-book-read-btn:hover {
+					background: rgba(15, 17, 17, 0.12);
+					border-color: rgba(15, 17, 17, 0.36);
+					color: #0F1111;
+					box-shadow: 0 4px 12px rgba(15, 17, 17, 0.12);
+				}
+			}
 		</style>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Render a "Read" action button intended to open the book in the reader.
+	 *
+	 * @param int $post_id Book post ID.
+	 * @return string
+	 */
+	private function render_read_button( int $post_id ): string {
+		$slug = (string) \get_post_field( 'post_name', $post_id );
+
+		ob_start();
+		echo $this->render_cta_button_styles(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		?>
+		<button type="button" class="mwp-book-read-btn wp-element-button mwp-book-reader-trigger" data-book-id="<?php echo \esc_attr( (string) $post_id ); ?>" data-book-slug="<?php echo \esc_attr( $slug ); ?>">
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+				<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+			</svg>
+			<span><?php \esc_html_e( 'Read', 'mwp-publishing' ); ?></span>
+		</button>
 		<?php
 		return (string) ob_get_clean();
 	}
@@ -692,7 +762,42 @@ final class BookBlockService {
 	}
 
 	/**
-	 * Render subtitle and Table of Contents on single Book pages.
+	 * Render the book subtitle and author byline underneath the title on single Book pages.
+	 *
+	 * @return string
+	 */
+	public function render_book_subtitle(): string {
+		$post_id = (int) \get_the_ID();
+		if ( $post_id <= 0 || BookPostTypeService::POST_TYPE !== \get_post_type( $post_id ) ) {
+			return '';
+		}
+
+		$subtitle = trim( (string) \get_post_meta( $post_id, '_mwp_book_subtitle', true ) );
+		$author   = trim( (string) \get_post_meta( $post_id, '_mwp_book_author', true ) );
+
+		if ( '' === $subtitle && '' === $author ) {
+			return '';
+		}
+
+		ob_start();
+		if ( '' !== $subtitle ) {
+			printf(
+				'<p class="mwp-book-subtitle" style="font-size:1.125rem;color:var(--wp--preset--color--contrast-secondary);margin:0">%s</p>',
+				\esc_html( $subtitle )
+			);
+		}
+		if ( '' !== $author ) {
+			printf(
+				'<p class="mwp-book-byline" style="font-size:0.9375rem;color:var(--wp--preset--color--muted);margin:0">%s</p>',
+				\esc_html( sprintf( \__( 'by %s', 'mwp-publishing' ), $author ) )
+			);
+		}
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Render Table of Contents on single Book pages.
 	 *
 	 * @return string
 	 */
@@ -702,19 +807,12 @@ final class BookBlockService {
 			return '';
 		}
 
-		$subtitle     = (string) \get_post_meta( $post_id, '_mwp_book_subtitle', true );
 		$chapters_raw = (string) \get_post_meta( $post_id, '_mwp_book_chapters', true );
 		$chapters     = json_decode( $chapters_raw, true );
 
 		ob_start();
 		?>
 		<div class="mwp-book-details">
-			<?php if ( '' !== $subtitle ) : ?>
-				<p class="mwp-book-subtitle" style="font-size:1.125rem;color:var(--wp--preset--color--contrast-secondary);margin-top:0;margin-bottom:1.25rem">
-					<?php echo \esc_html( $subtitle ); ?>
-				</p>
-			<?php endif; ?>
-
 			<?php if ( is_array( $chapters ) && ! empty( $chapters ) ) : ?>
 				<section aria-label="<?php \esc_attr_e( 'Table of Contents', 'mwp-publishing' ); ?>" style="margin-top:2rem">
 					<h2 style="font-size:1.375rem;margin-bottom:0.75rem"><?php \esc_html_e( 'Table of Contents', 'mwp-publishing' ); ?></h2>

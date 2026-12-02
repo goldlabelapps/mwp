@@ -41,6 +41,7 @@ final class SettingsServiceTest extends TestCase {
 		$this->assertSame( '', $defaults['mail_from_email'] );
 		$this->assertSame( '', $defaults['mail_from_name'] );
 		$this->assertFalse( $defaults['enable_debug_logging'] );
+		$this->assertFalse( $defaults['show_footer_github_link'] );
 	}
 
 	public function test_get_with_persisted_options(): void {
@@ -71,8 +72,9 @@ final class SettingsServiceTest extends TestCase {
 			'invert_logo_on_light'   => '1',
 			'mail_delivery_mode'     => 'mailpit',
 			'mail_from_email'        => 'hello@example.co.uk',
-			'mail_from_name'         => 'Test Sender <script>alert(1)</script>',
-			'enable_debug_logging'   => '1',
+			'mail_from_name'          => 'Test Sender <script>alert(1)</script>',
+			'enable_debug_logging'    => '1',
+			'show_footer_github_link' => '1',
 		);
 
 		$sanitised = $service->sanitize( $raw );
@@ -86,6 +88,7 @@ final class SettingsServiceTest extends TestCase {
 		$this->assertSame( 'hello@example.co.uk', $sanitised['mail_from_email'] );
 		$this->assertSame( 'Test Sender alert(1)', $sanitised['mail_from_name'] );
 		$this->assertTrue( $sanitised['enable_debug_logging'] );
+		$this->assertTrue( $sanitised['show_footer_github_link'] );
 	}
 
 	public function test_sanitize_invalid_delivery_mode_falls_back(): void {

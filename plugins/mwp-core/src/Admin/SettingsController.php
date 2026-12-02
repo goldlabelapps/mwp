@@ -749,6 +749,14 @@ final class SettingsController {
 			array( $this, 'render_experimental_section_header' ),
 			self::EXPERIMENTAL_PAGE_SLUG
 		);
+
+		\add_settings_field(
+			'show_footer_github_link',
+			\__( 'Footer GitHub Link', 'mwp-core' ),
+			array( $this, 'render_footer_github_link_field' ),
+			self::EXPERIMENTAL_PAGE_SLUG,
+			'mwp_general_section'
+		);
 	}
 
 	/**
@@ -1156,6 +1164,34 @@ final class SettingsController {
 			</label>
 			<p id="mwp_debug_logging_desc" class="description mwp-field-help">
 				<?php \esc_html_e( 'Logs detailed outbound email transmission results and operational failures to wp-content/debug.log for diagnostic tracing.', 'mwp-core' ); ?>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render checkbox field for baseline footer GitHub repository link visibility.
+	 *
+	 * @return void
+	 */
+	public function render_footer_github_link_field(): void {
+		$enabled = $this->settings->get_bool( 'show_footer_github_link', false );
+		?>
+		<div class="mwp-field-control">
+			<label for="mwp_show_footer_github_link" class="mwp-checkbox-label">
+				<input
+					type="checkbox"
+					id="mwp_show_footer_github_link"
+					name="<?php echo \esc_attr( SettingsService::OPTION_NAME ); ?>[show_footer_github_link]"
+					value="1"
+					<?php \checked( $enabled, true ); ?>
+					class="mwp-checkbox-input"
+					aria-describedby="mwp_footer_github_link_desc"
+				/>
+				<span class="mwp-label-text"><?php \esc_html_e( 'Display the goldlabelapps/mwp GitHub link in the baseline theme footer.', 'mwp-core' ); ?></span>
+			</label>
+			<p id="mwp_footer_github_link_desc" class="description mwp-field-help">
+				<?php \esc_html_e( 'Shows the GitHub repository icon link in the mwp_baseline footer. Disabled by default.', 'mwp-core' ); ?>
 			</p>
 		</div>
 		<?php

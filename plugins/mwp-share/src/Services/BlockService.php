@@ -42,6 +42,13 @@ final class BlockService {
 	private SettingsService $settings;
 
 	/**
+	 * Re-entrancy guard to prevent infinite recursion when rendering excerpts.
+	 *
+	 * @var bool
+	 */
+	private bool $is_filtering = false;
+
+	/**
 	 * Share service reference.
 	 *
 	 * @var ShareService
@@ -132,11 +139,17 @@ final class BlockService {
 	 * @return string Enriched post content.
 	 */
 	public function filter_content( string $content ): string {
-		if ( ! $this->should_auto_inject() ) {
+		if ( $this->is_filtering || ! $this->should_auto_inject() ) {
 			return $content;
 		}
 
-		$share_markup = $this->share->render_share_bar();
+		$this->is_filtering = true;
+		try {
+			$share_markup = $this->share->render_share_bar();
+		} finally {
+			$this->is_filtering = false;
+		}
+
 		if ( '' === $share_markup ) {
 			return $content;
 		}
@@ -169,6 +182,10 @@ final class BlockService {
 		}
 
 		if ( function_exists( 'is_admin' ) && \is_admin() ) {
+			return false;
+		}
+
+		if ( function_exists( 'doing_filter' ) && \doing_filter( 'get_the_excerpt' ) ) {
 			return false;
 		}
 

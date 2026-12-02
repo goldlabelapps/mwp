@@ -1101,6 +1101,22 @@ add_shortcode('mwp_baseline_version', static function (): string {
 });
 
 /**
+ * Render the goldlabelapps/mwp GitHub link in the footer when enabled in Experimental settings.
+ */
+add_shortcode('mwp_baseline_github_link', static function (): string {
+    $settings = get_option('modern_wordpress_settings', []);
+    if (!is_array($settings) || empty($settings['show_footer_github_link'])) {
+        return '';
+    }
+
+    return '<div class="wp-block-group" style="display:flex;align-items:center;justify-content:flex-start;gap:0.75rem;margin-top:0.75rem">'
+        . '<a href="https://github.com/goldlabelapps/mwp" target="_blank" rel="noopener noreferrer" class="theme-toggle-btn" aria-label="Modern WordPress on GitHub (opens in a new tab)" title="GitHub: goldlabelapps/mwp">'
+        . '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0.297C5.37 0.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>'
+        . '</a>'
+        . '</div>';
+});
+
+/**
  * Filter template parts to evaluate shortcodes embedded directly within header or footer parts.
  */
 add_filter('render_block_core/template-part', static function (string $block_content, array $block): string {
@@ -1111,21 +1127,25 @@ add_filter('render_block_core/template-part', static function (string $block_con
             $block_content = (string) preg_replace('/\[mwp_lingua_switcher[^\]]*\]/i', '', $block_content);
         }
     }
-    if (str_contains($block_content, '[mwp_baseline_version')) {
+    if (str_contains($block_content, '[mwp_baseline_version') || str_contains($block_content, '[mwp_baseline_github_link')) {
         $block_content = do_shortcode($block_content);
     }
     return $block_content;
 }, 10, 2);
 
 /**
- * Include both posts and pages in taxonomy archive queries (categories, tags, custom taxonomies).
+ * Include posts, pages, and books (when registered) in taxonomy archive queries.
  *
  * Ensures all taxonomy-assigned content items across the laboratory appear in archive views.
  */
 add_action('pre_get_posts', static function (WP_Query $query): void {
     if (!is_admin() && $query->is_main_query()) {
-        if ($query->is_category() || $query->is_tag() || $query->is_tax() || $query->is_archive()) {
-            $query->set('post_type', ['post', 'page']);
+        if ($query->is_category() || $query->is_tag() || $query->is_tax() || ($query->is_archive() && !$query->is_post_type_archive() && !$query->is_author())) {
+            $post_types = ['post', 'page'];
+            if (post_type_exists('book')) {
+                $post_types[] = 'book';
+            }
+            $query->set('post_type', $post_types);
         }
     }
 });

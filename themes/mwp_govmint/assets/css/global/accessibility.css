@@ -791,6 +791,33 @@ body.wp-theme-mwp_govmint,
   outline: 3px solid transparent !important;
 }
 
+/* Social Link Preview Card in GDS Style */
+#mwp-share-modal-root .mwp-share-preview-card {
+  border: 2px solid #0b0c0c !important;
+  border-radius: 0 !important;
+  background-color: #f3f2f1 !important;
+}
+
+#mwp-share-modal-root .mwp-share-preview-media {
+  border-bottom: 1px solid #b1b4b6 !important;
+  background-color: #ffffff !important;
+}
+
+#mwp-share-modal-root .mwp-share-preview-meta {
+  background-color: #f3f2f1 !important;
+}
+
+#mwp-share-modal-root .mwp-share-preview-domain,
+#mwp-share-modal-root .mwp-share-preview-description {
+  color: #505a5f !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+#mwp-share-modal-root .mwp-share-preview-title {
+  color: #0b0c0c !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
 /* Channel Buttons in GDS Secondary Style */
 #mwp-share-modal-root .mwp-share-channel-btn {
   background-color: #f3f2f1 !important;

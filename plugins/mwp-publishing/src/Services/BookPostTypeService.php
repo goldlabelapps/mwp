@@ -70,6 +70,41 @@ final class BookPostTypeService {
 		\add_action( 'add_meta_boxes_' . self::POST_TYPE, array( $this, 'add_meta_box' ) );
 		\add_action( 'save_post_' . self::POST_TYPE, array( $this, 'save_meta_box' ) );
 		\add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_assets' ) );
+		\add_action( 'pre_get_posts', array( $this, 'include_books_in_taxonomy_archives' ), 20 );
+	}
+
+	/**
+	 * Include `book` posts in main category and tag archive queries.
+	 *
+	 * @param mixed $query Active WP_Query instance.
+	 * @return void
+	 */
+	public function include_books_in_taxonomy_archives( mixed $query ): void {
+		if ( ! is_object( $query ) || ! method_exists( $query, 'is_main_query' ) ) {
+			return;
+		}
+		if ( function_exists( 'is_admin' ) && \is_admin() ) {
+			return;
+		}
+		if ( ! $query->is_main_query() ) {
+			return;
+		}
+		$is_category = method_exists( $query, 'is_category' ) && (bool) $query->is_category();
+		$is_tag      = method_exists( $query, 'is_tag' ) && (bool) $query->is_tag();
+		if ( ! $is_category && ! $is_tag ) {
+			return;
+		}
+		$post_type = method_exists( $query, 'get' ) ? $query->get( 'post_type' ) : null;
+		if ( empty( $post_type ) || 'post' === $post_type ) {
+			if ( method_exists( $query, 'set' ) ) {
+				$query->set( 'post_type', array( 'post', self::POST_TYPE ) );
+			}
+		} elseif ( is_array( $post_type ) && ! in_array( self::POST_TYPE, $post_type, true ) ) {
+			$post_type[] = self::POST_TYPE;
+			if ( method_exists( $query, 'set' ) ) {
+				$query->set( 'post_type', $post_type );
+			}
+		}
 	}
 
 	/**
