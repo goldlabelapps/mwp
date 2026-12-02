@@ -3,7 +3,7 @@
  * Plugin Name:       Modern Flash Multiplayer
  * Plugin URI:        https://modern-flash.pro
  * Description:       Real-time multiplayer synchronization and presence engine for Modern Flash vector stages and ActionScript MovieClips.
- * Version:           0.7.0
+ * Version:           1.0.0
  * Requires at least: 6.0
  * Requires PHP:      8.2
  * Author:            Modern Flash
@@ -25,8 +25,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Runtime constants.
-define( 'MWP_MULTIPLAYER_VERSION', '0.7.0' );
-define( 'MPW_MULTIPLAYER_VERSION', '0.7.0' );
+define( 'MWP_MULTIPLAYER_VERSION', '1.0.0' );
+define( 'MPW_MULTIPLAYER_VERSION', '1.0.0' );
 define( 'MWP_MULTIPLAYER_FILE', __FILE__ );
 define( 'MWP_MULTIPLAYER_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MWP_MULTIPLAYER_URL', plugin_dir_url( __FILE__ ) );
