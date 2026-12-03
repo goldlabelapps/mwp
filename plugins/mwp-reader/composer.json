@@ -1,0 +1,15 @@
+{
+  "name": "modern-wordpress/mwp-reader",
+  "version": "1.0.0",
+  "description": "Distraction-free book and chapter reader experience for Modern Publishing.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "ModernWordPress\\Reader\\": "src/"
+    }
+  }
+}

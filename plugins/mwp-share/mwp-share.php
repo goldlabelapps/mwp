@@ -3,7 +3,7 @@
  * Plugin Name: MWP Share
  * Plugin URI: https://modern-wordpress.pro
  * Description: High-assurance social sharing and accessible Action Dialog modal engine delivering zero-dependency multi-channel sharing, Web Share API integration, and sovereign vector QR generation.
- * Version: 0.7.0
+ * Version: 1.0.0
  * Requires at least: 6.7
  * Tested up to: 7.1.5
  * Requires PHP: 8.2

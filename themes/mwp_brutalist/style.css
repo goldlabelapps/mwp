@@ -4,7 +4,7 @@ Theme URI: https://modern-wordpress.pro
 Author: Modern WordPress
 Author URI: https://modern-wordpress.pro
 Description: A high-assurance, brutalist block theme featuring Tokyo cyber noir aesthetics, atmospheric dark-mode architecture, and strict WCAG 2.2 Level AA accessibility compliance.
-Version: 0.7.0
+Version: 1.0.0
 Requires at least: 6.7
 Tested up to: 6.7
 Requires PHP: 8.2
@@ -369,7 +369,7 @@ footer .wp-block-categories li a:hover {
   max-height: 250px;
   border-radius: 16px;
   overflow: hidden;
-  background-color: #000000;
+  background-color: transparent;
   border: 1px solid var(--wp--preset--color--divider, rgba(255, 255, 255, 0.12));
   box-sizing: border-box;
 }

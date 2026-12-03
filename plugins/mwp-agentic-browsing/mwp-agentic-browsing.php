@@ -3,7 +3,7 @@
  * Plugin Name: MWP Agentic Browsing
  * Plugin URI: https://modern-wordpress.pro
  * Description: Agentic browsing and WebMCP engine delivering machine discovery via /llms.txt, declarative and imperative tool registration, and accessibility tree integrity for Google Lighthouse compliance.
- * Version: 0.7.0
+ * Version: 1.0.0
  * Requires at least: 6.7
  * Tested up to: 7.1.5
  * Requires PHP: 8.2

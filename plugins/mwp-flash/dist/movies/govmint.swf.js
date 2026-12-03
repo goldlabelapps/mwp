@@ -14337,7 +14337,7 @@ const Ap = ({
     width: typeof _ == "number" ? `${_}px` : _,
     height: typeof a == "number" ? `${a}px` : a,
     minHeight: "220px",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "transparent",
     color: "#0B0C0C",
     fontFamily: '"GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     overflow: "hidden",
@@ -14549,7 +14549,7 @@ const Ap = ({
     width: "100%",
     height: "100%",
     aspectRatio: "16/9",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "transparent",
     fps: 60
   },
   defaultProps: {

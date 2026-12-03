@@ -1,6 +1,6 @@
 {
   "name": "goldlabelapps/mwp-multiplayer",
-  "version": "0.7.0",
+  "version": "1.0.0",
   "description": "Real-time multiplayer synchronization and presence engine for Modern Flash vector stages and ActionScript MovieClips.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",

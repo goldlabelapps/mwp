@@ -10,7 +10,7 @@ namespace ModernFlash\Admin;
 final class SettingsController
 {
     public const PARENT_PAGE_SLUG = 'modern-wordpress-settings';
-    public const PAGE_SLUG = 'modern-flash-settings';
+    public const PAGE_SLUG = 'mwp-flash-settings';
     public const OPTION_GROUP = 'modern_flash_options';
     public const OPTION_NAME = 'modern_flash_settings';
 
@@ -35,7 +35,7 @@ final class SettingsController
         $settingsLink = sprintf(
             '<a href="%s">%s</a>',
             esc_url($settingsUrl),
-            esc_html__('Settings', 'modern-flash')
+            esc_html__('Settings', 'mwp-flash')
         );
 
         array_unshift($links, $settingsLink);
@@ -53,8 +53,8 @@ final class SettingsController
 
         add_submenu_page(
             $parentSlug,
-            __('Modern Flash Settings', 'modern-flash'),
-            __('Modern Flash', 'modern-flash'),
+            __('Modern Flash Settings', 'mwp-flash'),
+            __('Modern Flash', 'mwp-flash'),
             'manage_options',
             self::PAGE_SLUG,
             [$this, 'renderPage']
@@ -74,16 +74,16 @@ final class SettingsController
 
         add_settings_section(
             'modern_flash_main_section',
-            __('Runtime Engine Configuration', 'modern-flash'),
+            __('Runtime Engine Configuration', 'mwp-flash'),
             static function (): void {
-                echo '<p>' . esc_html__('Configure defaults for vector stage embedding and ActionScript execution.', 'modern-flash') . '</p>';
+                echo '<p>' . esc_html__('Configure defaults for vector stage embedding and ActionScript execution.', 'mwp-flash') . '</p>';
             },
             self::PAGE_SLUG
         );
 
         add_settings_field(
             'default_speed',
-            __('Default Playback Speed', 'modern-flash'),
+            __('Default Playback Speed', 'mwp-flash'),
             [$this, 'renderSpeedField'],
             self::PAGE_SLUG,
             'modern_flash_main_section'
@@ -91,7 +91,7 @@ final class SettingsController
 
         add_settings_field(
             'auto_mount',
-            __('Automatic Stage Discovery', 'modern-flash'),
+            __('Automatic Stage Discovery', 'mwp-flash'),
             [$this, 'renderAutoMountField'],
             self::PAGE_SLUG,
             'modern_flash_main_section'
@@ -121,7 +121,7 @@ final class SettingsController
             esc_attr(self::OPTION_NAME),
             $speed
         );
-        echo '<p class="description">' . esc_html__('Playback multiplier for ActionScript choreographies (e.g. 1.0 = normal, 1.5 = faster).', 'modern-flash') . '</p>';
+        echo '<p class="description">' . esc_html__('Playback multiplier for ActionScript choreographies (e.g. 1.0 = normal, 1.5 = faster).', 'mwp-flash') . '</p>';
     }
 
     public function renderAutoMountField(): void
@@ -133,7 +133,7 @@ final class SettingsController
             '<label><input type="checkbox" name="%s[auto_mount]" value="1" %s /> %s</label>',
             esc_attr(self::OPTION_NAME),
             $checked,
-            esc_html__('Automatically scan DOM for .mwp-flash-stage elements on DOMContentLoaded', 'modern-flash')
+            esc_html__('Automatically scan DOM for .mwp-flash-stage elements on DOMContentLoaded', 'mwp-flash')
         );
     }
 
@@ -171,7 +171,7 @@ final class SettingsController
                         <?php
                         settings_fields(self::OPTION_GROUP);
                         do_settings_sections(self::PAGE_SLUG);
-                        submit_button(__('Save Configuration', 'modern-flash'), 'primary', 'submit', true, [
+                        submit_button(__('Save Configuration', 'mwp-flash'), 'primary', 'submit', true, [
                             'style' => 'background: #15868F; border-color: #2A2A2A; border-width: 2px; box-shadow: 2px 2px 0 0 #2A2A2A; font-weight: 600; text-shadow: none;'
                         ]);
                         ?>
@@ -179,8 +179,8 @@ final class SettingsController
 
                     <hr style="margin: 24px 0; border: 0; border-top: 1px solid #e2e8f0;" />
 
-                    <h3 style="margin-top: 0; font-size: 16px;"><?php esc_html_e('Shortcode Usage Guide', 'modern-flash'); ?></h3>
-                    <p style="font-size: 13px; color: #64748b;"><?php esc_html_e('Embed vector animations anywhere using declarative shortcodes:', 'modern-flash'); ?></p>
+                    <h3 style="margin-top: 0; font-size: 16px;"><?php esc_html_e('Shortcode Usage Guide', 'mwp-flash'); ?></h3>
+                    <p style="font-size: 13px; color: #64748b;"><?php esc_html_e('Embed vector animations anywhere using declarative shortcodes:', 'mwp-flash'); ?></p>
                     <pre style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto;"><code>[modern_flash prompt="Deal Ace of Spades with a 3D flip on dark slate stage" speed="1.2" loop="true"]</code></pre>
                     <pre style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto;"><code>[modern_flash movie="Ident" height="420px"]</code></pre>
                 </div>
@@ -189,46 +189,46 @@ final class SettingsController
                 <div class="mwp-col-secondary">
                     <div style="background: #ffffff; border: 1px solid #ccd0d4; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                         <h3 style="margin-top: 0; font-size: 15px; border-bottom: 2px solid #15868F; padding-bottom: 8px;">
-                            <?php esc_html_e('Runtime Telemetry', 'modern-flash'); ?>
+                            <?php esc_html_e('Runtime Telemetry', 'mwp-flash'); ?>
                         </h3>
 
                         <table class="widefat striped" style="margin-top: 12px; font-size: 12px;">
                             <tbody>
                                 <tr>
-                                    <td><strong><?php esc_html_e('Bundle Status', 'modern-flash'); ?></strong></td>
+                                    <td><strong><?php esc_html_e('Bundle Status', 'mwp-flash'); ?></strong></td>
                                     <td>
                                         <?php if ($bundleExists): ?>
-                                            <span style="color: #059669; font-weight: bold;">● <?php esc_html_e('Compiled', 'modern-flash'); ?></span>
+                                            <span style="color: #059669; font-weight: bold;">● <?php esc_html_e('Compiled', 'mwp-flash'); ?></span>
                                         <?php else: ?>
-                                            <span style="color: #dc2626; font-weight: bold;">● <?php esc_html_e('Missing', 'modern-flash'); ?></span>
+                                            <span style="color: #dc2626; font-weight: bold;">● <?php esc_html_e('Missing', 'mwp-flash'); ?></span>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td><strong><?php esc_html_e('Bundle Size', 'modern-flash'); ?></strong></td>
+                                    <td><strong><?php esc_html_e('Bundle Size', 'mwp-flash'); ?></strong></td>
                                     <td><?php echo esc_html($bundleSize); ?></td>
                                 </tr>
                                 <tr>
-                                    <td><strong><?php esc_html_e('Engine Target', 'modern-flash'); ?></strong></td>
+                                    <td><strong><?php esc_html_e('Engine Target', 'mwp-flash'); ?></strong></td>
                                     <td>React 19 + GSAP 3</td>
                                 </tr>
                                 <tr>
-                                    <td><strong><?php esc_html_e('Global Handle', 'modern-flash'); ?></strong></td>
+                                    <td><strong><?php esc_html_e('Global Handle', 'mwp-flash'); ?></strong></td>
                                     <td><code>window.mwpFlash</code></td>
                                 </tr>
                                 <tr>
-                                    <td><strong><?php esc_html_e('Active Hook', 'modern-flash'); ?></strong></td>
+                                    <td><strong><?php esc_html_e('Active Hook', 'mwp-flash'); ?></strong></td>
                                     <td><code>DOMContentLoaded</code></td>
                                 </tr>
                                 <tr>
-                                    <td><strong><?php esc_html_e('Supported Movies', 'modern-flash'); ?></strong></td>
+                                    <td><strong><?php esc_html_e('Supported Movies', 'mwp-flash'); ?></strong></td>
                                     <td><code>Ident</code>, <code>FlashStory</code>, <code>GameMenu</code>, <code>PokerDice</code>, <code>SoundFX</code></td>
                                 </tr>
                             </tbody>
                         </table>
 
                         <div style="margin-top: 16px; padding: 10px; background: #f0fdf4; border-left: 4px solid #15868F; font-size: 11px; color: #166534;">
-                            <?php esc_html_e('The runtime bundle mounts directly into .mwp-flash-stage containers with zero layout shift.', 'modern-flash'); ?>
+                            <?php esc_html_e('The runtime bundle mounts directly into .mwp-flash-stage containers with zero layout shift.', 'mwp-flash'); ?>
                         </div>
                     </div>
                 </div>

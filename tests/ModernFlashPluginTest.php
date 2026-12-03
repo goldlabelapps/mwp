@@ -22,13 +22,13 @@ final class ModernFlashPluginTest extends TestCase
         $GLOBALS['wp_enqueued_scripts'] = [];
 
         if (!defined('MODERN_FLASH_FILE')) {
-            define('MODERN_FLASH_FILE', dirname(__DIR__) . '/plugins/modern-flash/modern-flash.php');
+            define('MODERN_FLASH_FILE', dirname(__DIR__) . '/plugins/mwp-flash/mwp-flash.php');
         }
         if (!defined('MODERN_FLASH_DIR')) {
-            define('MODERN_FLASH_DIR', dirname(__DIR__) . '/plugins/modern-flash/');
+            define('MODERN_FLASH_DIR', dirname(__DIR__) . '/plugins/mwp-flash/');
         }
         if (!defined('MODERN_FLASH_URL')) {
-            define('MODERN_FLASH_URL', 'https://example.com/wp-content/plugins/modern-flash/');
+            define('MODERN_FLASH_URL', 'https://example.com/wp-content/plugins/mwp-flash/');
         }
     }
 

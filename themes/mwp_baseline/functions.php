@@ -58,6 +58,15 @@ add_action('init', static function (): void {
 });
 
 /**
+ * Removes the site name suffix from document titles so page titles render
+ * without trailing "- Modern WordPress" or "- Modern Publishing" branding.
+ */
+add_filter('document_title_parts', static function (array $parts): array {
+    unset($parts['site']);
+    return $parts;
+});
+
+/**
  * Enforces modern WebP image generation for uploaded media sub-sizes.
  */
 add_filter('image_editor_output_format', static function (array $formats): array {
@@ -528,10 +537,10 @@ add_action('template_redirect', static function (): void {
 });
 
 add_action('wp_enqueue_scripts', static function (): void {
-    // Google Sans Flex and Google Sans Code font loading: pruned weights to prevent 1MB variable font chod
+    // Courier Prime (typewriter) and Google Sans Code font loading
     wp_enqueue_style(
         'baseline-google-fonts',
-        'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..700&family=Google+Sans+Code:wght@400;600&display=swap',
+        'https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Google+Sans+Code:wght@400;600&display=swap',
         [],
         null
     );
@@ -635,132 +644,7 @@ add_action('wp_head', static function (): void {
 }, 1);
 
 /**
- * Render Header Settings Action Dialog.
- *
- * Houses Appearance (Dark/Light/System theme), Language & Locale switcher (mwp-lingua),
- * and Social Sharing controls (mwp-share).
- */
-function baseline_render_settings_dialog(): void {
-    if (is_admin()) {
-        return;
-    }
-
-    // Resolve active lingua items if SwitcherService is available.
-    $lingua_items = [];
-    if (class_exists('\ModernWordPress\Lingua\Services\SwitcherService')) {
-        $lingua_items = \ModernWordPress\Lingua\Services\SwitcherService::get_instance()->get_switcher_items();
-    }
-
-    $lingua_shortcode_output = shortcode_exists('mwp_lingua_switcher')
-        ? trim((string) do_shortcode('[mwp_lingua_switcher]'))
-        : '';
-    $has_multiple_locales = !empty($lingua_shortcode_output) || count($lingua_items) > 1;
-
-    $current_url = '';
-    if (!empty($_SERVER['REQUEST_URI']) && function_exists('home_url')) {
-        $raw_uri = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI']));
-        $path    = (string) wp_parse_url($raw_uri, PHP_URL_PATH);
-        $current_url = home_url($path);
-    }
-    if (empty($current_url) && function_exists('home_url')) {
-        $current_url = home_url('/');
-    }
-
-    $page_title = function_exists('wp_get_document_title') ? (string) wp_get_document_title() : (string) get_bloginfo('name');
-    ?>
-    <div id="mwp-settings-modal-root" class="mwp-action-dialog-overlay" aria-hidden="true" style="display:none;">
-        <div class="mwp-action-dialog-backdrop" tabindex="-1"></div>
-        <div class="mwp-action-dialog-frame mwp-settings-dialog-frame" role="dialog" aria-modal="true" aria-labelledby="mwp-settings-dialog-title" id="mwp-settings-dialog">
-            <!-- Dialog Header -->
-            <div class="mwp-action-dialog-header">
-                <div class="mwp-action-dialog-badge mwp-settings-dialog-badge">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                </div>
-                <h2 id="mwp-settings-dialog-title" class="mwp-action-dialog-title"><?php echo esc_html__('Settings', 'mwp_baseline'); ?></h2>
-                <button type="button" class="mwp-action-dialog-close-btn" aria-label="<?php echo esc_attr__('Close settings dialog', 'mwp_baseline'); ?>">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
-            </div>
-
-            <!-- Dialog Body -->
-            <div class="mwp-action-dialog-body mwp-settings-dialog-body">
-
-                <!-- 1. Appearance / Theme Section -->
-                <section class="mwp-settings-section" aria-labelledby="mwp-settings-theme-heading">
-                    <div class="mwp-settings-section-head">
-                        <h3 id="mwp-settings-theme-heading" class="mwp-settings-heading"><?php echo esc_html__('Appearance', 'mwp_baseline'); ?></h3>
-                        <p class="mwp-settings-subtext"><?php echo esc_html__('Choose your visual colour scheme.', 'mwp_baseline'); ?></p>
-                    </div>
-                    <div class="mwp-theme-segmented-control" role="radiogroup" aria-label="<?php echo esc_attr__('Visual theme', 'mwp_baseline'); ?>">
-                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="dark" role="radio" aria-checked="false" aria-label="<?php echo esc_attr__('Dark', 'mwp_baseline'); ?>" title="<?php echo esc_attr__('Dark', 'mwp_baseline'); ?>">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                        </button>
-                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="light" role="radio" aria-checked="false" aria-label="<?php echo esc_attr__('Light', 'mwp_baseline'); ?>" title="<?php echo esc_attr__('Light', 'mwp_baseline'); ?>">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                        </button>
-                        <button type="button" class="mwp-theme-choice-btn" data-theme-val="system" role="radio" aria-checked="false" aria-label="<?php echo esc_attr__('System', 'mwp_baseline'); ?>" title="<?php echo esc_attr__('System', 'mwp_baseline'); ?>">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-                        </button>
-                    </div>
-                </section>
-
-                <?php if ($has_multiple_locales) : ?>
-                <!-- 2. Language / Locale Section (mwp-lingua) -->
-                <section class="mwp-settings-section" aria-labelledby="mwp-settings-lang-heading">
-                    <div class="mwp-settings-section-head">
-                        <h3 id="mwp-settings-lang-heading" class="mwp-settings-heading"><?php echo esc_html__('Language & Locale', 'mwp_baseline'); ?></h3>
-                        <p class="mwp-settings-subtext"><?php echo esc_html__('Switch language for content and navigation.', 'mwp_baseline'); ?></p>
-                    </div>
-                    <?php if (!empty($lingua_shortcode_output)) : ?>
-                        <?php echo $lingua_shortcode_output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitised within SwitcherService. ?>
-                    <?php elseif (!empty($lingua_items) && count($lingua_items) > 1) : ?>
-                        <div class="mwp-settings-locale-grid" role="list">
-                            <?php foreach ($lingua_items as $item) : ?>
-                                <a href="<?php echo esc_url($item['url']); ?>" class="mwp-settings-locale-card <?php echo $item['is_current'] ? 'is-active' : ''; ?>" role="listitem" <?php echo $item['is_current'] ? 'aria-current="page"' : ''; ?> hreflang="<?php echo esc_attr(strtolower(str_replace('_', '-', $item['locale']))); ?>" lang="<?php echo esc_attr($item['code']); ?>">
-                                    <?php if (!empty($item['flag_url'])) : ?>
-                                        <img src="<?php echo esc_url($item['flag_url']); ?>" alt="" class="mwp-settings-flag-img" width="20" height="20" aria-hidden="true" />
-                                    <?php else : ?>
-                                        <span class="mwp-settings-flag-emoji" aria-hidden="true"><?php echo esc_html($item['flag']); ?></span>
-                                    <?php endif; ?>
-                                    <span class="mwp-settings-locale-name"><?php echo esc_html($item['native']); ?></span>
-                                    <?php if ($item['is_current']) : ?>
-                                        <span class="mwp-settings-current-badge"><?php echo esc_html__('Active', 'mwp_baseline'); ?></span>
-                                    <?php endif; ?>
-                                </a>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </section>
-                <?php endif; ?>
-
-                <!-- 3. Share Section (mwp-share) -->
-                <section class="mwp-settings-section" aria-labelledby="mwp-settings-share-heading">
-                    <div class="mwp-settings-section-head">
-                        <h3 id="mwp-settings-share-heading" class="mwp-settings-heading"><?php echo esc_html__('Share', 'mwp_baseline'); ?></h3>
-                        <p class="mwp-settings-subtext"><?php echo esc_html__('Distribute content across social channels and devices.', 'mwp_baseline'); ?></p>
-                    </div>
-                    <div class="mwp-settings-share-box">
-                        <button type="button" class="mwp-settings-open-share-suite-btn mwp-share-trigger-btn" id="mwp-settings-open-share-suite-btn" data-url="<?php echo esc_url($current_url); ?>" data-title="<?php echo esc_attr($page_title); ?>">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                            <span><?php echo esc_html__('Share', 'mwp_baseline'); ?></span>
-                        </button>
-                    </div>
-                </section>
-
-            </div>
-
-            <!-- Mobile Footer -->
-            <div class="mwp-action-dialog-footer mwp-mobile-only">
-                <button type="button" class="mwp-action-dialog-dismiss-btn"><?php echo esc_html__('Done', 'mwp_baseline'); ?></button>
-            </div>
-        </div>
-    </div>
-    <?php
-}
-add_action('wp_footer', 'baseline_render_settings_dialog', 30);
-
-/**
- * Client-Side Settings Dialog & Theme Controller.
+ * Client-Side Header Theme Toggle & Share Controller.
  */
 add_action('wp_footer', static function (): void {
     ?>
@@ -769,10 +653,8 @@ add_action('wp_footer', static function (): void {
         'use strict';
 
         function initSettingsSuite() {
-            var toggleBtn = document.getElementById('mwp-settings-toggle-btn') || document.querySelector('.mwp-settings-toggle-btn');
-            var modalRoot = document.getElementById('mwp-settings-modal-root');
-            var dialog = document.getElementById('mwp-settings-dialog');
-            var lastActiveElement = null;
+            var themeToggleBtn = document.getElementById('mwp-theme-toggle-btn');
+            var shareBtn = document.getElementById('mwp-header-share-btn');
 
             function animateLogo() {
                 var logos = document.querySelectorAll('.site-header-frosted .wp-block-site-logo svg, .site-header-frosted .custom-logo');
@@ -783,155 +665,76 @@ add_action('wp_footer', static function (): void {
                 });
             }
 
-            function syncThemeControls() {
-                var saved = localStorage.getItem('mwp_theme');
-                var activeVal = (saved === 'light' || saved === 'dark') ? saved : 'system';
-
-                var choiceButtons = document.querySelectorAll('.mwp-theme-choice-btn');
-                choiceButtons.forEach(function (btn) {
-                    var val = btn.getAttribute('data-theme-val');
-                    var isSelected = (val === activeVal);
-                    btn.classList.toggle('is-active', isSelected);
-                    btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
-                });
-            }
-
-            function applyTheme(choice) {
-                if (choice === 'light') {
-                    document.documentElement.setAttribute('data-theme', 'light');
-                    try { localStorage.setItem('mwp_theme', 'light'); } catch (e) {}
-                } else if (choice === 'dark') {
-                    document.documentElement.setAttribute('data-theme', 'dark');
-                    try { localStorage.setItem('mwp_theme', 'dark'); } catch (e) {}
-                } else {
-                    document.documentElement.removeAttribute('data-theme');
-                    try { localStorage.removeItem('mwp_theme'); } catch (e) {}
+            function getEffectiveTheme() {
+                var saved = null;
+                try { saved = localStorage.getItem('mwp_theme'); } catch (e) {}
+                if (saved === 'light' || saved === 'dark') {
+                    return saved;
                 }
-                syncThemeControls();
-                animateLogo();
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                    return 'light';
+                }
+                return 'dark';
             }
 
-            // Bind theme segmented switcher buttons
-            document.querySelectorAll('.mwp-theme-choice-btn').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    var choice = btn.getAttribute('data-theme-val') || 'system';
-                    applyTheme(choice);
-                });
-            });
+            function syncThemeToggle() {
+                if (!themeToggleBtn) return;
+                var current = getEffectiveTheme();
+                var label = current === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+                themeToggleBtn.setAttribute('aria-label', label);
+                themeToggleBtn.setAttribute('title', label);
+            }
 
-            syncThemeControls();
+            if (themeToggleBtn) {
+                themeToggleBtn.addEventListener('click', function () {
+                    var current = getEffectiveTheme();
+                    var nextTheme = current === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', nextTheme);
+                    try { localStorage.setItem('mwp_theme', nextTheme); } catch (e) {}
+                    syncThemeToggle();
+                    animateLogo();
+                });
+            }
+
+            syncThemeToggle();
 
             if (window.matchMedia) {
                 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () {
-                    if (!localStorage.getItem('mwp_theme')) {
-                        syncThemeControls();
+                    var saved = null;
+                    try { saved = localStorage.getItem('mwp_theme'); } catch (e) {}
+                    if (saved !== 'light' && saved !== 'dark') {
+                        syncThemeToggle();
                         animateLogo();
                     }
                 });
             }
 
-            if (!modalRoot || !dialog) return;
-
-            function isDialogOpen() {
-                return modalRoot.style.display !== 'none' && modalRoot.getAttribute('aria-hidden') === 'false';
-            }
-
-            function openSettingsDialog() {
-                lastActiveElement = document.activeElement;
-                modalRoot.style.display = 'flex';
-                modalRoot.setAttribute('aria-hidden', 'false');
-                if (toggleBtn) {
-                    toggleBtn.setAttribute('aria-expanded', 'true');
-                }
-                document.body.classList.add('mwp-action-dialog-open');
-
-                var closeBtn = modalRoot.querySelector('.mwp-action-dialog-close-btn');
-                if (closeBtn) {
-                    closeBtn.focus();
-                }
-            }
-
-            function closeSettingsDialog() {
-                modalRoot.style.display = 'none';
-                modalRoot.setAttribute('aria-hidden', 'true');
-                if (toggleBtn) {
-                    toggleBtn.setAttribute('aria-expanded', 'false');
-                }
-                document.body.classList.remove('mwp-action-dialog-open');
-
-                if (lastActiveElement && typeof lastActiveElement.focus === 'function') {
-                    lastActiveElement.focus();
-                }
-            }
-
-            if (toggleBtn) {
-                toggleBtn.addEventListener('click', function (e) {
+            if (shareBtn) {
+                shareBtn.addEventListener('click', function (e) {
                     e.preventDefault();
-                    if (isDialogOpen()) {
-                        closeSettingsDialog();
-                    } else {
-                        openSettingsDialog();
-                    }
-                });
-            }
-
-            // Close actions: close button, mobile dismiss, backdrop
-            var closeBtn = modalRoot.querySelector('.mwp-action-dialog-close-btn');
-            if (closeBtn) closeBtn.addEventListener('click', closeSettingsDialog);
-
-            var dismissBtn = modalRoot.querySelector('.mwp-action-dialog-dismiss-btn');
-            if (dismissBtn) dismissBtn.addEventListener('click', closeSettingsDialog);
-
-            var backdrop = modalRoot.querySelector('.mwp-action-dialog-backdrop');
-            if (backdrop) backdrop.addEventListener('click', closeSettingsDialog);
-
-            // Keyboard navigation: Escape key & focus trapping
-            document.addEventListener('keydown', function (e) {
-                if (!isDialogOpen()) return;
-
-                if (e.key === 'Escape' || e.key === 'Esc') {
-                    e.preventDefault();
-                    closeSettingsDialog();
-                    return;
-                }
-
-                if (e.key === 'Tab') {
-                    var focusables = dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-                    if (focusables.length === 0) return;
-
-                    var first = focusables[0];
-                    var last = focusables[focusables.length - 1];
-
-                    if (e.shiftKey) {
-                        if (document.activeElement === first) {
-                            e.preventDefault();
-                            last.focus();
-                        }
-                    } else {
-                        if (document.activeElement === last) {
-                            e.preventDefault();
-                            first.focus();
-                        }
-                    }
-                }
-            });
-
-            // Open Full Share Suite trigger
-            var openShareSuiteBtn = document.getElementById('mwp-settings-open-share-suite-btn');
-            if (openShareSuiteBtn) {
-                openShareSuiteBtn.addEventListener('click', function () {
-                    closeSettingsDialog();
                     var shareModalRoot = document.getElementById('mwp-share-modal-root');
                     if (shareModalRoot) {
                         var inlineShareTrigger = document.querySelector('.mwp-share-container .mwp-share-trigger-btn');
                         if (inlineShareTrigger) {
                             inlineShareTrigger.click();
                         } else {
-                            // Direct show fallback
                             shareModalRoot.style.display = 'flex';
                             shareModalRoot.setAttribute('aria-hidden', 'false');
                             document.body.classList.add('mwp-action-dialog-open');
+                            var closeBtn = shareModalRoot.querySelector('.mwp-action-dialog-close-btn');
+                            if (closeBtn) {
+                                closeBtn.focus();
+                            }
                         }
+                        return;
+                    }
+
+                    var url = window.location.href;
+                    var title = document.title;
+                    if (navigator.share) {
+                        navigator.share({ title: title, url: url }).catch(function () {});
+                    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(url).catch(function () {});
                     }
                 });
             }

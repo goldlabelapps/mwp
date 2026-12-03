@@ -249,7 +249,7 @@ final class PingService {
 
 		$core_version = defined( '\ModernWordPress\Core\Plugin::VERSION' )
 			? \ModernWordPress\Core\Plugin::VERSION
-			: '0.7.0';
+			: '1.0.0';
 
 		return array(
 			'database_connected' => $db_connected,

@@ -173,7 +173,7 @@ final class MultiplayerService {
 			'autoConnect'       => (bool) $this->get( 'auto_connect' ),
 			'syncActionScript'  => (bool) $this->get( 'sync_actionscript' ),
 			'debugTelemetry'    => (bool) $this->get( 'debug_telemetry' ),
-			'version'           => defined( 'MWP_MULTIPLAYER_VERSION' ) ? MWP_MULTIPLAYER_VERSION : '0.7.0',
+			'version'           => defined( 'MWP_MULTIPLAYER_VERSION' ) ? MWP_MULTIPLAYER_VERSION : '1.0.0',
 		);
 
 		$script = sprintf(
@@ -216,7 +216,7 @@ final class MultiplayerService {
 			'relay_url'        => (string) $this->get( 'relay_url' ),
 			'room_prefix'      => (string) $this->get( 'room_prefix' ),
 			'max_players'      => (int) $this->get( 'max_players' ),
-			'version'          => defined( 'MWP_MULTIPLAYER_VERSION' ) ? MWP_MULTIPLAYER_VERSION : '0.7.0',
+			'version'          => defined( 'MWP_MULTIPLAYER_VERSION' ) ? MWP_MULTIPLAYER_VERSION : '1.0.0',
 		);
 	}
 }
