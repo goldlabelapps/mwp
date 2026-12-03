@@ -304,6 +304,13 @@ final class AgenticBrowsingPluginTest extends TestCase
         $attrs = $service->enforce_image_dimensions(['src' => 'test.png']);
         $this->assertSame('async', $attrs['decoding']);
         $this->assertSame('lazy', $attrs['loading']);
+
+        $high_priority_attrs = $service->enforce_image_dimensions([
+            'src'           => 'hero.png',
+            'fetchpriority' => 'high',
+        ]);
+        $this->assertSame('async', $high_priority_attrs['decoding']);
+        $this->assertArrayNotHasKey('loading', $high_priority_attrs);
     }
 
     public function test_settings_controller_sanitization(): void

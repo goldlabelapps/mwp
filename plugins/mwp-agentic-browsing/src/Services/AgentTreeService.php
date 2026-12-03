@@ -112,7 +112,8 @@ final class AgentTreeService {
 			$attr['decoding'] = 'async';
 		}
 
-		if ( ! isset( $attr['loading'] ) ) {
+		$is_high_priority = isset( $attr['fetchpriority'] ) && 'high' === $attr['fetchpriority'];
+		if ( ! isset( $attr['loading'] ) && ! $is_high_priority ) {
 			$attr['loading'] = 'lazy';
 		}
 
