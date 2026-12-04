@@ -195,6 +195,11 @@ final class SyncCommand {
 				}
 			}
 
+			$interior_pdfs = glob( $book_dir . '/published/pdfs/*Paperback Interior.pdf' );
+			if ( is_array( $interior_pdfs ) && ! empty( $interior_pdfs[0] ) && file_exists( $interior_pdfs[0] ) ) {
+				self::attach_interior_pdf( $post_id, $slug, $title, $interior_pdfs[0] );
+			}
+
 			if ( $sync_chapters && ! empty( $meta['chapters'] ) && is_array( $meta['chapters'] ) ) {
 				$synced_count = self::sync_book_chapters( $post_id, $slug, $book_dir, $chapters_dir, $meta );
 				\WP_CLI::log( sprintf( 'Synced %d chapter posts for %s', $synced_count, $title ) );
@@ -260,6 +265,19 @@ final class SyncCommand {
 	 */
 	private static function attach_og_image( int $post_id, string $slug, string $title, string $og_path ): void {
 		self::attach_image_for_meta( $post_id, $slug, sprintf( '%s Open Graph', $title ), $og_path, 'book-og', '_mwp_og_image_id' );
+	}
+
+	/**
+	 * Upload and attach the Paperback Interior PDF to `_mwp_book_interior_pdf_id` if not already attached.
+	 *
+	 * @param int    $post_id  Book post ID.
+	 * @param string $slug     Book slug.
+	 * @param string $title    Book title.
+	 * @param string $pdf_path Filesystem path to the interior PDF.
+	 * @return void
+	 */
+	private static function attach_interior_pdf( int $post_id, string $slug, string $title, string $pdf_path ): void {
+		self::attach_image_for_meta( $post_id, $slug, sprintf( '%s Interior PDF', $title ), $pdf_path, 'book-interior', '_mwp_book_interior_pdf_id' );
 	}
 
 	/**
