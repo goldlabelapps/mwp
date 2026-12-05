@@ -644,7 +644,7 @@ final class BookBlockService {
 								<?php endif; ?>
 							</div>
 							<div class="mwp-book-card__actions">
-								<?php echo $this->render_read_now_button( $permalink ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<?php echo $this->render_read_button( (int) $book->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								<?php echo $this->render_download_button( (int) $book->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								<?php
 								if ( '' !== $amazon_url ) {
@@ -881,12 +881,16 @@ final class BookBlockService {
 	 * @return string
 	 */
 	private function render_read_button( int $post_id ): string {
-		$slug = (string) \get_post_field( 'post_name', $post_id );
+		$slug       = (string) \get_post_field( 'post_name', $post_id );
+		$title      = (string) \get_the_title( $post_id );
+		$author     = (string) \get_post_meta( $post_id, '_mwp_book_author', true );
+		$pdf_id     = (int) \get_post_meta( $post_id, '_mwp_book_interior_pdf_id', true );
+		$pdf_url    = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
 
 		ob_start();
 		echo $this->render_cta_button_styles(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		?>
-		<button type="button" class="mwp-book-read-btn wp-element-button mwp-book-reader-trigger" data-book-id="<?php echo \esc_attr( (string) $post_id ); ?>" data-book-slug="<?php echo \esc_attr( $slug ); ?>">
+		<button type="button" class="mwp-book-read-btn wp-element-button mwp-book-reader-trigger" data-book-id="<?php echo \esc_attr( (string) $post_id ); ?>" data-book-slug="<?php echo \esc_attr( $slug ); ?>" data-book-title="<?php echo \esc_attr( $title ); ?>" data-book-author="<?php echo \esc_attr( $author ); ?>" data-pdf-url="<?php echo \esc_url( $pdf_url ); ?>">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
 				<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>

@@ -537,10 +537,10 @@ add_action('template_redirect', static function (): void {
 });
 
 add_action('wp_enqueue_scripts', static function (): void {
-    // Courier Prime (typewriter) and Google Sans Code font loading
+    // Inter and Google Sans Code font loading
     wp_enqueue_style(
         'baseline-google-fonts',
-        'https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Google+Sans+Code:wght@400;600&display=swap',
+        'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Google+Sans+Code:wght@400;600&display=swap',
         [],
         null
     );
@@ -1690,6 +1690,697 @@ function baseline_render_related_content(): string {
     <?php
     return (string) ob_get_clean();
 }
+
+/**
+ * Dynamic blocks: MWP Plugins & Themes Directories, plus virtual route fallback
+ * for /plugins/ and /themes/ when no matching WordPress Page exists.
+ */
+add_action('init', static function (): void {
+    register_block_type('mwp-baseline/breadcrumbs', [
+        'render_callback' => 'baseline_render_breadcrumbs',
+    ]);
+    register_block_type('mwp-baseline/hero-pathways', [
+        'render_callback' => 'baseline_render_hero_pathways',
+    ]);
+    register_block_type('mwp-baseline/plugins-directory', [
+        'render_callback' => 'baseline_render_plugins_directory',
+    ]);
+    register_block_type('mwp-baseline/plugin-detail', [
+        'render_callback' => 'baseline_render_plugin_detail',
+    ]);
+    register_block_type('mwp-baseline/themes-directory', [
+        'render_callback' => 'baseline_render_themes_directory',
+    ]);
+    register_block_type('mwp-baseline/theme-detail', [
+        'render_callback' => 'baseline_render_theme_detail',
+    ]);
+});
+
+function baseline_clean_plugin_label(string $text): string {
+    $cleaned = preg_replace('/\bMWP\s+/i', '', $text) ?? $text;
+    $cleaned = preg_replace('/\s{2,}/', ' ', $cleaned) ?? $cleaned;
+    return trim($cleaned);
+}
+
+function baseline_public_plugin_slug(string $dir_slug): string {
+    $slug = preg_replace('/^(?:mwp|mpw|mp)-/', '', $dir_slug) ?? $dir_slug;
+    return sanitize_title($slug !== '' ? $slug : $dir_slug);
+}
+
+/**
+ * @return array<int, array<string, string>>
+ */
+function baseline_get_directory_plugins(): array {
+    if (!function_exists('get_plugins')) {
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+    }
+
+    $all_plugins = get_plugins();
+    if (empty($all_plugins)) {
+        return [];
+    }
+
+    $filtered = array_filter(
+        $all_plugins,
+        static fn(array $data, string $file): bool => str_starts_with($file, 'mwp-') || str_starts_with($file, 'mp-'),
+        ARRAY_FILTER_USE_BOTH
+    );
+
+    $source  = !empty($filtered) ? $filtered : $all_plugins;
+    $seen    = [];
+    $plugins = [];
+
+    foreach ($source as $plugin_file => $plugin_data) {
+        $dir_slug    = dirname($plugin_file);
+        $public_slug = baseline_public_plugin_slug($dir_slug);
+        $real_dir    = realpath(WP_PLUGIN_DIR . '/' . $dir_slug) ?: $dir_slug;
+
+        if (isset($seen[$real_dir]) || isset($seen[$public_slug])) {
+            continue;
+        }
+        $seen[$real_dir]    = true;
+        $seen[$public_slug] = true;
+
+        $raw_title = (string) ($plugin_data['Name'] ?? $dir_slug);
+        $title     = baseline_clean_plugin_label($raw_title);
+        $raw_desc  = wp_strip_all_tags((string) ($plugin_data['Description'] ?? ''));
+        $desc      = baseline_clean_plugin_label($raw_desc);
+
+        $plugins[] = [
+            'file'         => $plugin_file,
+            'dir_slug'     => $dir_slug,
+            'public_slug'  => $public_slug,
+            'title'        => $title !== '' ? $title : $public_slug,
+            'version'      => (string) ($plugin_data['Version'] ?? ''),
+            'description'  => $desc,
+            'author'       => wp_strip_all_tags((string) ($plugin_data['Author'] ?? '')),
+            'requires_php' => (string) ($plugin_data['RequiresPHP'] ?? ''),
+            'plugin_uri'   => (string) ($plugin_data['PluginURI'] ?? ''),
+            'readme_path'  => WP_PLUGIN_DIR . '/' . $dir_slug . '/README.md',
+        ];
+    }
+
+    usort($plugins, static fn(array $a, array $b): int => strcasecmp($a['title'], $b['title']));
+
+    return $plugins;
+}
+
+/**
+ * @return array<string, string>|null
+ */
+function baseline_find_directory_plugin(string $public_slug): ?array {
+    foreach (baseline_get_directory_plugins() as $plugin) {
+        if ($plugin['public_slug'] === $public_slug) {
+            return $plugin;
+        }
+    }
+    return null;
+}
+
+add_filter('document_title_parts', static function (array $title): array {
+    $path = trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    if (is_404() && in_array($path, ['plugins', 'themes'], true)) {
+        $title['title'] = ucfirst($path);
+    } elseif (is_404() && preg_match('#^plugins/([a-z0-9-]+)$#', $path, $matches)) {
+        $plugin = baseline_find_directory_plugin($matches[1]);
+        if ($plugin !== null) {
+            $title['title'] = $plugin['title'] . ' | Plugins';
+        }
+    } elseif (is_404() && preg_match('#^themes/([a-z0-9-]+)$#', $path, $matches)) {
+        $theme = baseline_find_directory_theme($matches[1]);
+        if ($theme !== null) {
+            $title['title'] = $theme['title'] . ' | Themes';
+        }
+    }
+    return $title;
+});
+
+add_filter('template_include', static function (string $template): string {
+    if (!is_404()) {
+        return $template;
+    }
+
+    $path          = trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    $template_slug = null;
+
+    if (in_array($path, ['plugins', 'themes'], true)) {
+        $template_slug = 'page-' . $path;
+    } elseif (preg_match('#^plugins/([a-z0-9-]+)$#', $path, $matches)) {
+        if (baseline_find_directory_plugin($matches[1]) !== null) {
+            $template_slug = 'page-plugin-detail';
+        }
+    } elseif (preg_match('#^themes/([a-z0-9-]+)$#', $path, $matches)) {
+        if (baseline_find_directory_theme($matches[1]) !== null) {
+            $template_slug = 'page-theme-detail';
+        }
+    }
+
+    if ($template_slug === null) {
+        return $template;
+    }
+
+    $block_template = get_block_template(get_stylesheet() . '//' . $template_slug, 'wp_template');
+    if (!$block_template) {
+        return $template;
+    }
+
+    global $_wp_current_template_content, $_wp_current_template_id;
+    status_header(200);
+    $GLOBALS['wp_query']->is_404 = false;
+    $GLOBALS['wp_query']->is_page = true;
+    $_wp_current_template_id = $block_template->id;
+    $_wp_current_template_content = $block_template->content;
+
+    return ABSPATH . WPINC . '/template-canvas.php';
+});
+
+function baseline_render_hero_pathways(): string {
+    $plugins_img = wp_get_attachment_image_url(276, 'large') ?: get_theme_file_uri('assets/images/default-og-work.webp');
+    $themes_img  = wp_get_attachment_image_url(232, 'large') ?: get_theme_file_uri('assets/images/default-og-cyber.webp');
+
+    ob_start();
+    ?>
+    <nav class="mwp-hero-pathways" aria-label="Primary pathways">
+        <a href="<?php echo esc_url(home_url('/plugins/')); ?>" class="hero-card mwp-hero-pathway">
+            <div class="mwp-hero-pathway__media">
+                <img src="<?php echo esc_url($plugins_img); ?>" alt="Modern WordPress PSR-4 plugins" loading="eager" />
+            </div>
+            <span class="mwp-hero-pathway__header">
+                <span class="mwp-hero-pathway__title">Plugins</span>
+                <svg class="mwp-hero-pathway__arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </span>
+            <span class="mwp-hero-pathway__desc">PSR-4 WordPress plugins for core architecture, publishing, PWA, and agentic discovery.</span>
+        </a>
+
+        <a href="<?php echo esc_url(home_url('/themes/')); ?>" class="hero-card mwp-hero-pathway">
+            <div class="mwp-hero-pathway__media">
+                <img src="<?php echo esc_url($themes_img); ?>" alt="Modern WordPress Full Site Editing block themes" loading="eager" />
+            </div>
+            <span class="mwp-hero-pathway__header">
+                <span class="mwp-hero-pathway__title">Themes</span>
+                <svg class="mwp-hero-pathway__arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </span>
+            <span class="mwp-hero-pathway__desc">Full Site Editing block themes with declarative design tokens and WCAG 2.2 AA compliance.</span>
+        </a>
+    </nav>
+    <?php
+    return (string) ob_get_clean();
+}
+
+function baseline_render_plugins_directory(): string {
+    $plugins = baseline_get_directory_plugins();
+    if (empty($plugins)) {
+        return '<p>No plugins found.</p>';
+    }
+
+    ob_start();
+    ?>
+    <ul class="mwp-directory-grid" aria-label="Plugins">
+        <?php foreach ($plugins as $plugin) :
+            $url = home_url('/plugins/' . $plugin['public_slug'] . '/');
+        ?>
+            <li class="mwp-directory-grid__item">
+                <a class="antigravity-card mwp-directory-card mwp-directory-card--link" href="<?php echo esc_url($url); ?>">
+                    <div class="mwp-directory-card__header">
+                        <?php if ($plugin['version'] !== '') : ?>
+                            <span class="mwp-directory-card__version">v<?php echo esc_html($plugin['version']); ?></span>
+                        <?php else : ?>
+                            <span></span>
+                        <?php endif; ?>
+                        <svg class="mwp-hero-pathway__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </div>
+                    <h2 class="mwp-directory-card__title"><?php echo esc_html($plugin['title']); ?></h2>
+                    <code class="mwp-directory-card__slug"><?php echo esc_html($plugin['public_slug']); ?></code>
+                    <?php if ($plugin['description'] !== '') : ?>
+                        <p class="mwp-directory-card__desc"><?php echo esc_html($plugin['description']); ?></p>
+                    <?php endif; ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php
+    return (string) ob_get_clean();
+}
+
+function baseline_render_plugin_readme_html(string $readme_path): string {
+    if (!is_file($readme_path) || !is_readable($readme_path)) {
+        return '';
+    }
+
+    $markdown = (string) file_get_contents($readme_path);
+    if (trim($markdown) === '') {
+        return '';
+    }
+
+    $lines      = preg_split('/\R/', $markdown) ?: [];
+    $html       = '';
+    $in_list    = false;
+    $in_code    = false;
+    $code_lines = [];
+    $skipped_h1 = false;
+
+    $close_list = static function () use (&$in_list, &$html): void {
+        if ($in_list) {
+            $html .= "</ul>\n";
+            $in_list = false;
+        }
+    };
+
+    foreach ($lines as $line) {
+        if (str_starts_with(trim($line), '```')) {
+            $close_list();
+            if ($in_code) {
+                $html .= '<pre class="wp-block-code"><code>' . esc_html(implode("\n", $code_lines)) . "</code></pre>\n";
+                $code_lines = [];
+                $in_code    = false;
+            } else {
+                $in_code = true;
+            }
+            continue;
+        }
+
+        if ($in_code) {
+            $code_lines[] = $line;
+            continue;
+        }
+
+        $trimmed = trim($line);
+        if ($trimmed === '') {
+            $close_list();
+            continue;
+        }
+
+        if (preg_match('/^(#{1,4})\s+(.+)$/', $trimmed, $m)) {
+            $close_list();
+            $level = strlen($m[1]);
+            $text  = baseline_clean_plugin_label($m[2]);
+            if ($level === 1 && !$skipped_h1) {
+                $skipped_h1 = true;
+                continue;
+            }
+            $tag   = 'h' . min(4, max(2, $level));
+            $html .= '<' . $tag . '>' . esc_html($text) . '</' . $tag . ">\n";
+            continue;
+        }
+
+        if (preg_match('/^[-*]\s+(.+)$/', $trimmed, $m)) {
+            if (!$in_list) {
+                $html .= "<ul>\n";
+                $in_list = true;
+            }
+            $item  = baseline_clean_plugin_label($m[1]);
+            $html .= '<li>' . esc_html($item) . "</li>\n";
+            continue;
+        }
+
+        $close_list();
+        $para  = baseline_clean_plugin_label($trimmed);
+        $html .= '<p>' . esc_html($para) . "</p>\n";
+    }
+
+    $close_list();
+    return $html;
+}
+
+function baseline_render_plugin_detail(): string {
+    $path = trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    if (!preg_match('#^plugins/([a-z0-9-]+)$#', $path, $matches)) {
+        return '';
+    }
+
+    $plugin = baseline_find_directory_plugin($matches[1]);
+    if ($plugin === null) {
+        return '<p>Plugin not found.</p>';
+    }
+
+    $readme_html = baseline_render_plugin_readme_html($plugin['readme_path']);
+
+    ob_start();
+    ?>
+    <section class="wp-block-group alignfull hero-glow-container" style="padding:2.5rem 2rem 2rem">
+        <div class="wp-block-group is-layout-constrained" style="max-width:52rem;margin:0 auto">
+            <h1 class="wp-block-heading" style="margin-top:0;margin-bottom:0.5rem;font-size:var(--wp--preset--font-size--2x-large);font-weight:400;line-height:1.2;letter-spacing:-0.02em"><?php echo esc_html($plugin['title']); ?></h1>
+            <?php if ($plugin['description'] !== '') : ?>
+                <p style="margin:0 0 1.25rem;color:var(--wp--preset--color--contrast-secondary);max-width:65ch"><?php echo esc_html($plugin['description']); ?></p>
+            <?php endif; ?>
+            <div class="mwp-plugin-detail__meta">
+                <?php if ($plugin['version'] !== '') : ?>
+                    <span class="mwp-directory-card__slug">v<?php echo esc_html($plugin['version']); ?></span>
+                <?php endif; ?>
+                <code class="mwp-directory-card__slug"><?php echo esc_html($plugin['public_slug']); ?></code>
+                <?php if ($plugin['requires_php'] !== '') : ?>
+                    <span class="mwp-directory-card__slug">PHP <?php echo esc_html($plugin['requires_php']); ?>+</span>
+                <?php endif; ?>
+                <span class="mwp-directory-card__slug">GPL-2.0-or-later</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="wp-block-group alignwide" style="padding:2rem 2rem 3.5rem">
+        <div class="mwp-plugin-detail__body" style="max-width:52rem;margin:0 auto">
+            <?php if ($readme_html !== '') : ?>
+                <div class="mwp-plugin-detail__readme">
+                    <?php echo $readme_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped per node in baseline_render_plugin_readme_html(). ?>
+                </div>
+            <?php endif; ?>
+            <nav class="mwp-plugin-detail__actions" aria-label="Plugin navigation">
+                <a class="wp-block-button__link wp-element-button" href="<?php echo esc_url(home_url('/plugins/')); ?>">All Plugins</a>
+                <a class="wp-block-button__link wp-element-button is-style-outline" href="https://github.com/goldlabelapps/mwp" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+            </nav>
+        </div>
+    </section>
+    <?php
+    return (string) ob_get_clean();
+}
+
+function baseline_public_theme_slug(string $dir_slug): string {
+    $slug = preg_replace('/^mwp_/', '', $dir_slug) ?? $dir_slug;
+    return sanitize_title($slug !== '' ? $slug : $dir_slug);
+}
+
+/**
+ * @return array<int, array<string, string>>
+ */
+function baseline_get_directory_themes(): array {
+    $all_themes = wp_get_themes();
+    if (empty($all_themes)) {
+        return [];
+    }
+
+    $filtered = array_filter(
+        $all_themes,
+        static fn(WP_Theme $theme, string $slug): bool => str_starts_with($slug, 'mwp_'),
+        ARRAY_FILTER_USE_BOTH
+    );
+
+    $source = !empty($filtered) ? $filtered : $all_themes;
+    $themes = [];
+
+    foreach ($source as $dir_slug => $theme) {
+        $public_slug = baseline_public_theme_slug((string) $dir_slug);
+        $raw_title   = (string) $theme->get('Name');
+        $title       = baseline_clean_plugin_label($raw_title);
+        $raw_desc    = wp_strip_all_tags((string) $theme->get('Description'));
+        $desc        = baseline_clean_plugin_label($raw_desc);
+
+        $themes[] = [
+            'dir_slug'     => (string) $dir_slug,
+            'public_slug'  => $public_slug,
+            'title'        => $title !== '' ? $title : $public_slug,
+            'version'      => (string) $theme->get('Version'),
+            'description'  => $desc,
+            'requires_php' => (string) $theme->get('RequiresPHP'),
+            'readme_path'  => trailingslashit($theme->get_stylesheet_directory()) . 'README.md',
+        ];
+    }
+
+    usort($themes, static fn(array $a, array $b): int => strcasecmp($a['title'], $b['title']));
+
+    return $themes;
+}
+
+/**
+ * @return array<string, string>|null
+ */
+function baseline_find_directory_theme(string $public_slug): ?array {
+    foreach (baseline_get_directory_themes() as $theme) {
+        if ($theme['public_slug'] === $public_slug) {
+            return $theme;
+        }
+    }
+    return null;
+}
+
+function baseline_render_themes_directory(): string {
+    $themes = baseline_get_directory_themes();
+    if (empty($themes)) {
+        return '<p>No themes found.</p>';
+    }
+
+    ob_start();
+    ?>
+    <ul class="mwp-directory-grid" aria-label="Themes">
+        <?php foreach ($themes as $theme) :
+            $url = home_url('/themes/' . $theme['public_slug'] . '/');
+        ?>
+            <li class="mwp-directory-grid__item">
+                <a class="antigravity-card mwp-directory-card mwp-directory-card--link" href="<?php echo esc_url($url); ?>">
+                    <div class="mwp-directory-card__header">
+                        <?php if ($theme['version'] !== '') : ?>
+                            <span class="mwp-directory-card__version">v<?php echo esc_html($theme['version']); ?></span>
+                        <?php else : ?>
+                            <span></span>
+                        <?php endif; ?>
+                        <svg class="mwp-hero-pathway__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </div>
+                    <h2 class="mwp-directory-card__title"><?php echo esc_html($theme['title']); ?></h2>
+                    <code class="mwp-directory-card__slug"><?php echo esc_html($theme['public_slug']); ?></code>
+                    <?php if ($theme['description'] !== '') : ?>
+                        <p class="mwp-directory-card__desc"><?php echo esc_html($theme['description']); ?></p>
+                    <?php endif; ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php
+    return (string) ob_get_clean();
+}
+
+function baseline_render_theme_detail(): string {
+    $path = trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    if (!preg_match('#^themes/([a-z0-9-]+)$#', $path, $matches)) {
+        return '';
+    }
+
+    $theme = baseline_find_directory_theme($matches[1]);
+    if ($theme === null) {
+        return '<p>Theme not found.</p>';
+    }
+
+    $readme_html = baseline_render_plugin_readme_html($theme['readme_path']);
+
+    ob_start();
+    ?>
+    <section class="wp-block-group alignfull hero-glow-container" style="padding:2.5rem 2rem 2rem">
+        <div class="wp-block-group is-layout-constrained" style="max-width:52rem;margin:0 auto">
+            <h1 class="wp-block-heading" style="margin-top:0;margin-bottom:0.5rem;font-size:var(--wp--preset--font-size--2x-large);font-weight:400;line-height:1.2;letter-spacing:-0.02em"><?php echo esc_html($theme['title']); ?></h1>
+            <?php if ($theme['description'] !== '') : ?>
+                <p style="margin:0 0 1.25rem;color:var(--wp--preset--color--contrast-secondary);max-width:65ch"><?php echo esc_html($theme['description']); ?></p>
+            <?php endif; ?>
+            <div class="mwp-plugin-detail__meta">
+                <?php if ($theme['version'] !== '') : ?>
+                    <span class="mwp-directory-card__slug">v<?php echo esc_html($theme['version']); ?></span>
+                <?php endif; ?>
+                <code class="mwp-directory-card__slug"><?php echo esc_html($theme['public_slug']); ?></code>
+                <?php if ($theme['requires_php'] !== '') : ?>
+                    <span class="mwp-directory-card__slug">PHP <?php echo esc_html($theme['requires_php']); ?>+</span>
+                <?php endif; ?>
+                <span class="mwp-directory-card__slug">GPL-2.0-or-later</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="wp-block-group alignwide" style="padding:2rem 2rem 3.5rem">
+        <div class="mwp-plugin-detail__body" style="max-width:52rem;margin:0 auto">
+            <?php if ($readme_html !== '') : ?>
+                <div class="mwp-plugin-detail__readme">
+                    <?php echo $readme_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped per node in baseline_render_plugin_readme_html(). ?>
+                </div>
+            <?php endif; ?>
+            <nav class="mwp-plugin-detail__actions" aria-label="Theme navigation">
+                <a class="wp-block-button__link wp-element-button" href="<?php echo esc_url(home_url('/themes/')); ?>">All Themes</a>
+                <a class="wp-block-button__link wp-element-button is-style-outline" href="https://github.com/goldlabelapps/mwp" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+            </nav>
+        </div>
+    </section>
+    <?php
+    return (string) ob_get_clean();
+}
+
+function baseline_render_breadcrumbs(): string {
+    if (is_front_page()) {
+        return '';
+    }
+
+    $items = [
+        [
+            'label' => 'Home',
+            'url'   => home_url('/'),
+        ],
+    ];
+
+    $request_path = trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    if (in_array($request_path, ['plugins', 'themes'], true) && !is_singular()) {
+        $items[] = [
+            'label' => ucfirst($request_path),
+            'url'   => '',
+        ];
+    } elseif (preg_match('#^plugins/([a-z0-9-]+)$#', $request_path, $matches) && !is_singular()) {
+        $items[] = [
+            'label' => 'Plugins',
+            'url'   => home_url('/plugins/'),
+        ];
+        $plugin  = baseline_find_directory_plugin($matches[1]);
+        $items[] = [
+            'label' => $plugin !== null ? $plugin['title'] : $matches[1],
+            'url'   => '',
+        ];
+    } elseif (preg_match('#^themes/([a-z0-9-]+)$#', $request_path, $matches) && !is_singular()) {
+        $items[] = [
+            'label' => 'Themes',
+            'url'   => home_url('/themes/'),
+        ];
+        $theme   = baseline_find_directory_theme($matches[1]);
+        $items[] = [
+            'label' => $theme !== null ? $theme['title'] : $matches[1],
+            'url'   => '',
+        ];
+    } elseif (is_home()) {
+        $items[] = [
+            'label' => 'Blog',
+            'url'   => '',
+        ];
+    } elseif (is_page()) {
+        $post = get_queried_object();
+        if ($post instanceof WP_Post) {
+            $ancestors = array_reverse(get_post_ancestors($post->ID));
+            foreach ($ancestors as $ancestor_id) {
+                $items[] = [
+                    'label' => wp_strip_all_tags(get_the_title($ancestor_id)),
+                    'url'   => get_permalink($ancestor_id) ?: '',
+                ];
+            }
+            $items[] = [
+                'label' => wp_strip_all_tags(get_the_title($post->ID)),
+                'url'   => '',
+            ];
+        }
+    } elseif (is_singular('post')) {
+        $posts_page_id = (int) get_option('page_for_posts');
+        if ($posts_page_id > 0) {
+            $posts_page_url = get_permalink($posts_page_id);
+            if ($posts_page_url) {
+                $items[] = [
+                    'label' => wp_strip_all_tags(get_the_title($posts_page_id)),
+                    'url'   => $posts_page_url,
+                ];
+            }
+        }
+        $cats = get_the_category();
+        if (!empty($cats) && $cats[0] instanceof WP_Term) {
+            $items[] = [
+                'label' => $cats[0]->name,
+                'url'   => get_category_link($cats[0]->term_id) ?: '',
+            ];
+        }
+        $items[] = [
+            'label' => wp_strip_all_tags(get_the_title()),
+            'url'   => '',
+        ];
+    } elseif (is_singular()) {
+        $post = get_queried_object();
+        if ($post instanceof WP_Post) {
+            $post_type_obj = get_post_type_object($post->post_type);
+            $archive_link  = get_post_type_archive_link($post->post_type);
+            if ($post_type_obj && $archive_link) {
+                $items[] = [
+                    'label' => $post_type_obj->labels->name,
+                    'url'   => $archive_link,
+                ];
+            }
+            if ($post->post_parent > 0) {
+                $ancestors = array_reverse(get_post_ancestors($post->ID));
+                foreach ($ancestors as $ancestor_id) {
+                    $items[] = [
+                        'label' => wp_strip_all_tags(get_the_title($ancestor_id)),
+                        'url'   => get_permalink($ancestor_id) ?: '',
+                    ];
+                }
+            }
+            $items[] = [
+                'label' => wp_strip_all_tags(get_the_title($post->ID)),
+                'url'   => '',
+            ];
+        }
+    } elseif (is_category() || is_tag() || is_tax()) {
+        $term = get_queried_object();
+        if ($term instanceof WP_Term) {
+            if (in_array($term->taxonomy, ['category', 'post_tag'], true)) {
+                $posts_page_id = (int) get_option('page_for_posts');
+                if ($posts_page_id > 0) {
+                    $posts_page_url = get_permalink($posts_page_id);
+                    if ($posts_page_url) {
+                        $items[] = [
+                            'label' => wp_strip_all_tags(get_the_title($posts_page_id)),
+                            'url'   => $posts_page_url,
+                        ];
+                    }
+                }
+            }
+            if (is_taxonomy_hierarchical($term->taxonomy) && $term->parent > 0) {
+                $ancestors = array_reverse(get_ancestors($term->term_id, $term->taxonomy, 'taxonomy'));
+                foreach ($ancestors as $ancestor_id) {
+                    $ancestor = get_term($ancestor_id, $term->taxonomy);
+                    if ($ancestor instanceof WP_Term) {
+                        $items[] = [
+                            'label' => $ancestor->name,
+                            'url'   => get_term_link($ancestor) ?: '',
+                        ];
+                    }
+                }
+            }
+            $items[] = [
+                'label' => $term->name,
+                'url'   => '',
+            ];
+        }
+    } elseif (is_archive()) {
+        $items[] = [
+            'label' => wp_strip_all_tags(get_the_archive_title()),
+            'url'   => '',
+        ];
+    } elseif (is_search()) {
+        $items[] = [
+            'label' => 'Search: ' . get_search_query(),
+            'url'   => '',
+        ];
+    } elseif (is_404()) {
+        $items[] = [
+            'label' => 'Not Found',
+            'url'   => '',
+        ];
+    }
+
+    if (count($items) < 2) {
+        return '';
+    }
+
+    ob_start();
+    ?>
+    <nav class="mwp-breadcrumbs alignwide" aria-label="Breadcrumb">
+        <ol class="mwp-breadcrumbs__list">
+            <?php
+            $last_index = count($items) - 1;
+            foreach ($items as $index => $item) :
+                $is_current = ($index === $last_index);
+                $label      = (string) ($item['label'] ?? '');
+                $url        = (string) ($item['url'] ?? '');
+            ?>
+                <li class="mwp-breadcrumbs__item">
+                    <?php if (!$is_current && $url !== '') : ?>
+                        <a class="mwp-breadcrumbs__link" href="<?php echo esc_url($url); ?>"><?php echo esc_html($label); ?></a>
+                    <?php else : ?>
+                        <span class="mwp-breadcrumbs__current"<?php echo $is_current ? ' aria-current="page"' : ''; ?>><?php echo esc_html($label); ?></span>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    </nav>
+    <?php
+    return (string) ob_get_clean();
+}
+
+
 
 
 

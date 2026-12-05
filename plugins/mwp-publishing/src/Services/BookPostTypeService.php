@@ -71,6 +71,19 @@ final class BookPostTypeService {
 		\add_action( 'save_post_' . self::POST_TYPE, array( $this, 'save_meta_box' ) );
 		\add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_assets' ) );
 		\add_action( 'pre_get_posts', array( $this, 'include_books_in_taxonomy_archives' ), 20 );
+		\add_action( 'template_redirect', array( $this, 'redirect_book_archive_to_home' ) );
+	}
+
+	/**
+	 * Redirect the /books/ post type archive to the homepage catalogue.
+	 *
+	 * @return void
+	 */
+	public function redirect_book_archive_to_home(): void {
+		if ( \is_post_type_archive( self::POST_TYPE ) ) {
+			\wp_safe_redirect( \home_url( '/' ), 301 );
+			exit;
+		}
 	}
 
 	/**

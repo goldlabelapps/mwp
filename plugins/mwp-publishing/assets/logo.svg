@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="256" height="256" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <title>Modern Publishing</title>
+    <g id="publishing" stroke="none" fill="none" fill-rule="evenodd" stroke-width="1">
+        <g id="Group">
+            <rect id="Rectangle" fill="#FCFF20" x="0" y="0" width="100" height="100" rx="22"/>
+            <g transform="translate(23.3334, 28.6668)" id="Path">
+                <path d="M0,0 L14.66685,0 C20.53359,0 25.33365,4.80006 25.33365,10.6668 L25.33365,42.6672 C22.40028,41.06718 18.6669,40.0005 14.66685,40.0005 L0,40.0005 L0,0 Z" fill="#000000"/>
+                <path d="M53.334,0 L38.66715,0 C32.80041,0 28.00035,4.80006 28.00035,10.6668 L28.00035,42.6672 C30.93372,41.06718 34.6671,40.0005 38.66715,40.0005 L53.334,40.0005 L53.334,0 Z" fill="#000000"/>
+                <line x1="26.667" y1="0" x2="26.667" y2="42.6672" stroke="#FCFF20" stroke-width="3.73338" fill="#FCFF20" stroke-linecap="round"/>
+            </g>
+        </g>
+    </g>
+</svg>

@@ -14696,7 +14696,6 @@ const Kp = ({
                       {
                         ref: St,
                         style: {
-                          fontFamily: "'Courier Prime', 'American Typewriter', 'Courier New', 'Nimbus Mono PS', Courier, monospace",
                           fontSize: D,
                           lineHeight: 1.18,
                           letterSpacing: "0.025em",

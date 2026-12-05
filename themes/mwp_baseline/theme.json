@@ -96,9 +96,9 @@
       "fluid": true,
       "fontFamilies": [
         {
-          "name": "Typewriter",
+          "name": "Inter",
           "slug": "google-sans-flex",
-          "fontFamily": "\"Courier Prime\", \"Courier New\", Courier, \"Lucida Typewriter\", monospace"
+          "fontFamily": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
         },
         {
           "name": "Google Sans Code",
