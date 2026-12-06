@@ -1,0 +1,179 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": {
+      "contentSize": "780px",
+      "wideSize": "1280px"
+    },
+    "color": {
+      "defaultPalette": false,
+      "palette": [
+        {
+          "slug": "blueberry-1",
+          "color": "#3858e9",
+          "name": "Blueberry"
+        },
+        {
+          "slug": "deep-blueberry",
+          "color": "#213fd4",
+          "name": "Deep Blueberry"
+        },
+        {
+          "slug": "dark-blueberry",
+          "color": "#0828bb",
+          "name": "Dark Blueberry"
+        },
+        {
+          "slug": "blueberry-3",
+          "color": "#c7d1ff",
+          "name": "Blueberry Tint"
+        },
+        {
+          "slug": "blueberry-4",
+          "color": "#eff2ff",
+          "name": "Blueberry Surface"
+        },
+        {
+          "slug": "charcoal-1",
+          "color": "#1e1e1e",
+          "name": "Charcoal 1"
+        },
+        {
+          "slug": "charcoal-2",
+          "color": "#23282d",
+          "name": "Charcoal 2"
+        },
+        {
+          "slug": "charcoal-3",
+          "color": "#40464d",
+          "name": "Charcoal 3"
+        },
+        {
+          "slug": "charcoal-4",
+          "color": "#656a71",
+          "name": "Charcoal 4"
+        },
+        {
+          "slug": "light-grey-1",
+          "color": "#d9d9d9",
+          "name": "Light Grey 1"
+        },
+        {
+          "slug": "light-grey-2",
+          "color": "#f6f6f6",
+          "name": "Light Grey 2"
+        },
+        {
+          "slug": "white",
+          "color": "#ffffff",
+          "name": "White"
+        },
+        {
+          "slug": "emerald",
+          "color": "#00a32a",
+          "name": "Conformance Emerald"
+        }
+      ]
+    },
+    "typography": {
+      "defaultFontSizes": false,
+      "fontFamilies": [
+        {
+          "fontFamily": "'EB Garamond', Georgia, 'Times New Roman', serif",
+          "slug": "eb-garamond",
+          "name": "EB Garamond"
+        },
+        {
+          "fontFamily": "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          "slug": "inter",
+          "name": "Inter"
+        },
+        {
+          "fontFamily": "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+          "slug": "monospace",
+          "name": "IBM Plex Mono"
+        }
+      ],
+      "fontSizes": [
+        {
+          "slug": "small",
+          "size": "14px",
+          "name": "Small"
+        },
+        {
+          "slug": "normal",
+          "size": "16px",
+          "name": "Normal"
+        },
+        {
+          "slug": "medium",
+          "size": "20px",
+          "name": "Medium"
+        },
+        {
+          "slug": "heading-4",
+          "size": "30px",
+          "name": "Heading 4"
+        },
+        {
+          "slug": "heading-3",
+          "size": "36px",
+          "name": "Heading 3"
+        },
+        {
+          "slug": "heading-2",
+          "size": "clamp(28.836px, 1.802rem + ((1vw - 3.2px) * 2.52), 50px)",
+          "name": "Heading 2"
+        },
+        {
+          "slug": "heading-1",
+          "size": "clamp(42px, 5vw, 70px)",
+          "name": "Heading 1"
+        },
+        {
+          "slug": "heading-cta",
+          "size": "clamp(48px, 8vw, 120px)",
+          "name": "Heading CTA"
+        }
+      ]
+    },
+    "spacing": {
+      "units": ["px", "rem", "em", "%", "vw"]
+    }
+  },
+  "styles": {
+    "color": {
+      "background": "var(--wp--preset--color--white)",
+      "text": "var(--wp--preset--color--charcoal-1)"
+    },
+    "typography": {
+      "fontFamily": "var(--wp--preset--font-family--inter)",
+      "fontSize": "var(--wp--preset--font-size--normal)",
+      "lineHeight": "1.6"
+    },
+    "elements": {
+      "link": {
+        "color": {
+          "text": "var(--wp--preset--color--blueberry-1)"
+        },
+        ":hover": {
+          "color": {
+            "text": "var(--wp--preset--color--deep-blueberry)"
+          }
+        }
+      },
+      "heading": {
+        "color": {
+          "text": "var(--wp--preset--color--charcoal-1)"
+        },
+        "typography": {
+          "fontFamily": "var(--wp--preset--font-family--eb-garamond)",
+          "fontWeight": "400",
+          "lineHeight": "1.15"
+        }
+      }
+    }
+  }
+}
