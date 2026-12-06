@@ -1,70 +1,8 @@
 /**
- * Reads Theme Interactive Shelf & Community Feed
+ * Reads Theme Community Feed & Interactions
  */
 (function () {
   'use strict';
-
-  var STORAGE_KEY = 'mwp_reads_shelves_v1';
-
-  function loadShelves() {
-    try {
-      return JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function saveShelves(data) {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (e) {
-      // Ignore storage errors in restricted contexts.
-    }
-  }
-
-  function initShelfButtons() {
-    var shelves = loadShelves();
-    var buttons = document.querySelectorAll('[data-reads-shelf-btn]');
-
-    buttons.forEach(function (btn) {
-      var bookId = btn.getAttribute('data-book-id');
-      if (bookId && shelves[bookId]) {
-        btn.classList.add('is-shelved');
-        btn.textContent = shelves[bookId];
-        btn.setAttribute('aria-pressed', 'true');
-      }
-
-      btn.addEventListener('click', function () {
-        if (!bookId) {
-          return;
-        }
-        var current = shelves[bookId] || '';
-        var next = '';
-        if (!current) {
-          next = 'Want to Read';
-        } else if (current === 'Want to Read') {
-          next = 'Currently Reading';
-        } else if (current === 'Currently Reading') {
-          next = 'Read';
-        } else {
-          next = '';
-        }
-
-        if (next) {
-          shelves[bookId] = next;
-          btn.classList.add('is-shelved');
-          btn.textContent = next;
-          btn.setAttribute('aria-pressed', 'true');
-        } else {
-          delete shelves[bookId];
-          btn.classList.remove('is-shelved');
-          btn.textContent = 'Want to Read';
-          btn.setAttribute('aria-pressed', 'false');
-        }
-        saveShelves(shelves);
-      });
-    });
-  }
 
   function initFeedTabs() {
     var tabs = document.querySelectorAll('[data-reads-tab]');
@@ -153,7 +91,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    initShelfButtons();
     initFeedTabs();
     initLikeButtons();
     initShareButtons();

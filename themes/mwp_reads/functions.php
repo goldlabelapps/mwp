@@ -238,7 +238,6 @@ add_shortcode('mwp_reads_sidebar_left', static function (): string {
         <ul class="reads-shelf-list">
           <li><a href="<?php echo esc_url(home_url('/books/')); ?>">All Modern Books</a><span class="reads-shelf-count"><?php echo count($books); ?></span></li>
           <li><a href="<?php echo esc_url(home_url('/books/')); ?>">Currently Reading</a><span class="reads-shelf-count">2</span></li>
-          <li><a href="<?php echo esc_url(home_url('/books/')); ?>">Want to Read</a><span class="reads-shelf-count">11</span></li>
           <li><a href="<?php echo esc_url(home_url('/books/')); ?>">Engineering &amp; AI</a><span class="reads-shelf-count">3</span></li>
           <li><a href="<?php echo esc_url(home_url('/books/')); ?>">Fintech &amp; Caregiving</a><span class="reads-shelf-count">2</span></li>
         </ul>
@@ -433,7 +432,6 @@ add_shortcode('mwp_reads_feed', static function (): string {
               <?php echo mwp_reads_stars_html($item['rating']); ?>
               <p class="reads-update__quote"><?php echo esc_html($item['quote']); ?></p>
               <div class="reads-update__actions">
-                <button type="button" class="reads-btn" data-reads-shelf-btn data-book-id="<?php echo esc_attr((string) $book->ID); ?>" aria-pressed="false">Want to Read</button>
                 <button type="button" class="reads-btn reads-btn--ghost" data-reads-like-btn aria-pressed="false">
                   Like (<span data-reads-like-count><?php echo (int) $item['likes']; ?></span>)
                 </button>
@@ -694,7 +692,6 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
       <div>
         <img class="reads-book-hero__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($title . ' cover'); ?>" />
         <div style="margin-top:0.85rem;display:flex;flex-direction:column;gap:0.5rem;">
-          <button type="button" class="reads-btn" data-reads-shelf-btn data-book-id="<?php echo esc_attr((string) $post_id); ?>" aria-pressed="false">Want to Read</button>
           <?php if ($amazon) : ?>
             <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($amazon); ?>" target="_blank" rel="noopener noreferrer">View on Amazon UK</a>
           <?php endif; ?>
