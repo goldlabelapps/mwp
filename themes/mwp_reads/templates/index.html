@@ -1,0 +1,44 @@
+<!-- wp:template-part {"slug":"header","tagName":"div"} /-->
+
+<main id="main-content" tabindex="-1">
+  <div class="reads-single-wrap">
+    <section aria-label="Archive results">
+      <div class="reads-panel">
+        <!-- wp:query-title {"type":"archive","level":1,"style":{"typography":{"fontFamily":"var:preset|font-family|serif","fontSize":"1.75rem"}}} /-->
+      </div>
+
+      <!-- wp:query {"queryId":1,"query":{"perPage":12,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"date","inherit":true}} -->
+      <div class="wp-block-query">
+        <!-- wp:post-template -->
+          <article class="reads-update">
+            <div class="reads-update__body">
+              <!-- wp:post-featured-image {"isLink":true,"width":"90px","height":"130px","style":{"border":{"radius":"3px"}}} /-->
+              <div style="flex:1;min-width:0;">
+                <!-- wp:post-title {"isLink":true,"level":2,"style":{"typography":{"fontFamily":"var:preset|font-family|serif","fontSize":"1.25rem"},"spacing":{"margin":{"top":"0","bottom":"0.35rem"}}}} /-->
+                <!-- wp:post-date {"style":{"typography":{"fontSize":"0.8125rem"},"color":{"text":"var:preset|color|muted"}}} /-->
+                <!-- wp:post-excerpt {"moreText":"Read more"} /-->
+              </div>
+            </div>
+          </article>
+        <!-- /wp:post-template -->
+
+        <!-- wp:query-pagination {"layout":{"type":"flex","justifyContent":"space-between"}} -->
+          <!-- wp:query-pagination-previous /-->
+          <!-- wp:query-pagination-numbers /-->
+          <!-- wp:query-pagination-next /-->
+        <!-- /wp:query-pagination -->
+
+        <!-- wp:query-no-results -->
+          <div class="reads-panel">
+            <p>No books or articles matched your query.</p>
+          </div>
+        <!-- /wp:query-no-results -->
+      </div>
+      <!-- /wp:query -->
+    </section>
+
+    <!-- wp:shortcode -->[mwp_reads_sidebar_ads]<!-- /wp:shortcode -->
+  </div>
+</main>
+
+<!-- wp:template-part {"slug":"footer","tagName":"div"} /-->

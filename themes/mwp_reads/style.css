@@ -1,0 +1,55 @@
+/*
+Theme Name: Reads
+Theme URI: https://modern-publishing.pro/
+Author: Modern Publishing
+Author URI: https://modern-publishing.pro/
+Description: A literary community and book-discovery block theme for Modern Publishing, inspired by classic reader networks and built for WCAG 2.2 AA accessibility.
+Version: 1.0.0
+Requires at least: 6.5
+Tested up to: 7.1.5
+Requires PHP: 8.2
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: mwp_reads
+*/
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--wp--preset--color--parchment, #F4F1EA);
+  color: var(--wp--preset--color--ink, #1E1915);
+  font-family: var(--wp--preset--font-family--sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid #00635D;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 9999;
+  background: #00635D;
+  color: #FFFFFF;
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+  top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
