@@ -675,16 +675,37 @@ final class BookBlockService {
 	 * @return string
 	 */
 	private function render_read_button( int $post_id ): string {
-		$slug       = (string) \get_post_field( 'post_name', $post_id );
-		$title      = (string) \get_the_title( $post_id );
-		$author     = (string) \get_post_meta( $post_id, '_mwp_book_author', true );
-		$pdf_id     = (int) \get_post_meta( $post_id, '_mwp_book_interior_pdf_id', true );
-		$pdf_url    = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
+		$slug     = (string) \get_post_field( 'post_name', $post_id );
+		$title    = (string) \get_the_title( $post_id );
+		$author   = (string) \get_post_meta( $post_id, '_mwp_book_author', true );
+		$pdf_id   = (int) \get_post_meta( $post_id, '_mwp_book_interior_pdf_id', true );
+		$pdf_url  = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
+		$og_id    = (int) \get_post_meta( $post_id, '_mwp_og_image_id', true );
+		$og_url   = $og_id > 0 ? (string) \wp_get_attachment_image_url( $og_id, 'large' ) : '';
+		$cover    = (string) \get_the_post_thumbnail_url( $post_id, 'large' );
+		$icon_url = BookPostTypeService::get_icon_url( $post_id );
+
+		$meta = array(
+			'id'        => $post_id,
+			'slug'      => $slug,
+			'title'     => $title,
+			'subtitle'  => (string) \get_post_meta( $post_id, '_mwp_book_subtitle', true ),
+			'author'    => $author,
+			'publisher' => (string) \get_post_meta( $post_id, '_mwp_book_publisher', true ),
+			'language'  => (string) \get_post_meta( $post_id, '_mwp_book_language', true ),
+			'version'   => (string) \get_post_meta( $post_id, '_mwp_book_version', true ),
+			'year'      => (string) \get_post_meta( $post_id, '_mwp_book_year', true ),
+			'status'    => (string) \get_post_meta( $post_id, '_mwp_book_status', true ),
+			'icon'      => $icon_url,
+			'cover'     => $cover,
+			'ogImage'   => $og_url,
+			'pdfUrl'    => $pdf_url,
+		);
 
 		ob_start();
 		echo $this->render_cta_button_styles(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		?>
-		<button type="button" class="mwp-book-read-btn wp-element-button mwp-book-reader-trigger" data-book-id="<?php echo \esc_attr( (string) $post_id ); ?>" data-book-slug="<?php echo \esc_attr( $slug ); ?>" data-book-title="<?php echo \esc_attr( $title ); ?>" data-book-author="<?php echo \esc_attr( $author ); ?>" data-pdf-url="<?php echo \esc_url( $pdf_url ); ?>">
+		<button type="button" class="mwp-book-read-btn wp-element-button mwp-book-reader-trigger" data-book-id="<?php echo \esc_attr( (string) $post_id ); ?>" data-book-slug="<?php echo \esc_attr( $slug ); ?>" data-book-title="<?php echo \esc_attr( $title ); ?>" data-book-author="<?php echo \esc_attr( $author ); ?>" data-pdf-url="<?php echo \esc_url( $pdf_url ); ?>" data-book-meta="<?php echo \esc_attr( (string) \wp_json_encode( $meta ) ); ?>">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
 				<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
