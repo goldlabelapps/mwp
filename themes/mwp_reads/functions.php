@@ -460,27 +460,46 @@ add_shortcode('mwp_reads_feed', static function (): string {
 });
 
 /**
- * Right Sidebar: Fake Adverts for Modern WordPress + Readers Also Enjoyed.
+ * Right Sidebar: Sponsored Banner + Top 3 Reads.
  */
-add_shortcode('mwp_reads_sidebar_ads', static function (): string {
+add_shortcode('mwp_reads_sidebar_ads', static function ($atts = []): string {
+    $banner = shortcode_atts([
+        'badge'    => 'Sponsored',
+        'title'    => 'Modern WordPress',
+        'subtitle' => 'FSE & PHP 8.2+',
+        'copy'     => 'Stop wrestling with legacy page builders. Build fast, accessible block themes with declarative <code>theme.json</code> tokens and PSR-4 plugins.',
+        'cta_text' => 'Meet Modern WordPress',
+        'cta_url'  => 'https://modern-wordpress.pro',
+    ], is_array($atts) ? $atts : [], 'mwp_reads_sidebar_ads');
+
+    $banner = apply_filters('mwp_reads_sponsored_banner', $banner);
+
     $show_top_reads = !is_singular(['book', 'chapter']);
     $books          = $show_top_reads ? mwp_reads_get_books(5) : [];
 
     ob_start();
     ?>
-    <aside class="reads-col-right" aria-label="Sponsored Modern WordPress notices and recommendations">
+    <aside class="reads-col-right" aria-label="Sponsored notices and recommendations">
       <div class="reads-ad">
-        <div class="reads-ad__tag">
-          <span class="reads-ad__badge">Sponsored</span>
-        </div>
+        <?php if (!empty($banner['badge'])) : ?>
+          <div class="reads-ad__tag">
+            <span class="reads-ad__badge"><?php echo esc_html((string) $banner['badge']); ?></span>
+          </div>
+        <?php endif; ?>
         <div class="reads-ad__hero">
           <div>
-            <h3 class="reads-ad__title">Modern WordPress</h3>
-            <p class="reads-ad__subtitle">Engineering-first FSE &amp; PHP 8.2+</p>
+            <h3 class="reads-ad__title"><?php echo esc_html((string) $banner['title']); ?></h3>
+            <?php if (!empty($banner['subtitle'])) : ?>
+              <p class="reads-ad__subtitle"><?php echo esc_html((string) $banner['subtitle']); ?></p>
+            <?php endif; ?>
           </div>
         </div>
-        <p class="reads-ad__copy">Stop wrestling with legacy page builders. Build fast, accessible block themes with declarative <code>theme.json</code> tokens and PSR-4 plugins.</p>
-        <a class="reads-ad__cta reads-ad__cta--full" href="https://modern-wordpress.pro" target="_blank" rel="noopener noreferrer">Meet Modern WordPress</a>
+        <?php if (!empty($banner['copy'])) : ?>
+          <p class="reads-ad__copy"><?php echo wp_kses_post((string) $banner['copy']); ?></p>
+        <?php endif; ?>
+        <?php if (!empty($banner['cta_url']) && !empty($banner['cta_text'])) : ?>
+          <a class="reads-ad__cta reads-ad__cta--full" href="<?php echo esc_url((string) $banner['cta_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string) $banner['cta_text']); ?></a>
+        <?php endif; ?>
       </div>
 
       <?php if ($show_top_reads && !empty($books)) : ?>
@@ -631,6 +650,33 @@ add_shortcode('mwp_reads_chapter_book_header', static function (): string {
 });
 
 /**
+ * Render the "Read" button that launches the MWP Reader modal for a book.
+ */
+function mwp_reads_read_button_html(int $book_id): string {
+    if ($book_id <= 0) {
+        return '';
+    }
+
+    $slug    = (string) get_post_field('post_name', $book_id);
+    $title   = (string) get_the_title($book_id);
+    $author  = (string) get_post_meta($book_id, '_mwp_book_author', true) ?: 'Modern Publishing';
+    $pdf_id  = (int) get_post_meta($book_id, '_mwp_book_interior_pdf_id', true);
+    $pdf_url = $pdf_id > 0 ? (string) wp_get_attachment_url($pdf_id) : '';
+
+    ob_start();
+    ?>
+    <button type="button" class="reads-btn mwp-book-reader-trigger" data-book-id="<?php echo esc_attr((string) $book_id); ?>" data-book-slug="<?php echo esc_attr($slug); ?>" data-book-title="<?php echo esc_attr($title); ?>" data-book-author="<?php echo esc_attr($author); ?>" data-pdf-url="<?php echo esc_url($pdf_url); ?>">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+      </svg>
+      Read
+    </button>
+    <?php
+    return (string) ob_get_clean();
+}
+
+/**
  * Render the GitHub ("Code") and Share buttons used on book and chapter sidebars.
  */
 function mwp_reads_repo_and_share_buttons_html(string $repo, string $share_url, string $share_title): string
@@ -662,7 +708,7 @@ function mwp_reads_repo_and_share_buttons_html(string $repo, string $share_url, 
 }
 
 /**
- * Chapter Sidebar Actions: GitHub ("Code") and Share buttons under the chapter cover art.
+ * Chapter Sidebar Actions: Read, GitHub ("Code"), and Share buttons under the chapter cover art.
  */
 add_shortcode('mwp_reads_chapter_actions', static function (): string {
     $chapter_id = get_queried_object_id();
@@ -678,6 +724,7 @@ add_shortcode('mwp_reads_chapter_actions', static function (): string {
     ob_start();
     ?>
     <div style="margin-bottom:1rem;display:flex;flex-direction:column;gap:0.5rem;">
+      <?php echo mwp_reads_read_button_html($book_id); ?>
       <?php echo mwp_reads_repo_and_share_buttons_html($repo, $chapter_url, $title); ?>
     </div>
     <?php
@@ -685,7 +732,7 @@ add_shortcode('mwp_reads_chapter_actions', static function (): string {
 });
 
 /**
- * Book Sidebar Actions: Amazon UK, GitHub ("Code"), and Share buttons under the book cover art.
+ * Book Sidebar Actions: Read, Amazon UK, GitHub ("Code"), and Share buttons under the book cover art.
  */
 add_shortcode('mwp_reads_book_actions', static function (): string {
     $post_id = get_queried_object_id();
@@ -701,6 +748,7 @@ add_shortcode('mwp_reads_book_actions', static function (): string {
     ob_start();
     ?>
     <div style="margin-bottom:1rem;display:flex;flex-direction:column;gap:0.5rem;">
+      <?php echo mwp_reads_read_button_html($post_id); ?>
       <?php if ($amazon) : ?>
         <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($amazon); ?>" target="_blank" rel="noopener noreferrer">View on Amazon UK</a>
       <?php endif; ?>
@@ -734,7 +782,7 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
         <p class="reads-book-hero__subtitle"><?php echo esc_html($subtitle); ?></p>
       <?php endif; ?>
       <p class="reads-book-hero__author">by <strong><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></strong> · <?php echo esc_html($year); ?><?php echo $version ? ' · v' . esc_html($version) : ''; ?></p>
-      <div style="margin-bottom:1rem;"><?php echo mwp_reads_stars_html(5); ?> <span style="font-size:0.8125rem;color:#59524C;">(128 ratings · 34 reviews)</span></div>
+      <div style="margin-bottom:1rem;"><?php echo mwp_reads_stars_html(5); ?></div>
 
       <div class="reads-book-content">
         <?php echo apply_filters('the_content', get_post_field('post_content', $post_id)); ?>
