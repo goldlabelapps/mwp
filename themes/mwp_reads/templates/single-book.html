@@ -1,11 +1,18 @@
 <!-- wp:template-part {"slug":"header","tagName":"div"} /-->
 
 <main id="main-content" tabindex="-1">
-  <div class="reads-single-wrap">
-    <div>
+  <div class="reads-single-wrap reads-single-wrap--chapter">
+    <div class="reads-chapter-main">
       <!-- wp:shortcode -->[mwp_reads_book_detail]<!-- /wp:shortcode -->
     </div>
-    <!-- wp:shortcode -->[mwp_reads_sidebar_ads]<!-- /wp:shortcode -->
+
+    <div class="reads-col-right">
+      <div class="reads-chapter-cover">
+        <!-- wp:post-featured-image {"style":{"border":{"radius":"4px"}}} /-->
+      </div>
+      <!-- wp:shortcode -->[mwp_reads_book_actions]<!-- /wp:shortcode -->
+      <!-- wp:shortcode -->[mwp_reads_sidebar_ads]<!-- /wp:shortcode -->
+    </div>
   </div>
 </main>
 

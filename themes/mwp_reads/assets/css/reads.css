@@ -159,7 +159,11 @@
 .reads-grid > br,
 .reads-grid > p:empty,
 .reads-single-wrap > br,
-.reads-single-wrap > p:empty {
+.reads-single-wrap > p:empty,
+.reads-shelf-item > br,
+.reads-shelf-item > p:empty,
+.reads-mini-book > div > br,
+.reads-mini-book > div > p:empty {
   display: none;
 }
 
@@ -303,14 +307,22 @@
   flex-shrink: 0;
 }
 
+.reads-mini-book > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
 .reads-mini-book__title {
   font-family: Georgia, serif;
   font-size: 0.875rem;
   font-weight: 700;
+  line-height: 1.15;
   color: #1E1915;
   text-decoration: none;
   display: block;
-  margin-bottom: 0.15rem;
+  margin: 0;
 }
 
 .reads-mini-book__title:hover {
@@ -320,8 +332,14 @@
 
 .reads-mini-book__author {
   font-size: 0.8125rem;
+  line-height: 1.15;
   color: #59524C;
-  margin: 0 0 0.35rem;
+  margin: 0 !important;
+}
+
+.reads-mini-book .reads-stars {
+  line-height: 1;
+  margin: 0;
 }
 
 /* Bookshelves List */
@@ -438,7 +456,8 @@
 .reads-shelf-item__author {
   font-size: 0.75rem;
   color: #59524C;
-  margin: 0.15rem 0 0;
+  margin: auto 0 0;
+  padding-top: 0.25rem;
 }
 
 /* Feed Filters */
@@ -702,31 +721,60 @@
   color: #FFFFFF;
 }
 
-/* Sponsored Modern WordPress Adverts (Goodreads-style Placements) */
+/* Sponsored Modern WordPress Adverts (styled after modern-wordpress.pro) */
 .reads-ad {
-  background-color: #FFFFFF;
-  border: 1px solid #D8D5CC;
-  border-radius: 4px;
-  padding: 0.9rem;
+  background-color: #ffffff;
+  border: 1px solid #d9d9d9;
+  border-left: 4px solid #3858e9;
+  border-radius: 0;
+  padding: 1rem;
   margin-bottom: 1rem;
+  transition: border-color 0.15s ease;
+}
+
+.reads-ad:hover {
+  border-color: #3858e9;
 }
 
 .reads-ad__tag {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.6875rem;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.reads-ad__badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 0;
+  background-color: #eff2ff;
+  color: #213fd4;
+}
+
+.reads-ad__badge:only-child {
+  margin-left: auto;
+}
+
+.reads-ad__brand {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #59524C;
-  margin-bottom: 0.6rem;
+  color: #656a71;
 }
 
 .reads-ad__hero {
   display: flex;
   gap: 0.75rem;
   align-items: center;
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.7rem;
 }
 
 .reads-ad__logo {
@@ -734,40 +782,110 @@
   height: 44px;
   object-fit: contain;
   flex-shrink: 0;
-  filter: invert(1);
+  border-radius: 0;
 }
 
 .reads-ad__cover {
   width: 56px;
   height: 82px;
   object-fit: contain;
-  border-radius: 2px;
+  border-radius: 0;
   flex-shrink: 0;
 }
 
 .reads-ad__title {
-  font-family: Georgia, serif;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #1E1915;
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: #1e1e1e;
   margin: 0 0 0.2rem;
 }
 
+.reads-ad__subtitle {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.75rem;
+  color: #656a71;
+}
+
 .reads-ad__copy {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #40464d;
+  margin: 0 0 0.875rem;
+}
+
+.reads-ad__copy code {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8125rem;
-  line-height: 1.45;
-  color: #423C36;
-  margin: 0 0 0.75rem;
+  background-color: #f6f6f6;
+  color: #1e1e1e;
+  border: 1px solid #d9d9d9;
+  padding: 0.1rem 0.35rem;
+}
+
+.reads-ad__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  border-radius: 0;
+  text-decoration: none;
+  background-color: #3858e9;
+  color: #ffffff;
+  border: 1.5px solid #3858e9;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.reads-ad__cta:hover,
+.reads-ad__cta:focus-visible {
+  background-color: #213fd4;
+  border-color: #213fd4;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.reads-ad__cta:focus-visible {
+  outline: 2px solid #3858e9;
+  outline-offset: 2px;
+}
+
+.reads-ad__cta--full {
+  width: 100%;
 }
 
 .reads-ad--banner {
-  background-color: #F9F8F4;
-  border: 1px solid #C8C3B8;
+  background-color: #f6f6f6;
+  border: 1px solid #d9d9d9;
+  border-left: 4px solid #3858e9;
+  padding: 1.125rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1.25rem;
   flex-wrap: wrap;
+}
+
+.reads-ad--banner .reads-ad__hero {
+  margin-bottom: 0;
+  flex: 1 1 260px;
+}
+
+.reads-ad--banner .reads-ad__tag {
+  margin-bottom: 0.3rem;
+}
+
+.reads-ad--banner .reads-ad__copy {
+  margin-bottom: 0;
 }
 
 /* Single Book & Single Post Layouts */
@@ -786,12 +904,30 @@
   min-width: 0;
 }
 
+.reads-single-wrap--chapter {
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+.reads-single-wrap--chapter > .reads-chapter-main {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.reads-single-wrap--chapter > .reads-col-right {
+  grid-column: 1;
+  grid-row: 1;
+}
+
 @media (max-width: 900px) {
   .reads-single-wrap {
     grid-template-columns: minmax(0, 1fr);
   }
-  .reads-single-wrap > .reads-col-right {
+  .reads-single-wrap > .reads-col-right,
+  .reads-single-wrap--chapter > .reads-chapter-main,
+  .reads-single-wrap--chapter > .reads-col-right {
     grid-column: 1;
+    grid-row: auto;
   }
 }
 
@@ -911,12 +1047,19 @@
   background-color: #FFFFFF;
   border: 1px solid #D8D5CC;
   border-radius: 4px;
-  padding: 0.9rem;
+  padding: 0;
+  overflow: hidden;
   margin-bottom: 1rem;
 }
 
 .reads-chapter-cover .wp-block-post-featured-image {
   margin: 0;
+}
+
+.reads-chapter-cover .wp-block-post-featured-image img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* Reads Theme Share Bar */
