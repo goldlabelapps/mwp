@@ -52,21 +52,18 @@ $footer_html = do_blocks('<!-- wp:template-part {"slug":"footer","tagName":"div"
                 $year     = (string) get_post_meta($book->ID, '_mwp_book_year', true) ?: get_the_date('Y', $book);
                 $book_url = get_permalink($book->ID);
                 ?>
-              <article class="reads-update" style="margin-bottom:1rem;">
-                <div class="reads-update__body">
-                  <a href="<?php echo esc_url($book_url); ?>">
-                    <img class="reads-update__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($book->post_title . ' cover'); ?>" loading="lazy" />
-                  </a>
+              <a class="reads-book-card" href="<?php echo esc_url($book_url); ?>">
+                <div class="reads-update__body reads-book-card__body">
+                  <img class="reads-update__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($book->post_title . ' cover'); ?>" loading="lazy" />
                   <div style="flex:1;min-width:0;">
-                    <a class="reads-update__book-title" href="<?php echo esc_url($book_url); ?>"><?php echo esc_html($book->post_title); ?></a>
+                    <span class="reads-update__book-title reads-book-card__title"><?php echo esc_html($book->post_title); ?></span>
                     <?php if ('' !== $subtitle) : ?>
                       <p style="margin:0.25rem 0 0.5rem;color:#59524C;font-size:0.875rem;"><?php echo esc_html($subtitle); ?></p>
                     <?php endif; ?>
-                    <p style="margin:0 0 0.75rem;font-size:0.8125rem;color:#59524C;"><?php echo esc_html($year); ?></p>
-                    <a class="reads-btn reads-btn--primary" href="<?php echo esc_url($book_url); ?>">Read Book</a>
+                    <p style="margin:0;font-size:0.8125rem;color:#59524C;"><?php echo esc_html($year); ?></p>
                   </div>
                 </div>
-              </article>
+              </a>
             <?php endforeach; ?>
           <?php endif; ?>
         </section>

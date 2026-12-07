@@ -145,6 +145,15 @@
 				},
 				__nextHasNoMarginBottom: true,
 			} ),
+			el( TextControl, {
+				label: __( 'GitHub Repo', 'mwp-publishing' ),
+				type: 'url',
+				value: meta._mwp_book_repo || '',
+				onChange: function ( val ) {
+					updateMeta( '_mwp_book_repo', val );
+				},
+				__nextHasNoMarginBottom: true,
+			} ),
 			el(
 				'div',
 				{ style: { marginBottom: '16px' } },

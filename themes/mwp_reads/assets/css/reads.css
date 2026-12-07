@@ -562,6 +562,60 @@
   text-decoration: underline;
 }
 
+/* Clickable Author Archive Book Card */
+.reads-book-card {
+  display: block;
+  background-color: #FFFFFF;
+  border: 1px solid #D8D5CC;
+  border-radius: 4px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease, background-color 0.16s ease;
+}
+
+.reads-book-card:last-child {
+  margin-bottom: 0;
+}
+
+.reads-book-card:hover {
+  border-color: #00635D;
+  background-color: #FDFCF9;
+  box-shadow: 0 3px 10px rgba(30, 25, 21, 0.08);
+  transform: translateY(-1px);
+}
+
+.reads-book-card:hover .reads-book-card__title {
+  color: #00635D;
+  text-decoration: underline;
+}
+
+.reads-book-card:active {
+  transform: translateY(0);
+  background-color: #F4F1EA;
+  box-shadow: 0 1px 3px rgba(30, 25, 21, 0.08);
+  border-color: #004E49;
+}
+
+.reads-book-card:focus-visible {
+  outline: 2px solid #00635D;
+  outline-offset: 2px;
+}
+
+.reads-book-card__body {
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.reads-book-card:hover .reads-book-card__body {
+  background-color: #F4F2EC;
+  border-color: #DFDBD0;
+}
+
+.reads-book-card:active .reads-book-card__body {
+  background-color: #ECE9DF;
+}
+
 .reads-update__author {
   font-size: 0.8125rem;
   color: #59524C;

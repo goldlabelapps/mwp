@@ -217,6 +217,30 @@ add_shortcode('mwp_reads_sidebar_left', static function (): string {
       <?php // echo mwp_reads_reading_challenge_html(); ?>
 
       <section class="reads-panel">
+        <h2 class="reads-section-title">Topics</h2>
+        <?php
+        $topics = get_tags([
+            'orderby'    => 'count',
+            'order'      => 'DESC',
+            'number'     => 5,
+            'hide_empty' => false,
+        ]);
+        ?>
+        <?php if (!empty($topics) && !is_wp_error($topics)) : ?>
+          <ul class="reads-shelf-list">
+            <?php foreach ($topics as $topic) :
+                $topic_url = get_tag_link($topic);
+                if (is_wp_error($topic_url)) {
+                    continue;
+                }
+                ?>
+              <li><a href="<?php echo esc_url($topic_url); ?>"><?php echo esc_html($topic->name); ?></a><span class="reads-shelf-count"><?php echo esc_html((string) $topic->count); ?></span></li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+      </section>
+
+      <section class="reads-panel">
         <h2 class="reads-section-title">Currently Reading</h2>
         <?php foreach (array_slice($books, 0, 2) as $index => $book) :
             $cover  = get_the_post_thumbnail_url($book->ID, 'medium') ?: mwp_reads_asset_url('images/older_avatar.jpg');
@@ -237,16 +261,6 @@ add_shortcode('mwp_reads_sidebar_left', static function (): string {
             </div>
           </div>
         <?php endforeach; ?>
-      </section>
-
-      <section class="reads-panel">
-        <h2 class="reads-section-title">Bookshelves</h2>
-        <ul class="reads-shelf-list">
-          <li><a href="<?php echo esc_url(home_url('/books/')); ?>">All Modern Books</a><span class="reads-shelf-count"><?php echo count($books); ?></span></li>
-          <li><a href="<?php echo esc_url(home_url('/books/')); ?>">Currently Reading</a><span class="reads-shelf-count">2</span></li>
-          <li><a href="<?php echo esc_url(home_url('/books/')); ?>">Engineering &amp; AI</a><span class="reads-shelf-count">3</span></li>
-          <li><a href="<?php echo esc_url(home_url('/books/')); ?>">Fintech &amp; Caregiving</a><span class="reads-shelf-count">2</span></li>
-        </ul>
       </section>
 
     </aside>
@@ -302,8 +316,8 @@ add_shortcode('mwp_reads_feed', static function (): string {
             'comments' => 14,
         ],
         [
-            'reader'   => 'Grace Reader Circle',
-            'avatar'   => mwp_reads_asset_url('images/older_avatar.jpg'),
+            'reader'   => 'Grace Liang',
+            'avatar'   => mwp_reads_asset_url('images/grace_liang_author.jpg'),
             'action'   => 'reviewed',
             'time'     => '4 hours ago',
             'type'     => 'review',
@@ -467,7 +481,7 @@ add_shortcode('mwp_reads_sidebar_ads', static function (): string {
           </div>
         </div>
         <p class="reads-ad__copy">Stop wrestling with legacy page builders. Build fast, accessible block themes with declarative <code>theme.json</code> tokens and PSR-4 plugins.</p>
-        <a class="reads-btn" style="width:100%;" href="https://modern-wordpress.pro" target="_blank" rel="noopener noreferrer">Meet Modern WordPress</a>
+        <a class="reads-btn reads-btn--secondary" style="width:100%;" href="https://modern-wordpress.pro" target="_blank" rel="noopener noreferrer">Meet Modern WordPress</a>
       </div>
 
       <section class="reads-panel">
@@ -641,6 +655,7 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
     $year         = (string) get_post_meta($post_id, '_mwp_book_year', true) ?: '2026';
     $version      = (string) get_post_meta($post_id, '_mwp_book_version', true);
     $amazon       = (string) get_post_meta($post_id, '_mwp_book_amazon_url', true);
+    $repo         = (string) get_post_meta($post_id, '_mwp_book_repo', true);
     $toc_chapters = mwp_reads_resolve_book_toc($post_id);
     $book_url     = get_permalink($post_id);
 
@@ -653,7 +668,24 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
           <?php if ($amazon) : ?>
             <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($amazon); ?>" target="_blank" rel="noopener noreferrer">View on Amazon UK</a>
           <?php endif; ?>
-          <button type="button" class="reads-btn reads-btn--ghost" data-reads-share-btn data-share-url="<?php echo esc_url($book_url); ?>" data-share-title="<?php echo esc_attr($title); ?>">Share Book (OG)</button>
+          <?php if ($repo) : ?>
+            <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($repo); ?>" target="_blank" rel="noopener noreferrer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+              </svg>
+              Code
+            </a>
+          <?php endif; ?>
+          <button type="button" class="reads-btn reads-btn--secondary" data-reads-share-btn data-share-url="<?php echo esc_url($book_url); ?>" data-share-title="<?php echo esc_attr($title); ?>">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            Share
+          </button>
         </div>
       </div>
 
