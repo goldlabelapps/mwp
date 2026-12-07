@@ -280,7 +280,7 @@ function ensure_taxonomy_pages(): void {
 		\wp_insert_post(
 			[
 				'post_type'    => 'page',
-				'post_title'   => 'Categories',
+				'post_title'   => 'Tags',
 				'post_name'    => 'categories',
 				'post_status'  => 'publish',
 				'post_content' => '<!-- wp:paragraph {"style":{"typography":{"fontSize":"1.125rem"}},"color":{"text":"var:preset|color|contrast-secondary"}} -->
@@ -853,7 +853,7 @@ function get_govuk_breadcrumbs_html(): string {
 		}
 	} elseif ( \is_category() ) {
 		$crumbs[] = [
-			'title' => \esc_html__( 'Categories', 'mwp_govmint' ),
+			'title' => \esc_html__( 'Tags', 'mwp_govmint' ),
 			'url'   => \function_exists( 'home_url' ) ? \home_url( '/categories/' ) : '/categories/',
 		];
 

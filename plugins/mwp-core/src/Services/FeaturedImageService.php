@@ -292,6 +292,15 @@ final class FeaturedImageService {
 	}
 
 	/**
+	 * Determine if fallback featured images are enabled when a post has no thumbnail.
+	 *
+	 * @return bool
+	 */
+	public function is_fallback_enabled(): bool {
+		return (bool) \apply_filters( 'mwp_featured_image_fallback_enabled', true );
+	}
+
+	/**
 	 * Filter the core/post-featured-image block content.
 	 *
 	 * If the post has no featured image, inject a randomised WebP fallback.
@@ -310,6 +319,10 @@ final class FeaturedImageService {
 		if ( ! empty( trim( $block_content ) ) ) {
 			$this->rendered = true;
 			return $block_content;
+		}
+
+		if ( ! $this->is_fallback_enabled() ) {
+			return '';
 		}
 
 		$post_id = 0;
@@ -381,6 +394,10 @@ final class FeaturedImageService {
 			return $html;
 		}
 
+		if ( ! $this->is_fallback_enabled() ) {
+			return '';
+		}
+
 		$fallback = $this->get_random_fallback_image( $post_id );
 		$alt      = \get_the_title( $post_id );
 		if ( empty( $alt ) ) {
@@ -417,16 +434,19 @@ final class FeaturedImageService {
 		}
 
 		$post_id = (int) \get_the_ID();
-		$this->rendered = true;
 
 		if ( \has_post_thumbnail( $post_id ) ) {
-			$image_html = (string) \get_the_post_thumbnail(
+			$this->rendered = true;
+			$image_html     = (string) \get_the_post_thumbnail(
 				$post_id,
 				'full',
 				array( 'class' => 'attachment-post-thumbnail size-post-thumbnail wp-post-image' )
 			);
+		} elseif ( ! $this->is_fallback_enabled() ) {
+			return $content;
 		} else {
-			$fallback   = $this->get_random_fallback_image( $post_id );
+			$this->rendered = true;
+			$fallback       = $this->get_random_fallback_image( $post_id );
 			$alt        = \get_the_title( $post_id );
 			if ( empty( $alt ) ) {
 				$alt = (string) $fallback['alt'];

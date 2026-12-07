@@ -1,0 +1,152 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "useRootPaddingAwareAlignments": true,
+    "layout": {
+      "contentSize": "820px",
+      "wideSize": "1200px"
+    },
+    "color": {
+      "defaultPalette": false,
+      "palette": [
+        {
+          "slug": "parchment",
+          "color": "#F4F1EA",
+          "name": "Parchment"
+        },
+        {
+          "slug": "paper",
+          "color": "#FFFFFF",
+          "name": "Paper"
+        },
+        {
+          "slug": "cream",
+          "color": "#F9F8F4",
+          "name": "Warm Cream"
+        },
+        {
+          "slug": "sand",
+          "color": "#D8D5CC",
+          "name": "Sand Border"
+        },
+        {
+          "slug": "ink",
+          "color": "#1E1915",
+          "name": "Espresso Ink"
+        },
+        {
+          "slug": "muted",
+          "color": "#59524C",
+          "name": "Muted Ink"
+        },
+        {
+          "slug": "teal",
+          "color": "#00635D",
+          "name": "Literary Teal"
+        },
+        {
+          "slug": "teal-hover",
+          "color": "#004D48",
+          "name": "Teal Hover"
+        },
+        {
+          "slug": "amber",
+          "color": "#B45309",
+          "name": "Rating Amber"
+        },
+        {
+          "slug": "terracotta",
+          "color": "#A33B20",
+          "name": "Terracotta"
+        }
+      ]
+    },
+    "typography": {
+      "defaultFontSizes": false,
+      "fontFamilies": [
+        {
+          "fontFamily": "Georgia, \"Charter\", \"Times New Roman\", serif",
+          "slug": "serif",
+          "name": "Literary Serif"
+        },
+        {
+          "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+          "slug": "sans",
+          "name": "Clean Sans"
+        }
+      ],
+      "fontSizes": [
+        { "slug": "small", "size": "0.875rem", "name": "Small" },
+        { "slug": "medium", "size": "1rem", "name": "Medium" },
+        { "slug": "large", "size": "1.25rem", "name": "Large" },
+        { "slug": "x-large", "size": "1.625rem", "name": "Extra Large" },
+        { "slug": "2x-large", "size": "2.125rem", "name": "2X Large" }
+      ]
+    },
+    "spacing": {
+      "units": ["px", "rem", "em", "%"]
+    }
+  },
+  "styles": {
+    "color": {
+      "background": "var(--wp--preset--color--parchment)",
+      "text": "var(--wp--preset--color--ink)"
+    },
+    "typography": {
+      "fontFamily": "var(--wp--preset--font-family--sans)",
+      "fontSize": "var(--wp--preset--font-size--medium)",
+      "lineHeight": "1.6"
+    },
+    "elements": {
+      "link": {
+        "color": {
+          "text": "var(--wp--preset--color--teal)"
+        },
+        ":hover": {
+          "color": {
+            "text": "var(--wp--preset--color--teal-hover)"
+          }
+        }
+      },
+      "heading": {
+        "typography": {
+          "fontFamily": "var(--wp--preset--font-family--serif)",
+          "fontWeight": "700",
+          "lineHeight": "1.25"
+        },
+        "color": {
+          "text": "var(--wp--preset--color--ink)"
+        }
+      },
+      "button": {
+        "color": {
+          "background": "var(--wp--preset--color--teal)",
+          "text": "var(--wp--preset--color--paper)"
+        },
+        "border": {
+          "radius": "4px"
+        },
+        ":hover": {
+          "color": {
+            "background": "var(--wp--preset--color--teal-hover)",
+            "text": "var(--wp--preset--color--paper)"
+          }
+        }
+      }
+    }
+  },
+  "templateParts": [
+    {
+      "name": "header",
+      "title": "Header",
+      "area": "header"
+    },
+    {
+      "name": "footer",
+      "title": "Footer",
+      "area": "footer"
+    }
+  ]
+}

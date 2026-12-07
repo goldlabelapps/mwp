@@ -228,6 +228,18 @@ final class BookPostTypeService {
 
 		\register_post_meta(
 			self::POST_TYPE,
+			'_mwp_book_repo',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'esc_url_raw',
+				'auth_callback'     => static fn(): bool => \current_user_can( 'edit_posts' ),
+			)
+		);
+
+		\register_post_meta(
+			self::POST_TYPE,
 			'_mwp_book_icon',
 			array(
 				'type'              => 'string',
@@ -346,6 +358,7 @@ final class BookPostTypeService {
 		$chapters_directory = (string) \get_post_meta( $post->ID, '_mwp_book_chapters_directory', true );
 		$chapters_raw       = (string) \get_post_meta( $post->ID, '_mwp_book_chapters', true );
 		$amazon_url         = (string) \get_post_meta( $post->ID, '_mwp_book_amazon_url', true );
+		$repo_url           = (string) \get_post_meta( $post->ID, '_mwp_book_repo', true );
 		$icon_url           = (string) \get_post_meta( $post->ID, '_mwp_book_icon', true );
 		$zero_code_blocks   = (bool) \get_post_meta( $post->ID, '_mwp_book_zero_code_blocks', true );
 		?>
@@ -396,6 +409,10 @@ final class BookPostTypeService {
 				<tr>
 					<th scope="row"><label for="mwp_book_amazon_url"><?php \esc_html_e( 'Amazon URL', 'mwp-publishing' ); ?></label></th>
 					<td><input type="url" id="mwp_book_amazon_url" name="mwp_book_amazon_url" value="<?php echo \esc_attr( $amazon_url ); ?>" class="large-text" placeholder="https://www.amazon.co.uk/..." /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="mwp_book_repo"><?php \esc_html_e( 'GitHub Repo', 'mwp-publishing' ); ?></label></th>
+					<td><input type="url" id="mwp_book_repo" name="mwp_book_repo" value="<?php echo \esc_attr( $repo_url ); ?>" class="large-text" placeholder="https://github.com/..." /></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="mwp_book_icon"><?php \esc_html_e( 'Icon URL (optional)', 'mwp-publishing' ); ?></label></th>
@@ -466,6 +483,15 @@ final class BookPostTypeService {
 				'_mwp_book_amazon_url',
 				\esc_url_raw( (string) \wp_unslash( $_POST['mwp_book_amazon_url'] ) )
 			);
+		}
+
+		if ( isset( $_POST['mwp_book_repo'] ) ) {
+			$repo_url = \esc_url_raw( trim( (string) \wp_unslash( $_POST['mwp_book_repo'] ) ) );
+			if ( '' !== $repo_url ) {
+				\update_post_meta( $post_id, '_mwp_book_repo', $repo_url );
+			} else {
+				\delete_post_meta( $post_id, '_mwp_book_repo' );
+			}
 		}
 
 		if ( isset( $_POST['mwp_book_icon'] ) ) {

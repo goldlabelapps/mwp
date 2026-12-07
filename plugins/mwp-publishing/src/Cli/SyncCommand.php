@@ -145,6 +145,11 @@ final class SyncCommand {
 				\update_post_meta( $post_id, '_mwp_book_amazon_url', \esc_url_raw( $amazon_url ) );
 			}
 
+			$repo_url = (string) ( $meta['repo'] ?? $entry['repo'] ?? '' );
+			if ( '' !== trim( $repo_url ) ) {
+				\update_post_meta( $post_id, '_mwp_book_repo', \esc_url_raw( $repo_url ) );
+			}
+
 			$book_icon = (string) ( $meta['icon'] ?? $entry['icon'] ?? '' );
 			if ( '' !== trim( $book_icon ) ) {
 				\update_post_meta( $post_id, '_mwp_book_icon', \esc_url_raw( $book_icon ) );
