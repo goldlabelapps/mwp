@@ -324,7 +324,7 @@ final class Plugin {
 		}
 
 		$updated = preg_replace(
-			'/(<a\b[^>]*href=["\']\/categories\/["\'][^>]*>)\s*Categories\s*(<\/a>)/i',
+			'/(<a\b[^>]*href=["\']\/categories\/["\'][^>]*>)\s*(?:Categories|Tags)\s*(<\/a>)/i',
 			'$1Authors$2',
 			$block_content,
 			1

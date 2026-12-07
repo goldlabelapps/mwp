@@ -20,8 +20,8 @@ A clean, engineering-first Full Site Editing (FSE) block theme for Modern WordPr
 Every template surfaces connected reading rather than leaving visitors at dead ends:
 
 - **Front Page (`templates/front-page.html`)**: Combines a Charcoal hero with live site metrics, a 4-column Topic Hubs grid, a Featured Engineering Guides grid, and a Core Platform Directory.
-- **Single Posts (`templates/single.html`)**: Displays breadcrumb navigation, reading time, Previous/Next guide cards, and a **Related Content** band querying shared categories/tags alongside Plain English Concepts.
-- **Core Pages (`templates/page.html`)**: Matches page topics to relevant engineering guides and Plain English Concepts.
+- **Single Posts (`templates/single.html`)**: Displays breadcrumb navigation, reading time, Previous/Next guide cards, and a **Related Content** band querying shared categories and tags.
+- **Core Pages (`templates/page.html`)**: Matches page topics to relevant engineering guides and Plain English.
 - **Archives & Search (`templates/archive.html`, `templates/search.html`, `templates/index.html`)**: Provides an accessible topic filter bar, live search form, and cross-topic discovery.
 - **404 (`templates/404.html`)**: Provides search recovery and recommended reading.
 

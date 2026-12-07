@@ -158,9 +158,15 @@
         "color": {
           "text": "var(--wp--preset--color--blueberry-1)"
         },
+        "typography": {
+          "textDecoration": "none"
+        },
         ":hover": {
           "color": {
             "text": "var(--wp--preset--color--deep-blueberry)"
+          },
+          "typography": {
+            "textDecoration": "none"
           }
         }
       },

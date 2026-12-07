@@ -13,6 +13,9 @@ if (!defined('ABSPATH')) {
 
 define('MWP_READS_VERSION', '1.0.3');
 
+require_once __DIR__ . '/inc/community-reviews.php';
+require_once __DIR__ . '/inc/reading-challenge.php';
+
 /**
  * Resolve a theme asset URL with safe encoding for non-ASCII filenames.
  */
@@ -194,21 +197,24 @@ add_shortcode('mwp_reads_sidebar_left', static function (): string {
     ?>
     <aside class="reads-col-left" aria-label="Reading progress and bookshelves">
       <section class="reads-panel">
-        <h2 class="reads-section-title">2026 Reading Challenge</h2>
-        <div class="reads-challenge">
-          <div class="reads-challenge__badge" aria-hidden="true">
-            <span class="reads-challenge__year">2026</span>
-            <span class="reads-challenge__sub">Reads</span>
-          </div>
+        <h2 class="reads-section-title">Featured Authors (2)</h2>
+        <div class="reads-author-row">
+          <img class="reads-author-row__avatar" src="<?php echo esc_url(mwp_reads_asset_url('images/sixsixone.jpeg')); ?>" alt="Chris Dorward avatar" loading="lazy" />
           <div>
-            <p style="margin:0;font-size:0.875rem;"><strong>14 of 24 books</strong> read this year</p>
-            <div class="reads-progress" role="progressbar" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100" aria-label="Reading challenge progress">
-              <div class="reads-progress__bar" style="width:58%"></div>
-            </div>
-            <p style="margin:0;font-size:0.75rem;color:#59524C;">2 books ahead of schedule</p>
+            <p class="reads-author-row__name"><a href="<?php echo esc_url(mwp_reads_author_url('Chris Dorward')); ?>">Chris Dorward</a></p>
+            <p class="reads-author-row__books">Open Banking, Modern WordPress, Google Antigravity, Modern JavaScript</p>
+          </div>
+        </div>
+        <div class="reads-author-row">
+          <img class="reads-author-row__avatar" src="<?php echo esc_url(mwp_reads_asset_url('images/伟张-(Wei-Zang)-color.jpg')); ?>" alt="Wei Zang avatar" loading="lazy" />
+          <div>
+            <p class="reads-author-row__name"><a href="<?php echo esc_url(mwp_reads_author_url('Wei Zang')); ?>">Wei Zang</a></p>
+            <p class="reads-author-row__books">Why Not to Work with Vibe Coders</p>
           </div>
         </div>
       </section>
+
+      <?php // echo mwp_reads_reading_challenge_html(); ?>
 
       <section class="reads-panel">
         <h2 class="reads-section-title">Currently Reading</h2>
@@ -223,7 +229,7 @@ add_shortcode('mwp_reads_sidebar_left', static function (): string {
             </a>
             <div style="flex:1;min-width:0;">
               <a class="reads-mini-book__title" href="<?php echo esc_url(get_permalink($book->ID)); ?>"><?php echo esc_html($book->post_title); ?></a>
-              <p class="reads-mini-book__author">by <?php echo esc_html($author); ?></p>
+              <p class="reads-mini-book__author">by <a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></p>
               <div class="reads-progress" aria-hidden="true">
                 <div class="reads-progress__bar" style="width:<?php echo esc_attr($pct); ?>"></div>
               </div>
@@ -243,30 +249,6 @@ add_shortcode('mwp_reads_sidebar_left', static function (): string {
         </ul>
       </section>
 
-      <section class="reads-panel">
-        <h2 class="reads-section-title">Featured Authors (3)</h2>
-        <div class="reads-author-row">
-          <img class="reads-author-row__avatar" src="<?php echo esc_url(mwp_reads_asset_url('images/sixsixone.jpeg')); ?>" alt="Chris Dorward avatar" loading="lazy" />
-          <div>
-            <p class="reads-author-row__name">Chris Dorward</p>
-            <p class="reads-author-row__books">Open Banking, Modern WordPress, Google Antigravity</p>
-          </div>
-        </div>
-        <div class="reads-author-row">
-          <img class="reads-author-row__avatar" src="<?php echo esc_url(mwp_reads_asset_url('images/older_avatar.jpg')); ?>" alt="Grace Liang avatar" loading="lazy" />
-          <div>
-            <p class="reads-author-row__name">Grace Liang</p>
-            <p class="reads-author-row__books">Dementia for People Who Don't Have It</p>
-          </div>
-        </div>
-        <div class="reads-author-row">
-          <img class="reads-author-row__avatar" src="<?php echo esc_url(mwp_reads_asset_url('images/伟张-(Wei-Zang)-color.jpg')); ?>" alt="Wei Zang avatar" loading="lazy" />
-          <div>
-            <p class="reads-author-row__name">Wei Zang</p>
-            <p class="reads-author-row__books">Why Not to Work with Vibe Coders</p>
-          </div>
-        </div>
-      </section>
     </aside>
     <?php
     return mwp_reads_clean_html((string) ob_get_clean());
@@ -384,7 +366,7 @@ add_shortcode('mwp_reads_feed', static function (): string {
                 <img class="reads-shelf-item__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($book->post_title . ' cover'); ?>" loading="lazy" />
               </a>
               <a class="reads-shelf-item__title" href="<?php echo esc_url(get_permalink($book->ID)); ?>"><?php echo esc_html($book->post_title); ?></a>
-              <p class="reads-shelf-item__author"><?php echo esc_html($author); ?></p>
+              <p class="reads-shelf-item__author"><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></p>
             </article>
           <?php endforeach; ?>
         </div>
@@ -428,7 +410,7 @@ add_shortcode('mwp_reads_feed', static function (): string {
             </a>
             <div style="flex:1;min-width:0;">
               <a class="reads-update__book-title" href="<?php echo esc_url($book_url); ?>"><?php echo esc_html($book->post_title); ?></a>
-              <p class="reads-update__author">by <?php echo esc_html($author); ?></p>
+              <p class="reads-update__author">by <a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></p>
               <?php echo mwp_reads_stars_html($item['rating']); ?>
               <p class="reads-update__quote"><?php echo esc_html($item['quote']); ?></p>
               <div class="reads-update__actions">
@@ -446,7 +428,7 @@ add_shortcode('mwp_reads_feed', static function (): string {
         <?php if ($idx === 1) : ?>
           <aside class="reads-ad reads-ad--banner" aria-label="Sponsored Modern WordPress advertisement">
             <div class="reads-ad__hero" style="margin-bottom:0;flex:1 1 260px;">
-              <img class="reads-ad__logo" src="<?php echo esc_url(mwp_reads_asset_url('svg/WordPress_blue_logo.svg')); ?>" alt="Modern WordPress logo" />
+              <img class="reads-ad__logo" src="<?php echo esc_url(mwp_reads_asset_url('svg/modern-wordpress-icon.svg')); ?>" alt="Modern WordPress logo" />
               <div>
                 <div class="reads-ad__tag" style="margin-bottom:0.2rem;"><span>Sponsored · Modern WordPress</span></div>
                 <h3 class="reads-ad__title">Ship Books Directly from Markdown to WordPress</h3>
@@ -467,7 +449,7 @@ add_shortcode('mwp_reads_feed', static function (): string {
  */
 add_shortcode('mwp_reads_sidebar_ads', static function (): string {
     $books   = mwp_reads_get_books(5);
-    $wp_logo = mwp_reads_asset_url('svg/WordPress_blue_logo.svg');
+    $wp_logo = mwp_reads_asset_url('svg/modern-wordpress-icon.svg');
 
     ob_start();
     ?>
@@ -478,14 +460,14 @@ add_shortcode('mwp_reads_sidebar_ads', static function (): string {
           <span>Modern WordPress</span>
         </div>
         <div class="reads-ad__hero">
-          <img class="reads-ad__logo" src="<?php echo esc_url($wp_logo); ?>" alt="WordPress blue logo" />
+          <img class="reads-ad__logo" src="<?php echo esc_url($wp_logo); ?>" alt="Modern WordPress logo" />
           <div>
             <h3 class="reads-ad__title">Modern WordPress 7.x</h3>
             <p style="margin:0;font-size:0.75rem;color:#59524C;">Engineering-first FSE &amp; PHP 8.2+</p>
           </div>
         </div>
         <p class="reads-ad__copy">Stop wrestling with legacy page builders. Build fast, accessible block themes with declarative <code>theme.json</code> tokens and PSR-4 plugins.</p>
-        <a class="reads-btn" style="width:100%;" href="https://modern-wordpress.pro" target="_blank" rel="noopener noreferrer">Get Modern WordPress</a>
+        <a class="reads-btn" style="width:100%;" href="https://modern-wordpress.pro" target="_blank" rel="noopener noreferrer">Meet Modern WordPress</a>
       </div>
 
       <section class="reads-panel">
@@ -500,7 +482,7 @@ add_shortcode('mwp_reads_sidebar_ads', static function (): string {
             </a>
             <div>
               <a class="reads-mini-book__title" href="<?php echo esc_url(get_permalink($book->ID)); ?>"><?php echo esc_html($book->post_title); ?></a>
-              <p class="reads-mini-book__author"><?php echo esc_html($author); ?></p>
+              <p class="reads-mini-book__author"><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></p>
               <?php echo mwp_reads_stars_html(5); ?>
             </div>
           </div>
@@ -662,30 +644,6 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
     $toc_chapters = mwp_reads_resolve_book_toc($post_id);
     $book_url     = get_permalink($post_id);
 
-    $reviews = [
-        [
-            'name'   => 'Bez',
-            'avatar' => mwp_reads_asset_url('images/bez.jpg'),
-            'rating' => 5,
-            'date'   => '3 days ago',
-            'text'   => 'Brisk, opinionated, and grounded in real-world practice. Every chapter earns its keep without filler.',
-        ],
-        [
-            'name'   => 'Simon Little',
-            'avatar' => mwp_reads_asset_url('images/simon_little.png'),
-            'rating' => 5,
-            'date'   => '1 week ago',
-            'text'   => 'Shared this with two colleagues on Monday morning. The structure makes it easy to dip straight into the sections you need.',
-        ],
-        [
-            'name'   => 'Wei Zang',
-            'avatar' => mwp_reads_asset_url('images/伟张-(Wei-Zang).jpg'),
-            'rating' => 4,
-            'date'   => '2 weeks ago',
-            'text'   => 'Solid technical clarity and refreshingly direct prose. Worth keeping on the reference shelf.',
-        ],
-    ];
-
     ob_start();
     ?>
     <article class="reads-book-hero">
@@ -704,7 +662,7 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
         <?php if ($subtitle) : ?>
           <p class="reads-book-hero__subtitle"><?php echo esc_html($subtitle); ?></p>
         <?php endif; ?>
-        <p class="reads-book-hero__author">by <strong><?php echo esc_html($author); ?></strong> · <?php echo esc_html($year); ?><?php echo $version ? ' · v' . esc_html($version) : ''; ?></p>
+        <p class="reads-book-hero__author">by <strong><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></strong> · <?php echo esc_html($year); ?><?php echo $version ? ' · v' . esc_html($version) : ''; ?></p>
         <div style="margin-bottom:1rem;"><?php echo mwp_reads_stars_html(5); ?> <span style="font-size:0.8125rem;color:#59524C;">(128 ratings · 34 reviews)</span></div>
 
         <div class="reads-book-content">
@@ -730,22 +688,7 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
       </div>
     </article>
 
-    <section id="reviews" class="reads-panel" aria-label="Community reviews">
-      <h2 class="reads-section-title">Community Reviews</h2>
-      <?php foreach ($reviews as $review) : ?>
-        <article style="padding:0.85rem 0;border-bottom:1px solid #EFECE4;">
-          <div style="display:flex;align-items:center;gap:0.65rem;margin-bottom:0.45rem;">
-            <img class="reads-author-row__avatar" src="<?php echo esc_url($review['avatar']); ?>" alt="<?php echo esc_attr($review['name'] . ' avatar'); ?>" loading="lazy" />
-            <div>
-              <strong><?php echo esc_html($review['name']); ?></strong>
-              <span style="font-size:0.75rem;color:#59524C;margin-left:0.4rem;"><?php echo esc_html($review['date']); ?></span>
-              <div><?php echo mwp_reads_stars_html($review['rating']); ?></div>
-            </div>
-          </div>
-          <p style="margin:0;font-size:0.9375rem;line-height:1.55;"><?php echo esc_html($review['text']); ?></p>
-        </article>
-      <?php endforeach; ?>
-    </section>
+    <?php // echo mwp_reads_community_reviews_html(); ?>
     <?php
     return mwp_reads_clean_html((string) ob_get_clean());
 });
@@ -786,4 +729,95 @@ add_shortcode('mwp_reads_share_bar', static function (): string {
     </nav>
     <?php
     return mwp_reads_clean_html((string) ob_get_clean());
+});
+
+/**
+ * Resolve the canonical URL for an author profile page.
+ */
+function mwp_reads_author_url(string $author): string
+{
+    $slug = sanitize_title($author);
+    if ('' === $slug) {
+        $slug = 'modern-publishing';
+    }
+
+    return home_url('/authors/' . $slug . '/');
+}
+
+/**
+ * Resolve profile metadata and books for an author slug.
+ *
+ * @return array{slug: string, name: string, bio: string, avatar: string, books: WP_Post[]}
+ */
+function mwp_reads_author_profile(string $slug): array
+{
+    $slug = sanitize_title($slug);
+    $known = [
+        'chris-dorward' => [
+            'name'   => 'Chris Dorward',
+            'bio'    => 'Systems engineer and technical author writing about Open Banking, Modern WordPress, Google Antigravity, and Modern JavaScript.',
+            'avatar' => mwp_reads_asset_url('images/sixsixone.jpeg'),
+        ],
+        'grace-liang' => [
+            'name'   => 'Grace Liang',
+            'bio'    => 'British-Chinese family carer and author of Dementia for People Who Don\'t Have It.',
+            'avatar' => mwp_reads_asset_url('images/grace_liang_author.jpg'),
+        ],
+        'wei-zang' => [
+            'name'   => 'Wei Zang',
+            'bio'    => 'Trench engineer and author of Why Not to Work with Vibe Coders, Not here to fuck spiders, and Bez.',
+            'avatar' => mwp_reads_asset_url('images/伟张-(Wei-Zang)-color.jpg'),
+        ],
+    ];
+
+    $all_books = mwp_reads_get_books(100);
+    $matched   = [];
+    $resolved  = $known[$slug]['name'] ?? '';
+
+    foreach ($all_books as $book) {
+        $book_author = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
+        if (sanitize_title($book_author) === $slug) {
+            $matched[] = $book;
+            if ('' === $resolved) {
+                $resolved = $book_author;
+            }
+        }
+    }
+
+    return [
+        'slug'   => $slug,
+        'name'   => '' !== $resolved ? $resolved : ucwords(str_replace('-', ' ', $slug)),
+        'bio'    => $known[$slug]['bio'] ?? 'Author at Modern Publishing.',
+        'avatar' => $known[$slug]['avatar'] ?? mwp_reads_asset_url('images/milky-avatar-helmet.jpg'),
+        'books'  => $matched,
+    ];
+}
+
+add_action('init', static function (): void {
+    add_rewrite_rule('^authors/([^/]+)/?$', 'index.php?mwp_author_slug=$matches[1]', 'top');
+});
+
+add_filter('query_vars', static function (array $vars): array {
+    $vars[] = 'mwp_author_slug';
+    return $vars;
+});
+
+add_filter('document_title_parts', static function (array $parts): array {
+    $author_slug = (string) get_query_var('mwp_author_slug');
+    if ('' !== $author_slug) {
+        $profile        = mwp_reads_author_profile($author_slug);
+        $parts['title'] = $profile['name'];
+    }
+    return $parts;
+});
+
+add_filter('template_include', static function (string $template): string {
+    $author_slug = (string) get_query_var('mwp_author_slug');
+    if ('' !== $author_slug) {
+        $custom = get_theme_file_path('templates/author-profile.php');
+        if (file_exists($custom)) {
+            return $custom;
+        }
+    }
+    return $template;
 });

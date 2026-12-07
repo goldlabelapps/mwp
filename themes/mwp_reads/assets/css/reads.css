@@ -362,7 +362,7 @@
 /* Author Spotlight */
 .reads-author-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.65rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid #EFECE4;
@@ -385,7 +385,7 @@
   font-weight: 700;
   font-size: 0.875rem;
   color: #1E1915;
-  margin: 0;
+  margin: 0.2rem 0 0;
 }
 
 .reads-author-row__books {
@@ -680,6 +680,7 @@
   height: 44px;
   object-fit: contain;
   flex-shrink: 0;
+  filter: invert(1);
 }
 
 .reads-ad__cover {
@@ -871,11 +872,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.75rem;
-  background-color: #F9F8F4;
-  border: 1px solid #D8D5CC;
-  border-radius: 4px;
-  padding: 0.5rem 0.75rem;
-  margin-bottom: 1.25rem;
+  padding: 0;
+  margin-bottom: 0.75rem;
 }
 
 .reads-share-bar__label {

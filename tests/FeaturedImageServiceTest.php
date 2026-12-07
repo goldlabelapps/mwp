@@ -231,4 +231,25 @@ final class FeaturedImageServiceTest extends TestCase
         $this->assertSame('placeholder-01.webp', $fallback['filename']);
         $this->assertSame($custom_url, $fallback['url']);
     }
+
+    public function testFilterCanDisableFallbackImagesWhileKeepingRealThumbnails(): void
+    {
+        $GLOBALS['wp_current_theme'] = 'mwp_baseline';
+        $GLOBALS['wp_filters']['mwp_featured_image_fallback_enabled'] = [
+            ['callback' => static fn(): bool => false, 'priority' => 10, 'args' => 1],
+        ];
+
+        $this->assertFalse($this->service->is_fallback_enabled());
+
+        $existing_block = '<figure class="wp-block-post-featured-image"><img src="https://example.com/custom.png" alt="Custom" /></figure>';
+        $this->assertSame($existing_block, $this->service->filter_featured_image_block($existing_block, []));
+        $this->assertSame('', $this->service->filter_featured_image_block('', []));
+
+        $existing_thumb = '<img src="https://example.com/existing.jpg" />';
+        $this->assertSame($existing_thumb, $this->service->filter_post_thumbnail_html($existing_thumb, 101, 5, 'full', ''));
+        $this->assertSame('', $this->service->filter_post_thumbnail_html('', 101, 0, 'full', ''));
+
+        $content = '<p>Baseline content body.</p>';
+        $this->assertSame($content, $this->service->filter_the_content($content));
+    }
 }

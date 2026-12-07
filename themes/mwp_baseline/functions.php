@@ -1099,91 +1099,40 @@ function baseline_get_default_featured_image_url(?int $post_id = null): string {
     return home_url('/png/mwp/' . rawurlencode('Modern WordPress Development Hub.png'));
 }
 
-// Integrate with mwp-core fallback filter to unify Open Graph, thumbnails, and content fallbacks.
+// Integrate with mwp-core fallback filter for Open Graph social cards, whilst suppressing visual fallbacks in page/post bodies.
 add_filter('mwp_featured_image_fallback_url', static function (string $current_url, ?int $post_id = null): string {
     return baseline_get_default_featured_image_url($post_id);
 }, 10, 2);
+add_filter('mwp_featured_image_fallback_enabled', '__return_false');
 
 /**
- * Post featured image optimiser and fallback handler for Baseline theme:
- * 1. Prioritises LCP by assigning fetchpriority="high" and eager loading to the first featured image on archive/home.
- * 2. Ensures subsequent images employ loading="lazy" and decoding="async".
- * 3. Injects high-assurance deterministic WebP fallback if the post lacks an assigned featured image.
+ * Post featured image optimiser for Baseline theme:
+ * 1. Omits the featured image section entirely if the post lacks an assigned featured image.
+ * 2. Prioritises LCP by assigning fetchpriority="high" and eager loading to the first featured image on archive/home.
+ * 3. Ensures subsequent images employ loading="lazy" and decoding="async".
  */
 add_filter('render_block_core/post-featured-image', static function (string $block_content, array $block, ?WP_Block $instance = null): string {
+    if (empty(trim($block_content))) {
+        return '';
+    }
+
     static $featured_image_count = 0;
     $featured_image_count++;
 
     $is_first_card = $featured_image_count === 1 && (is_front_page() || is_home() || is_archive());
 
-    if (!empty(trim($block_content))) {
-        if ($is_first_card) {
-            $block_content = str_replace('loading="lazy"', 'loading="eager"', $block_content);
-            if (!str_contains($block_content, 'fetchpriority=')) {
-                $block_content = str_replace('<img ', '<img fetchpriority="high" ', $block_content);
-            }
-        } else {
-            if (!str_contains($block_content, 'decoding=')) {
-                $block_content = str_replace('<img ', '<img decoding="async" ', $block_content);
-            }
+    if ($is_first_card) {
+        $block_content = str_replace('loading="lazy"', 'loading="eager"', $block_content);
+        if (!str_contains($block_content, 'fetchpriority=')) {
+            $block_content = str_replace('<img ', '<img fetchpriority="high" ', $block_content);
         }
-        return $block_content;
-    }
-
-    $post_id = 0;
-    if ($instance !== null && isset($instance->context['postId'])) {
-        $post_id = (int) $instance->context['postId'];
-    } elseif (get_the_ID()) {
-        $post_id = (int) get_the_ID();
-    }
-
-    $fallback_url = baseline_get_default_featured_image_url($post_id > 0 ? $post_id : null);
-    $alt = $post_id > 0 ? get_the_title($post_id) : esc_attr(get_bloginfo('name')) . ' - Featured Image';
-    if (empty($alt)) {
-        $alt = esc_attr(get_bloginfo('name')) . ' - Featured Image';
-    }
-
-    $classes = ['wp-block-post-featured-image'];
-    if (!empty($block['attrs']['align'])) {
-        $classes[] = 'align' . sanitize_html_class((string) $block['attrs']['align']);
     } else {
-        $classes[] = 'aligncenter';
-    }
-    $classes[] = 'mwp-featured-image-fallback';
-
-    if (!empty($block['attrs']['className'])) {
-        foreach (explode(' ', (string) $block['attrs']['className']) as $cls) {
-            $sanitized = sanitize_html_class(trim($cls));
-            if (!empty($sanitized) && !in_array($sanitized, $classes, true)) {
-                $classes[] = $sanitized;
-            }
+        if (!str_contains($block_content, 'decoding=')) {
+            $block_content = str_replace('<img ', '<img decoding="async" ', $block_content);
         }
     }
 
-    $loading_attr = $is_first_card
-        ? 'loading="eager" fetchpriority="high"'
-        : 'loading="lazy" decoding="async"';
-
-    $img_html = sprintf(
-        '<img src="%1$s" alt="%2$s" class="attachment-post-thumbnail size-post-thumbnail wp-post-image" width="1672" height="941" %3$s />',
-        esc_url($fallback_url),
-        esc_attr($alt),
-        $loading_attr
-    );
-
-    if (!empty($block['attrs']['isLink']) && $post_id > 0) {
-        $img_html = sprintf(
-            '<a href="%1$s" target="_self">%2$s</a>',
-            esc_url((string) get_permalink($post_id)),
-            $img_html
-        );
-    }
-
-    return sprintf(
-        '<figure class="%1$s">%2$s</figure>',
-        esc_attr(implode(' ', $classes)),
-        $img_html
-    );
+    return $block_content;
 }, 20, 3);
 
 /**
