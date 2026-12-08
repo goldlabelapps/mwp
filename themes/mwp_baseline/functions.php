@@ -512,8 +512,8 @@ add_action('template_redirect', static function (): void {
             'description'      => (string) get_bloginfo('description'),
             'start_url'        => home_url('/'),
             'display'          => 'standalone',
-            'background_color' => '#0a0a0a',
-            'theme_color'      => '#0a0a0a',
+            'background_color' => '#3858E9',
+            'theme_color'      => '#3858E9',
             'icons'            => [
                 [
                     'src'     => $icon_192,

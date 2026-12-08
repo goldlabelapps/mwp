@@ -101,10 +101,10 @@ final class SvgService {
 	 * @param string                     $file       Full path to the file.
 	 * @param string                     $filename   Original uploaded file name.
 	 * @param array<string, string>|null $mimes      Optional allowed MIME types map.
-	 * @param string|null                $real_mime  Real MIME type detected by PHP finfo.
+	 * @param string|false|null          $real_mime  Real MIME type detected by PHP finfo.
 	 * @return array<string, mixed> Corrected file type data.
 	 */
-	public function filter_filetype_and_ext( array $data, string $file, string $filename, ?array $mimes = null, ?string $real_mime = null ): array {
+	public function filter_filetype_and_ext( array $data, string $file, string $filename, ?array $mimes = null, string|false|null $real_mime = null ): array {
 		unset( $file, $mimes, $real_mime );
 
 		if ( ! empty( $data['ext'] ) && ! empty( $data['type'] ) ) {

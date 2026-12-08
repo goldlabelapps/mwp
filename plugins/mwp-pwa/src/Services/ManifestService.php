@@ -405,8 +405,8 @@ final class ManifestService {
 		$start_url      = $settings->get_string( 'start_url', '/' );
 		$scope          = function_exists( 'home_url' ) ? (string) \home_url( '/' ) : '/';
 		$resolved_icons = $this->resolve_icons();
-		$theme_color    = $settings->get_string( 'theme_color', '#0B0F19' );
-		$bg_color       = $settings->get_string( 'background_color', '#0B0F19' );
+		$theme_color    = $settings->get_string( 'theme_color', '#3858E9' );
+		$bg_color       = $settings->get_string( 'background_color', '#3858E9' );
 
 		$data = array(
 			'name'             => $site_name,
@@ -475,7 +475,7 @@ final class ManifestService {
 		if ( '' === $site_name ) {
 			$site_name = 'Modern WordPress';
 		}
-		$theme_color    = $settings->get_string( 'theme_color', '#0B0F19' );
+		$theme_color    = $settings->get_string( 'theme_color', '#3858E9' );
 		$resolved_icons = $this->resolve_icons();
 
 		if ( function_exists( 'apply_filters' ) ) {
