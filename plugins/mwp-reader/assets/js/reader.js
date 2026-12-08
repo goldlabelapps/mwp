@@ -19,6 +19,7 @@
 	let lastTrigger = null;
 	let previousHtmlOverflow = '';
 	let currentLoadToken = 0;
+	let activeSharePanel = null;
 
 	function parseBookMeta(trigger) {
 		const fallback = {
@@ -36,6 +37,7 @@
 			cover: '',
 			ogImage: '',
 			pdfUrl: trigger.getAttribute('data-pdf-url') || '',
+			epubUrl: trigger.getAttribute('data-epub-url') || '',
 		};
 
 		const raw = trigger.getAttribute('data-book-meta');
@@ -55,11 +57,6 @@
 		const figure = document.createElement('figure');
 		figure.className = `mwp-reader-card-media ${modifierClass}`;
 
-		const caption = document.createElement('figcaption');
-		caption.className = 'mwp-reader-card-media-label';
-		caption.textContent = labelText;
-		figure.appendChild(caption);
-
 		if (src) {
 			const img = document.createElement('img');
 			img.className = 'mwp-reader-card-media-img';
@@ -77,7 +74,71 @@
 		return figure;
 	}
 
+	function getDomainFromUrl(url) {
+		if (!url) {
+			return window.location.host || '';
+		}
+		try {
+			return new URL(url, window.location.origin).host;
+		} catch (_e) {
+			return window.location.host || '';
+		}
+	}
+
+	function createTwitterCard(meta) {
+		const figure = document.createElement('figure');
+		figure.className = 'mwp-reader-card-media mwp-reader-card-media--og';
+
+		const card = document.createElement('div');
+		card.className = 'mwp-reader-twitter-card';
+
+		if (meta.ogImage) {
+			const img = document.createElement('img');
+			img.className = 'mwp-reader-twitter-card-img';
+			img.src = meta.ogImage;
+			img.alt = `${meta.title || 'Book'} share image`;
+			img.loading = 'eager';
+			card.appendChild(img);
+		} else {
+			const empty = document.createElement('div');
+			empty.className = 'mwp-reader-card-media-empty';
+			empty.textContent = 'No share image';
+			card.appendChild(empty);
+		}
+
+		const body = document.createElement('div');
+		body.className = 'mwp-reader-twitter-card-body';
+
+		const domain = document.createElement('div');
+		domain.className = 'mwp-reader-twitter-card-domain';
+		domain.textContent = getDomainFromUrl(meta.permalink);
+		body.appendChild(domain);
+
+		const title = document.createElement('div');
+		title.className = 'mwp-reader-twitter-card-title';
+		title.textContent = meta.title || 'Untitled Book';
+		body.appendChild(title);
+
+		const descText = meta.description || meta.subtitle || '';
+		if (descText) {
+			const desc = document.createElement('div');
+			desc.className = 'mwp-reader-twitter-card-desc';
+			desc.textContent = descText;
+			body.appendChild(desc);
+		}
+
+		card.appendChild(body);
+		figure.appendChild(card);
+
+		return figure;
+	}
+
 	function renderMetadataPlaceholder(meta) {
+		const restoreCloseFocus = document.activeElement === closeBtn;
+		if (activeSharePanel && window.MwpReaderShare && typeof window.MwpReaderShare.unmount === 'function') {
+			window.MwpReaderShare.unmount(activeSharePanel);
+		}
+		activeSharePanel = null;
 		viewportEl.innerHTML = '';
 
 		const card = document.createElement('article');
@@ -110,13 +171,6 @@
 		h3.textContent = meta.title || 'Untitled Book';
 		headingGroup.appendChild(h3);
 
-		if (meta.subtitle) {
-			const sub = document.createElement('p');
-			sub.className = 'mwp-reader-card-subtitle';
-			sub.textContent = meta.subtitle;
-			headingGroup.appendChild(sub);
-		}
-
 		if (meta.author) {
 			const byline = document.createElement('p');
 			byline.className = 'mwp-reader-card-author';
@@ -125,17 +179,26 @@
 		}
 
 		top.appendChild(headingGroup);
+		top.appendChild(closeBtn);
 		card.appendChild(top);
 
 		const visuals = document.createElement('div');
 		visuals.className = 'mwp-reader-card-visuals';
-		visuals.appendChild(
-			createMediaFigure('Cover Art', meta.cover, `${meta.title || 'Book'} cover art`, 'mwp-reader-card-media--cover')
-		);
-		visuals.appendChild(
-			createMediaFigure('OG Image', meta.ogImage, `${meta.title || 'Book'} Open Graph image`, 'mwp-reader-card-media--og')
-		);
+		visuals.appendChild(createTwitterCard(meta));
+
+		const sharePanel = document.createElement('div');
+		sharePanel.className = 'mwp-reader-share-panel';
+		visuals.appendChild(sharePanel);
 		card.appendChild(visuals);
+
+		if (window.MwpReaderShare && typeof window.MwpReaderShare.mount === 'function') {
+			activeSharePanel = sharePanel;
+			window.MwpReaderShare.mount(sharePanel, {
+				url: meta.permalink || window.location.href,
+				title: meta.title || document.title || 'Book',
+				description: meta.description || meta.subtitle || '',
+			});
+		}
 
 		const fields = [
 			['Slug', meta.slug],
@@ -148,44 +211,58 @@
 			['Chapters', meta.chapterCount ? String(meta.chapterCount) : ''],
 		].filter(([, value]) => Boolean(value));
 
-		const dl = document.createElement('dl');
-		dl.className = 'mwp-reader-card-meta-list';
-		fields.forEach(([label, value]) => {
-			const item = document.createElement('div');
-			item.className = 'mwp-reader-card-meta-item';
+		if (fields.length > 0) {
+			const details = document.createElement('details');
+			details.className = 'mwp-reader-debug-accordion';
 
-			const dt = document.createElement('dt');
-			dt.textContent = label;
-			const dd = document.createElement('dd');
-			dd.textContent = value;
+			const summary = document.createElement('summary');
+			summary.className = 'mwp-reader-debug-summary';
+			summary.innerHTML =
+				'<span class="mwp-reader-debug-summary-label">' +
+				'<svg class="mwp-reader-debug-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+				'<path d="m8 2 1.88 1.88"></path>' +
+				'<path d="M14.12 3.88 16 2"></path>' +
+				'<path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"></path>' +
+				'<path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"></path>' +
+				'<path d="M12 20v-9"></path>' +
+				'<path d="M6.53 9C4.6 8.8 3 7.1 3 5"></path>' +
+				'<path d="M6 13H2"></path>' +
+				'<path d="M3 21c0-2.1 1.7-3.9 3.8-4"></path>' +
+				'<path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"></path>' +
+				'<path d="M22 13h-4"></path>' +
+				'<path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"></path>' +
+				'</svg>' +
+				'<span>Debug</span>' +
+				'</span>' +
+				'<svg class="mwp-reader-debug-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+				'<polyline points="6 9 12 15 18 9"></polyline>' +
+				'</svg>';
+			details.appendChild(summary);
 
-			item.appendChild(dt);
-			item.appendChild(dd);
-			dl.appendChild(item);
-		});
+			const dl = document.createElement('dl');
+			dl.className = 'mwp-reader-card-meta-list mwp-reader-debug-meta-list';
+			fields.forEach(([label, value]) => {
+				const item = document.createElement('div');
+				item.className = 'mwp-reader-card-meta-item';
 
-		const pdfItem = document.createElement('div');
-		pdfItem.className = 'mwp-reader-card-meta-item';
-		const pdfDt = document.createElement('dt');
-		pdfDt.textContent = 'PDF';
-		const pdfDd = document.createElement('dd');
-		if (meta.pdfUrl) {
-			const link = document.createElement('a');
-			link.className = 'mwp-reader-card-meta-link';
-			link.href = meta.pdfUrl;
-			link.target = '_blank';
-			link.rel = 'noopener noreferrer';
-			link.textContent = '✓ Open PDF';
-			pdfDd.appendChild(link);
-		} else {
-			pdfDd.textContent = 'Not attached';
+				const dt = document.createElement('dt');
+				dt.textContent = label;
+				const dd = document.createElement('dd');
+				dd.textContent = value;
+
+				item.appendChild(dt);
+				item.appendChild(dd);
+				dl.appendChild(item);
+			});
+
+			details.appendChild(dl);
+			card.appendChild(details);
 		}
-		pdfItem.appendChild(pdfDt);
-		pdfItem.appendChild(pdfDd);
-		dl.appendChild(pdfItem);
 
-		card.appendChild(dl);
 		viewportEl.appendChild(card);
+		if (restoreCloseFocus) {
+			closeBtn.focus();
+		}
 	}
 
 	async function fetchBookMeta(bookId, fallbackMeta, token) {
@@ -235,6 +312,7 @@
 
 	function closeDialog() {
 		currentLoadToken += 1;
+		dialog.insertBefore(closeBtn, viewportEl);
 		viewportEl.innerHTML = '';
 
 		if (typeof dialog.close === 'function') {

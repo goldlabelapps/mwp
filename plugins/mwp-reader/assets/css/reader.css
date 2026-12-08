@@ -25,10 +25,7 @@
 }
 
 .mwp-reader-close {
-	position: fixed;
-	top: 1rem;
-	right: 1rem;
-	z-index: 10;
+	flex-shrink: 0;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -37,7 +34,7 @@
 	padding: 0;
 	background: Canvas;
 	color: CanvasText;
-	border: 1px solid rgba(128, 128, 128, 0.35);
+	border: 0;
 	border-radius: 9999px;
 	cursor: pointer;
 }
@@ -81,7 +78,6 @@
 	align-items: flex-start;
 	gap: 1rem;
 	padding-bottom: 1.25rem;
-	border-bottom: 1px solid rgba(128, 128, 128, 0.2);
 }
 
 .mwp-reader-card-icon-wrap {
@@ -139,10 +135,71 @@
 
 .mwp-reader-card-visuals {
 	display: grid;
-	grid-template-columns: minmax(140px, 200px) 1fr;
+	grid-template-columns: minmax(0, 1fr) 210px;
 	gap: 1.25rem;
 	margin-top: 1.25rem;
 	align-items: start;
+}
+
+.mwp-reader-share-panel {
+	min-width: 0;
+}
+
+.mwp-reader-share-buttons {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 0.5rem;
+}
+
+.mwp-reader-share-btn {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	width: 100%;
+	min-height: 44px;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid rgba(128, 128, 128, 0.25);
+	border-radius: 6px;
+	background: Canvas;
+	color: CanvasText;
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.2;
+	text-align: left;
+	cursor: pointer;
+	box-sizing: border-box;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mwp-reader-share-btn:hover {
+	background-color: rgba(128, 128, 128, 0.08);
+	border-color: rgba(128, 128, 128, 0.45);
+}
+
+.mwp-reader-share-btn:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.mwp-reader-share-copy-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 9999px;
+	background: rgba(128, 128, 128, 0.14);
+	flex-shrink: 0;
+}
+
+.mwp-reader-share-btn--copy.is-copied {
+	border-color: #00635D;
+	color: #00635D;
+}
+
+.mwp-reader-share-btn--copy.is-copied .mwp-reader-share-copy-icon {
+	background: rgba(0, 99, 93, 0.14);
 }
 
 .mwp-reader-card-media {
@@ -164,8 +221,6 @@
 	display: block;
 	width: 100%;
 	height: auto;
-	max-height: 280px;
-	object-fit: contain;
 	border-radius: 4px;
 	border: 1px solid rgba(128, 128, 128, 0.2);
 }
@@ -174,6 +229,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	flex: 1 1 0;
 	min-height: 140px;
 	padding: 1rem;
 	border-radius: 4px;
@@ -181,6 +237,79 @@
 	font-size: 0.8125rem;
 	opacity: 0.6;
 	text-align: center;
+}
+
+.mwp-reader-twitter-card {
+	border: 1px solid rgba(128, 128, 128, 0.25);
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.mwp-reader-twitter-card-img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 1200 / 630;
+	object-fit: cover;
+	border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.mwp-reader-twitter-card-body {
+	padding: 0.75rem 0.875rem;
+}
+
+.mwp-reader-twitter-card-domain {
+	font-size: 0.75rem;
+	opacity: 0.65;
+	line-height: 1.3;
+}
+
+.mwp-reader-twitter-card-title {
+	margin-top: 0.125rem;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.mwp-reader-twitter-card-desc {
+	margin-top: 0.25rem;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	opacity: 0.75;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.mwp-reader-card-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+:where(.mwp-reader-download-btn) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	padding: 0.625rem 1.125rem;
+	border-radius: 4px;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	background: CanvasText;
+	color: Canvas;
+	border: 1px solid CanvasText;
+}
+
+:where(.mwp-reader-download-btn:hover) {
+	opacity: 0.88;
 }
 
 .mwp-reader-card-meta-list {
@@ -221,16 +350,74 @@
 	opacity: 0.75;
 }
 
+.mwp-reader-debug-accordion {
+	margin-top: 1.25rem;
+	border: 1px solid rgba(128, 128, 128, 0.2);
+	border-radius: 6px;
+}
+
+.mwp-reader-debug-summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.625rem 0.875rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+
+.mwp-reader-debug-summary::-webkit-details-marker {
+	display: none;
+}
+
+.mwp-reader-debug-summary-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+}
+
+.mwp-reader-debug-icon,
+.mwp-reader-debug-chevron {
+	flex-shrink: 0;
+	opacity: 0.75;
+}
+
+.mwp-reader-debug-chevron {
+	transition: transform 0.15s ease;
+}
+
+.mwp-reader-debug-accordion[open] .mwp-reader-debug-chevron {
+	transform: rotate(180deg);
+}
+
+.mwp-reader-debug-meta-list {
+	margin: 0;
+	padding: 0.875rem;
+	border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+
 @media (max-width: 640px) {
 	.mwp-reader-viewport {
-		padding: 1rem 0.75rem;
+		padding: 0;
 	}
 
 	.mwp-reader-placeholder-card {
+		max-width: none;
+		min-height: 100%;
+		margin: 0;
 		padding: 1rem;
+		border: 0;
+		border-radius: 0;
 	}
 
 	.mwp-reader-card-visuals {
 		grid-template-columns: 1fr;
+	}
+
+	.mwp-reader-share-buttons {
+		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 	}
 }

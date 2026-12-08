@@ -27,7 +27,7 @@ Every template surfaces connected reading rather than leaving visitors at dead e
 
 ---
 
-## Government Standard Conformance Report
+## Public-Sector Standards Audit
 
 This theme conforms to [Government Standard](https://github.com/goldlabelapps/government-standard) (`v0.3.0`), applying the core principle: **Control, don't assume trust.**
 

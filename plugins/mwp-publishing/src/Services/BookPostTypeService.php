@@ -72,6 +72,18 @@ final class BookPostTypeService {
 		\add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_assets' ) );
 		\add_action( 'pre_get_posts', array( $this, 'include_books_in_taxonomy_archives' ), 20 );
 		\add_action( 'template_redirect', array( $this, 'redirect_book_archive_to_home' ) );
+		\add_filter( 'upload_mimes', array( $this, 'allow_epub_upload_mime' ) );
+	}
+
+	/**
+	 * Allow EPUB uploads so book sync can attach `.epub` deliverables.
+	 *
+	 * @param array<string, string> $mimes Allowed MIME types keyed by extension.
+	 * @return array<string, string>
+	 */
+	public function allow_epub_upload_mime( array $mimes ): array {
+		$mimes['epub'] = 'application/epub+zip';
+		return $mimes;
 	}
 
 	/**
@@ -209,6 +221,20 @@ final class BookPostTypeService {
 					'single'            => true,
 					'show_in_rest'      => true,
 					'sanitize_callback' => 'sanitize_text_field',
+					'auth_callback'     => static fn(): bool => \current_user_can( 'edit_posts' ),
+				)
+			);
+		}
+
+		foreach ( array( '_mwp_book_interior_pdf_id', '_mwp_book_epub_id' ) as $attachment_meta_key ) {
+			\register_post_meta(
+				self::POST_TYPE,
+				$attachment_meta_key,
+				array(
+					'type'              => 'integer',
+					'single'            => true,
+					'show_in_rest'      => true,
+					'sanitize_callback' => 'absint',
 					'auth_callback'     => static fn(): bool => \current_user_can( 'edit_posts' ),
 				)
 			);

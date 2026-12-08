@@ -42,8 +42,30 @@ add_filter('mwp_featured_image_fallback_enabled', '__return_false');
  * where the cover is rendered in a dedicated sidebar frame.
  */
 add_filter('mwp_display_featured_images', static function (bool $enabled): bool {
-    return is_page('the-book') ? false : $enabled;
+    return is_page(['buy-the-book', 'the-book']) ? false : $enabled;
 });
+
+/**
+ * Position the MWP Share bar below the featured image (if present) and above the body content.
+ */
+add_filter('the_content', static function (string $content): string {
+    if (!is_singular() || !in_the_loop() || !is_main_query()) {
+        return $content;
+    }
+
+    if (!preg_match('/<div class="mwp-share-container"[\s\S]*?<\/div>\s*<\/div>/i', $content, $share_match)) {
+        return $content;
+    }
+
+    $share_html = $share_match[0];
+    $content    = str_replace($share_html, '', $content);
+
+    if (preg_match('/^\s*<figure\b[^>]*class="[^"]*wp-block-post-featured-image[^"]*"[^>]*>[\s\S]*?<\/figure>\s*/i', $content, $fig_match)) {
+        return $fig_match[0] . "\n" . $share_html . "\n" . substr($content, strlen($fig_match[0]));
+    }
+
+    return $share_html . "\n" . $content;
+}, 25);
 
 /**
  * Enqueue theme stylesheet.
@@ -300,6 +322,50 @@ function mpw_wordpress_query_related_posts(int $current_id, int $limit = 4): arr
 }
 
 /**
+ * Render an icon-only Share button wired to the MWP Share Action Dialog.
+ *
+ * Mirrors the Modern Publishing share icon button pattern while aligning with
+ * mpw_wordpress design tokens (no border or background).
+ *
+ * @param string $extra_class Optional extra CSS class(es).
+ */
+function mpw_wordpress_share_icon_btn_html(string $extra_class = ''): string
+{
+    $url   = is_singular() ? (string) get_permalink() : home_url('/');
+    $title = is_singular() ? (string) get_the_title() : (string) get_bloginfo('name');
+
+    $classes = trim('mpw-share-icon-btn mwp-share-trigger-btn ' . $extra_class);
+    $label   = $title !== ''
+        ? sprintf(
+            /* translators: %s: page or post title */
+            __('Share: %s', 'mpw_wordpress'),
+            $title
+        )
+        : __('Share this page', 'mpw_wordpress');
+
+    $svg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<circle cx="18" cy="5" r="3"></circle>'
+        . '<circle cx="6" cy="12" r="3"></circle>'
+        . '<circle cx="18" cy="19" r="3"></circle>'
+        . '<line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>'
+        . '<line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>'
+        . '</svg>';
+
+    return sprintf(
+        '<button type="button" class="%1$s" data-url="%2$s" data-title="%3$s" aria-haspopup="dialog" aria-expanded="false" aria-controls="mwp-share-dialog" aria-label="%4$s" title="%4$s">%5$s</button>',
+        esc_attr($classes),
+        esc_url($url),
+        esc_attr($title),
+        esc_attr($label),
+        $svg
+    );
+}
+
+add_shortcode('mpw_wordpress_share_icon_btn', static function (): string {
+    return mpw_wordpress_share_icon_btn_html();
+});
+
+/**
  * Shortcode: Site Header.
  */
 add_shortcode('mpw_wordpress_header', static function (): string {
@@ -308,6 +374,7 @@ add_shortcode('mpw_wordpress_header', static function (): string {
     $cats      = mpw_wordpress_get_active_categories(4);
     $glossary  = get_page_by_path('plain-english-glossary');
     $pathway   = get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
+    $pricing   = get_page_by_path('pricing');
     $work      = get_page_by_path('work-with-us');
 
     $excluded_slugs = ['architecture', 'seo'];
@@ -338,6 +405,13 @@ add_shortcode('mpw_wordpress_header', static function (): string {
             'current' => is_page($glossary->ID),
         ];
     }
+    if ($pricing instanceof \WP_Post) {
+        $nav_items[] = [
+            'label'   => $pricing->post_title,
+            'url'     => (string) get_permalink($pricing->ID),
+            'current' => is_page($pricing->ID),
+        ];
+    }
 
     ob_start();
     ?>
@@ -365,22 +439,7 @@ add_shortcode('mpw_wordpress_header', static function (): string {
             </div>
 
             <div class="mpw-header-right">
-                <button
-                    type="button"
-                    class="mpw-nav-share mwp-share-trigger-btn"
-                    aria-haspopup="dialog"
-                    aria-expanded="false"
-                    aria-controls="mwp-share-dialog"
-                    aria-label="<?php esc_attr_e('Share this page', 'mpw_wordpress'); ?>"
-                >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="18" cy="5" r="3"></circle>
-                        <circle cx="6" cy="12" r="3"></circle>
-                        <circle cx="18" cy="19" r="3"></circle>
-                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                    </svg>
-                </button>
+                <?php echo mpw_wordpress_share_icon_btn_html('mpw-nav-share'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <a class="mpw-nav-search" href="<?php echo esc_url(home_url('/?s=')); ?>" aria-label="<?php esc_attr_e('Search guides', 'mpw_wordpress'); ?>">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="8"></circle>
@@ -508,11 +567,27 @@ add_action('wp_footer', static function (): void {
  */
 add_shortcode('mpw_wordpress_footer', static function (): string {
     $site_name = get_bloginfo('name');
-    $cats      = mpw_wordpress_get_active_categories(6);
-    $pages     = get_pages([
-        'sort_column' => 'menu_order,post_title',
-        'number'      => 6,
-    ]);
+    $cats      = mpw_wordpress_get_active_categories(4);
+
+    $start_here_slugs = [
+        'modernise-today'              => __('Modernise Your Site', 'mpw_wordpress'),
+        'managed-modernisation-service' => __('Managed Modernisation Service', 'mpw_wordpress'),
+        'pricing'                      => __('Pricing', 'mpw_wordpress'),
+        'buy-the-book'                 => __('Buy The Book', 'mpw_wordpress'),
+    ];
+    $start_here_links = [];
+    foreach ($start_here_slugs as $slug => $fallback_label) {
+        $pg = get_page_by_path($slug);
+        $start_here_links[] = [
+            'label' => $pg instanceof \WP_Post ? $pg->post_title : $fallback_label,
+            'url'   => $pg instanceof \WP_Post ? (string) get_permalink($pg->ID) : home_url('/' . $slug . '/'),
+        ];
+    }
+
+    $audit_page = get_page_by_path('public-sector-standards-audit');
+    $audit_url  = $audit_page instanceof \WP_Post
+        ? (string) get_permalink($audit_page->ID)
+        : home_url('/public-sector-standards-audit/');
 
     ob_start();
     ?>
@@ -520,7 +595,7 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
         <div class="mpw-container">
             <div class="mpw-footer-grid">
                 <div>
-                    <h2 class="mpw-footer-heading"><?php esc_html_e('Topic Hubs', 'mpw_wordpress'); ?></h2>
+                    <h2 class="mpw-footer-heading"><?php esc_html_e('Topics', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
                         <?php foreach ($cats as $cat) : ?>
                             <li>
@@ -533,12 +608,12 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
                 </div>
 
                 <div>
-                    <h2 class="mpw-footer-heading"><?php esc_html_e('Core Guides', 'mpw_wordpress'); ?></h2>
+                    <h2 class="mpw-footer-heading"><?php esc_html_e('Start Here', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
-                        <?php foreach ($pages as $pg) : ?>
+                        <?php foreach ($start_here_links as $item) : ?>
                             <li>
-                                <a href="<?php echo esc_url((string) get_permalink($pg->ID)); ?>">
-                                    <?php echo esc_html($pg->post_title); ?>
+                                <a href="<?php echo esc_url($item['url']); ?>">
+                                    <?php echo esc_html($item['label']); ?>
                                 </a>
                             </li>
                         <?php endforeach; ?>
@@ -546,20 +621,22 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
                 </div>
 
                 <div>
-                    <h2 class="mpw-footer-heading"><?php esc_html_e('Standards', 'mpw_wordpress'); ?></h2>
+                    <h2 class="mpw-footer-heading"><?php esc_html_e('Standards & APIs', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
+                        <li><a href="<?php echo esc_url($audit_url); ?>"><?php esc_html_e('Public-Sector Standards Audit', 'mpw_wordpress'); ?></a></li>
                         <li><a href="https://github.com/goldlabelapps/government-standard" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Government Standard', 'mpw_wordpress'); ?></a></li>
                         <li><a href="<?php echo esc_url(home_url('/wp-json/wp/v2/posts')); ?>"><?php esc_html_e('REST API Feed', 'mpw_wordpress'); ?></a></li>
-                        <li><a href="<?php echo esc_url(home_url('/?s=')); ?>"><?php esc_html_e('Search All Guides', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="<?php echo esc_url(home_url('/llms.txt')); ?>"><?php esc_html_e('LLMs Index', 'mpw_wordpress'); ?></a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <h2 class="mpw-footer-heading"><?php esc_html_e('Platform', 'mpw_wordpress'); ?></h2>
+                    <h2 class="mpw-footer-heading"><?php esc_html_e('Ecosystem', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
                         <li><a href="https://modern-wordpress.pro/"><?php esc_html_e('Modern WordPress', 'mpw_wordpress'); ?></a></li>
                         <li><a href="https://modern-publishing.pro/"><?php esc_html_e('Modern Publishing', 'mpw_wordpress'); ?></a></li>
                         <li><a href="https://modern-flash.pro/"><?php esc_html_e('Modern Flash', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="https://github.com/goldlabelapps/mwp" target="_blank" rel="noopener noreferrer"><?php esc_html_e('GitHub Repository', 'mpw_wordpress'); ?></a></li>
                     </ul>
                 </div>
             </div>
@@ -607,11 +684,16 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
     $work        = get_page_by_path('work-with-us');
 
     ob_start();
-    $lead_post = $recent[0] ?? null;
+    $random_posts = get_posts([
+        'post_type'      => 'post',
+        'post_status'    => 'publish',
+        'posts_per_page' => 1,
+        'orderby'        => 'rand',
+    ]);
+    $lead_post = $random_posts[0] ?? ($recent[0] ?? null);
     ?>
     <?php if ($lead_post instanceof \WP_Post) : ?>
         <div class="mpw-announcement">
-            <?php esc_html_e('Latest guide:', 'mpw_wordpress'); ?>
             <a href="<?php echo esc_url((string) get_permalink($lead_post->ID)); ?>">
                 <?php echo esc_html($lead_post->post_title); ?> &#8594;
             </a>
@@ -638,13 +720,13 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
                             </span>
                         </div>
                         <p class="mpw-gov-banner-lead">
-                            <?php esc_html_e('This theme conforms to auditable public-sector standards for design, security, privacy, and safety.', 'mpw_wordpress'); ?>
+                            <?php esc_html_e('Conforms to public-sector standards.', 'mpw_wordpress'); ?>
+                            <a class="mpw-gov-banner-link" href="<?php echo esc_url(home_url('/public-sector-standards-audit/')); ?>">
+                                <?php esc_html_e('Review', 'mpw_wordpress'); ?> <span aria-hidden="true">&#8594;</span>
+                            </a>
                         </p>
                     </div>
                 </div>
-                <a class="mpw-hero-link" href="<?php echo esc_url(home_url('/government/')); ?>">
-                    <?php esc_html_e('Report', 'mpw_wordpress'); ?> <span aria-hidden="true">&#8594;</span>
-                </a>
             </div>
         </div>
     </section>
@@ -662,7 +744,7 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
                     <div class="mpw-hero-actions">
                         <?php if ($pathway instanceof \WP_Post) : ?>
                             <a class="mpw-btn mpw-btn--primary" href="<?php echo esc_url((string) get_permalink($pathway->ID)); ?>">
-                                <?php esc_html_e('Modernise Today', 'mpw_wordpress'); ?>
+                                <?php esc_html_e('Modernise Your Site', 'mpw_wordpress'); ?>
                             </a>
                         <?php else : ?>
                             <a class="mpw-btn mpw-btn--primary" href="#latest-guides">
@@ -688,7 +770,7 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
                 $cover_id = !empty($cover_posts) ? (int) $cover_posts[0]->ID : 0;
                 ?>
                 <aside class="mpw-hero-book-aside" aria-label="<?php esc_attr_e('Modern WordPress Book', 'mpw_wordpress'); ?>">
-                    <a class="mpw-hero-showcase mpw-hero-showcase--link" href="<?php echo esc_url(home_url('/the-book/')); ?>"><span class="mpw-hero-book"><span class="mpw-hero-book-body"><span class="mpw-hero-showcase-title"><?php esc_html_e('Read The Book', 'mpw_wordpress'); ?></span><span class="mpw-hero-showcase-lead"><?php esc_html_e('Turn legacy WordPress codebases and messy databases into clean, containerised, type-safe web applications.', 'mpw_wordpress'); ?></span></span><?php if ($cover_id > 0) : ?><span class="mpw-hero-book-cover"><?php echo wp_get_attachment_image($cover_id, 'medium', false, ['class' => 'mpw-hero-book-img', 'loading' => 'eager', 'alt' => __('Modern WordPress: Agentic Engineering for WordPress book cover', 'mpw_wordpress')]); ?></span><?php endif; ?></span></a>
+                    <a class="mpw-hero-showcase mpw-hero-showcase--link" href="<?php echo esc_url(home_url('/buy-the-book/')); ?>"><span class="mpw-hero-book"><span class="mpw-hero-book-body"><span class="mpw-hero-showcase-title"><?php esc_html_e('Read The Book', 'mpw_wordpress'); ?></span><span class="mpw-hero-showcase-lead"><?php esc_html_e('Turn legacy WordPress codebases and messy databases into clean, containerised, type-safe web applications.', 'mpw_wordpress'); ?></span></span><?php if ($cover_id > 0) : ?><span class="mpw-hero-book-cover"><?php echo wp_get_attachment_image($cover_id, 'medium', false, ['class' => 'mpw-hero-book-img', 'loading' => 'eager', 'alt' => __('Modern WordPress: Agentic Engineering for WordPress book cover', 'mpw_wordpress')]); ?></span><?php endif; ?></span></a>
                 </aside>
             </div>
         </div>
@@ -772,21 +854,24 @@ add_shortcode('mpw_wordpress_post_header', static function (): string {
     }
 
     $cats            = get_the_category($post_id);
-    $container_class = is_page('the-book') ? 'mpw-book-container' : 'mpw-container';
+    $container_class = is_page(['buy-the-book', 'the-book']) ? 'mpw-book-container' : 'mpw-container';
 
     ob_start();
     ?>
     <header class="mpw-article-header">
         <div class="<?php echo esc_attr($container_class); ?>">
-            <nav class="mpw-breadcrumbs" aria-label="<?php esc_attr_e('Breadcrumb', 'mpw_wordpress'); ?>">
-                <a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Home', 'mpw_wordpress'); ?></a>
-                <?php if (!empty($cats) && $cats[0] instanceof \WP_Term) : ?>
+            <div class="mpw-article-header-top">
+                <nav class="mpw-breadcrumbs" aria-label="<?php esc_attr_e('Breadcrumb', 'mpw_wordpress'); ?>">
+                    <a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Home', 'mpw_wordpress'); ?></a>
+                    <?php if (!empty($cats) && $cats[0] instanceof \WP_Term) : ?>
+                        <span aria-hidden="true"> / </span>
+                        <a href="<?php echo esc_url((string) get_category_link($cats[0]->term_id)); ?>"><?php echo esc_html($cats[0]->name); ?></a>
+                    <?php endif; ?>
                     <span aria-hidden="true"> / </span>
-                    <a href="<?php echo esc_url((string) get_category_link($cats[0]->term_id)); ?>"><?php echo esc_html($cats[0]->name); ?></a>
-                <?php endif; ?>
-                <span aria-hidden="true"> / </span>
-                <span aria-current="page"><?php echo esc_html(get_the_title($post_id)); ?></span>
-            </nav>
+                    <span aria-current="page"><?php echo esc_html(get_the_title($post_id)); ?></span>
+                </nav>
+                <?php echo mpw_wordpress_share_icon_btn_html('mpw-article-share'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            </div>
 
             <?php if (!empty($cats) && $cats[0] instanceof \WP_Term) : ?>
                 <div class="mpw-card-meta">
@@ -834,6 +919,10 @@ add_shortcode('mpw_wordpress_post_sidebar', static function (): string {
     ob_start();
     ?>
     <div class="mpw-single-meta-card">
+        <div class="mpw-single-meta-row mpw-single-meta-contact">
+            <?php echo mpw_wordpress_render_contact_form(true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        </div>
+
         <div class="mpw-single-meta-row">
             <span class="mpw-single-meta-label"><?php esc_html_e('Reading time', 'mpw_wordpress'); ?></span>
             <span class="mpw-single-meta-value">
@@ -863,7 +952,7 @@ add_shortcode('mpw_wordpress_post_sidebar', static function (): string {
                 <div class="mpw-single-tags">
                     <?php foreach ($tags as $tag_item) : ?>
                         <a class="mpw-filter-pill mpw-single-tag-pill" href="<?php echo esc_url((string) get_tag_link($tag_item->term_id)); ?>">
-                            #<?php echo esc_html($tag_item->name); ?>
+                            <?php echo esc_html($tag_item->name); ?>
                         </a>
                     <?php endforeach; ?>
                 </div>
@@ -897,7 +986,7 @@ add_shortcode('mpw_wordpress_post_sidebar', static function (): string {
 });
 
 /**
- * Shortcode: Framed Book Cover & Metadata Aside for /the-book/.
+ * Shortcode: Framed Book Cover & Metadata Aside for /buy-the-book/.
  */
 add_shortcode('mpw_wordpress_book_aside', static function (): string {
     $post_id = get_queried_object_id();
@@ -936,7 +1025,7 @@ add_shortcode('mpw_wordpress_book_aside', static function (): string {
             </figure>
         <?php endif; ?>
 
-        <div class="mpw-book-cta-wrap"><a class="mpw-btn mpw-btn--primary mpw-book-cta" href="<?php echo esc_url('https://modern-publishing.pro/books/modern-wordpress/'); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Read', 'mpw_wordpress'); ?></a></div>
+        <div class="mpw-book-cta-wrap"><a class="mpw-btn mpw-btn--primary mpw-book-cta" href="<?php echo esc_url('https://modern-publishing.pro/books/modern-wordpress/'); ?>" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg><span><?php esc_html_e('Buy The Book', 'mpw_wordpress'); ?></span></a></div>
         <dl class="mpw-book-meta">
             <div class="mpw-book-meta-row">
                 <dt><?php esc_html_e('Author', 'mpw_wordpress'); ?></dt>
@@ -1010,8 +1099,7 @@ add_shortcode('mpw_wordpress_related_content', static function (): string {
         <div class="mpw-container">
             <div class="mpw-section-header">
                 <div>
-                    <span class="mpw-section-eyebrow"><?php esc_html_e('Continue Reading', 'mpw_wordpress'); ?></span>
-                    <h2 id="mpw-related-heading" class="mpw-section-title"><?php esc_html_e('Related Content', 'mpw_wordpress'); ?></h2>
+                    <span id="mpw-related-heading" class="mpw-section-eyebrow"><?php esc_html_e('More like this', 'mpw_wordpress'); ?></span>
                 </div>
             </div>
             <div class="mpw-grid-2">
@@ -1086,7 +1174,7 @@ add_shortcode('mpw_wordpress_archive_bar', static function (): string {
                                     class="mpw-filter-pill"
                                     href="<?php echo esc_url((string) get_tag_link($tag_item->term_id)); ?>"
                                 >
-                                    #<?php echo esc_html($tag_item->name); ?> (<?php echo esc_html((string) $tag_item->count); ?>)
+                                    <?php echo esc_html($tag_item->name); ?> (<?php echo esc_html((string) $tag_item->count); ?>)
                                 </a>
                             <?php endforeach; ?>
                         </div>
@@ -1299,6 +1387,100 @@ add_action('rest_api_init', static function (): void {
             ]);
         },
     ]);
+
+    register_rest_route('mpw-wordpress/v1', '/contact', [
+        'methods'             => 'POST',
+        'permission_callback' => '__return_true',
+        'callback'            => static function (\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+            $nonce = (string) ($request->get_param('nonce') ?? '');
+            if (!wp_verify_nonce($nonce, 'mpw_wordpress_contact')) {
+                return new \WP_Error(
+                    'invalid_nonce',
+                    __('Security check failed. Please refresh the page and try again.', 'mpw_wordpress'),
+                    ['status' => 403]
+                );
+            }
+
+            // Honeypot check: silently succeed for bots without sending mail.
+            $honeypot = trim((string) ($request->get_param('website') ?? ''));
+            if ($honeypot !== '') {
+                return rest_ensure_response([
+                    'success' => true,
+                    'message' => __('Thank you. Your enquiry has been received.', 'mpw_wordpress'),
+                ]);
+            }
+
+            // Rate limit: max 5 submissions per 10 minutes per IP.
+            $remote_addr = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : 'unknown';
+            $rate_key    = 'mpw_contact_rl_' . md5($remote_addr);
+            $attempts    = (int) get_transient($rate_key);
+            if ($attempts >= 5) {
+                return new \WP_Error(
+                    'rate_limited',
+                    __('Too many requests. Please wait a few minutes before trying again.', 'mpw_wordpress'),
+                    ['status' => 429]
+                );
+            }
+
+            $raw_email = (string) ($request->get_param('email') ?? '');
+            $email     = sanitize_email(str_replace(["\r", "\n"], '', trim($raw_email)));
+            if ($email === '' || !is_email($email)) {
+                return new \WP_Error(
+                    'invalid_email',
+                    __('Please enter a valid email address.', 'mpw_wordpress'),
+                    ['status' => 400]
+                );
+            }
+
+            $name     = mb_substr(sanitize_text_field(str_replace(["\r", "\n"], '', (string) ($request->get_param('name') ?? ''))), 0, 120);
+            $site_raw = trim(sanitize_text_field((string) ($request->get_param('site_url') ?? '')));
+            $site_url = '';
+            if ($site_raw !== '') {
+                $candidate = preg_match('#^https?://#i', $site_raw) ? $site_raw : 'https://' . $site_raw;
+                $site_url  = esc_url_raw($candidate);
+            }
+            $message = mb_substr(sanitize_textarea_field((string) ($request->get_param('message') ?? '')), 0, 5000);
+
+            $recipient = (string) apply_filters('mpw_wordpress_contact_recipient', 'goldlabel.apps@gmail.com');
+            $subject   = __('[Modern WordPress] Managed Modernisation Enquiry', 'mpw_wordpress');
+
+            $lines = [
+                'New Managed Modernisation enquiry from Modern WordPress:',
+                '==================================================',
+                '',
+                'Email:    ' . $email,
+                'Name:     ' . ($name !== '' ? $name : '(not provided)'),
+                'Site URL: ' . ($site_url !== '' ? $site_url : '(not provided)'),
+                '',
+                'Message:',
+                $message !== '' ? $message : '(not provided)',
+                '',
+                'Submitted: ' . gmdate('Y-m-d H:i:s') . ' UTC',
+            ];
+
+            $reply_to = $name !== '' ? sprintf('%s <%s>', $name, $email) : $email;
+            $headers  = [
+                'Content-Type: text/plain; charset=UTF-8',
+                'Reply-To: ' . $reply_to,
+            ];
+
+            $sent = wp_mail($recipient, $subject, implode("\n", $lines), $headers);
+            if (!$sent) {
+                return new \WP_Error(
+                    'mail_failed',
+                    __('Unable to send your message right now. Please email goldlabel.apps@gmail.com directly.', 'mpw_wordpress'),
+                    ['status' => 500]
+                );
+            }
+
+            set_transient($rate_key, $attempts + 1, 10 * MINUTE_IN_SECONDS);
+
+            return rest_ensure_response([
+                'success' => true,
+                'message' => __('Thank you. Your enquiry has been sent and we will reply shortly.', 'mpw_wordpress'),
+            ]);
+        },
+    ]);
 });
 
 /**
@@ -1414,3 +1596,359 @@ add_action('wp_footer', static function (): void {
     </script>
     <?php
 }, 30);
+
+/**
+ * Shortcode: Modern three-tier pricing grid for /pricing/.
+ */
+add_shortcode('mpw_wordpress_pricing', static function (): string {
+    $tiers = [
+        [
+            'id'           => 'managed-migration',
+            'badge'        => __('Limited-Time Launch Offer', 'mpw_wordpress'),
+            'title'        => __('Managed Modernisation', 'mpw_wordpress'),
+            'price'        => __('£2,450', 'mpw_wordpress'),
+            'was_price'    => __('£4,950', 'mpw_wordpress'),
+            'period'       => __('Estimated fixed-scope fee · Save £2,500', 'mpw_wordpress'),
+            'description'  => sprintf(
+                /* translators: %s: link to Modernise Your Site */
+                esc_html__('We do everything outlined in %s end-to-end whilst your live WordPress site keeps running.', 'mpw_wordpress'),
+                '<a href="' . esc_url(home_url('/modernise-today/')) . '">' . esc_html__('Modernise Your Site', 'mpw_wordpress') . '</a>'
+            ),
+            'features'     => [
+                __('Full SEO baseline, URL audit & redirect mapping', 'mpw_wordpress'),
+                __('Legacy plugin chod removal & clean data migration', 'mpw_wordpress'),
+                __('Custom FSE block theme or decoupled front end', 'mpw_wordpress'),
+                __('Portable Docker container & CI/CD deployment', 'mpw_wordpress'),
+                __('Editorial team keeps the familiar WordPress CMS', 'mpw_wordpress'),
+            ],
+            'cta_label'        => '',
+            'cta_url'          => '',
+            'external'         => false,
+            'featured'         => true,
+            'has_contact_form' => true,
+        ],
+        [
+            'id'          => 'buy-the-book',
+            'badge'       => __('The Manual', 'mpw_wordpress'),
+            'title'       => __('Buy The Book', 'mpw_wordpress'),
+            'price'       => __('£25', 'mpw_wordpress'),
+            'period'      => __('One-time purchase', 'mpw_wordpress'),
+            'description' => __('Using the book you can actually use the free code to create something you really want. It costs £25. Consider the value that represents.', 'mpw_wordpress'),
+            'features'    => [
+                __('~48,000-word, 21-chapter engineering manual', 'mpw_wordpress'),
+                __('Step-by-step legacy database & SEO rescue', 'mpw_wordpress'),
+                __('Full Site Editing & theme.json v3 architecture', 'mpw_wordpress'),
+                __('Zero Trust security, WCAG 2.2 AA & agentic discovery', 'mpw_wordpress'),
+            ],
+            'cta_label'   => __('Buy The Book', 'mpw_wordpress'),
+            'cta_url'     => home_url('/buy-the-book/'),
+            'cta_icon'    => 'bag',
+            'external'    => false,
+            'featured'    => false,
+        ],
+        [
+            'id'          => 'open-source',
+            'badge'       => __('Do it yourself', 'mpw_wordpress'),
+            'title'       => __('Open Source', 'mpw_wordpress'),
+            'price'       => __('£0', 'mpw_wordpress'),
+            'period'      => __('Free forever', 'mpw_wordpress'),
+            'description' => __('Code is free, portable, and available on GitHub for you to use yourself as you wish.', 'mpw_wordpress'),
+            'features'    => [
+                __('Full PSR-4 plugin suite & FSE block themes', 'mpw_wordpress'),
+                __('Portable Docker Compose & CI/CD blueprints', 'mpw_wordpress'),
+                __('Zero vendor lock-in or proprietary runtime', 'mpw_wordpress'),
+                __('Production-tested reference implementations', 'mpw_wordpress'),
+            ],
+            'cta_label'   => __('Download', 'mpw_wordpress'),
+            'cta_url'     => 'https://github.com/goldlabelapps/mwp',
+            'cta_icon'    => 'github',
+            'external'    => true,
+            'featured'    => false,
+        ],
+    ];
+
+    $check_svg  = '<svg class="mpw-pricing-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    $bag_svg    = '<svg class="mpw-pricing-cta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>';
+    $github_svg = '<svg class="mpw-pricing-cta-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>';
+
+    ob_start();
+    ?>
+    <section class="mpw-pricing-section" aria-label="<?php esc_attr_e('Pricing tiers', 'mpw_wordpress'); ?>">
+        <p class="mpw-pricing-intro">
+            <?php esc_html_e('Take the open-source code and build it yourself, pick up the £25 engineering manual to master the architecture, or let our engineers deliver your modernisation end-to-end.', 'mpw_wordpress'); ?>
+        </p>
+
+        <div class="mpw-pricing-grid">
+            <?php foreach ($tiers as $tier) : ?>
+                <?php
+                $card_classes = 'mpw-pricing-card' . (!empty($tier['featured']) ? ' mpw-pricing-card--featured' : '');
+                $btn_classes  = 'mpw-btn mpw-pricing-cta ' . (!empty($tier['featured']) ? 'mpw-btn--primary' : 'mpw-btn--outline-dark');
+                ?>
+                <div class="<?php echo esc_attr($card_classes); ?>">
+                    <div class="mpw-pricing-card-top">
+                        <div class="mpw-pricing-badge-row">
+                            <span class="mpw-badge<?php echo !empty($tier['featured']) ? ' mpw-badge--accent' : ''; ?>">
+                                <?php echo esc_html($tier['badge']); ?>
+                            </span>
+                        </div>
+
+                        <h2 class="mpw-pricing-title"><?php echo esc_html($tier['title']); ?></h2>
+
+                        <div class="mpw-pricing-price-block">
+                            <?php if (!empty($tier['was_price'])) : ?>
+                                <div class="mpw-pricing-price-row">
+                                    <s class="mpw-pricing-was" aria-label="<?php echo esc_attr(sprintf(__('Original price %s', 'mpw_wordpress'), $tier['was_price'])); ?>">
+                                        <?php echo esc_html($tier['was_price']); ?>
+                                    </s>
+                                    <span class="mpw-pricing-price"><?php echo esc_html($tier['price']); ?></span>
+                                </div>
+                            <?php else : ?>
+                                <div class="mpw-pricing-price-row">
+                                    <span class="mpw-pricing-price"><?php echo esc_html($tier['price']); ?></span>
+                                </div>
+                            <?php endif; ?>
+                            <p class="mpw-pricing-period"><?php echo esc_html($tier['period']); ?></p>
+                        </div>
+
+                        <p class="mpw-pricing-desc"><?php echo wp_kses($tier['description'], ['a' => ['href' => []]]); ?></p>
+
+                        <ul class="mpw-pricing-features">
+                            <?php foreach ($tier['features'] as $feature) : ?>
+                                <li>
+                                    <?php echo $check_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    <span><?php echo esc_html($feature); ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+
+                    <?php if (!empty($tier['has_contact_form'])) : ?>
+                        <div class="mpw-pricing-card-bottom mpw-pricing-card-bottom--form">
+                            <?php echo do_shortcode('[mpw_wordpress_contact_form]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        </div>
+                    <?php elseif (!empty($tier['cta_label']) && !empty($tier['cta_url'])) : ?>
+                        <div class="mpw-pricing-card-bottom">
+                            <a
+                                class="<?php echo esc_attr($btn_classes); ?>"
+                                href="<?php echo esc_url($tier['cta_url']); ?>"
+                                <?php echo !empty($tier['external']) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>
+                            >
+                                <?php
+                                if (!empty($tier['cta_icon'])) {
+                                    if ('github' === $tier['cta_icon']) {
+                                        echo $github_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    } elseif ('bag' === $tier['cta_icon']) {
+                                        echo $bag_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    }
+                                }
+                                ?>
+                                <span><?php echo esc_html($tier['cta_label']); ?></span>
+                            </a>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <p class="mpw-pricing-footnote">
+            <?php
+            printf(
+                /* translators: %s: link to Modernise Your Site */
+                esc_html__('Managed Modernisation is an initial estimate based on the four-stage %s pathway. Final scope and fixed pricing are confirmed after a free site assessment.', 'mpw_wordpress'),
+                '<a href="' . esc_url(home_url('/modernise-today/')) . '">' . esc_html__('Modernise Your Site', 'mpw_wordpress') . '</a>'
+            );
+            ?>
+        </p>
+    </section>
+    <?php
+    return mpw_wordpress_compact_html((string) ob_get_clean());
+});
+
+/**
+ * Render the Managed Modernisation contact form (full or compact sidebar variant).
+ */
+function mpw_wordpress_render_contact_form(bool $compact = false): string
+{
+    $GLOBALS['mpw_wordpress_has_contact_form'] = true;
+
+    $uid           = wp_unique_id('mpw-contact-');
+    $section_class = 'mpw-contact-section' . ($compact ? ' mpw-contact-section--compact' : '');
+
+    ob_start();
+    ?>
+    <section class="<?php echo esc_attr($section_class); ?>"<?php echo $compact ? ' aria-label="' . esc_attr__('Quick enquiry', 'mpw_wordpress') . '"' : ' aria-labelledby="' . esc_attr($uid . '-heading') . '"'; ?>>
+        <?php if (!$compact) : ?>
+            <h2 id="<?php echo esc_attr($uid . '-heading'); ?>" class="mpw-contact-heading">
+                <?php esc_html_e('Request a Modernisation Assessment', 'mpw_wordpress'); ?>
+            </h2>
+            <p class="mpw-contact-intro">
+                <?php esc_html_e('Leave your email address and optional details about your site. We will reply directly.', 'mpw_wordpress'); ?>
+            </p>
+        <?php endif; ?>
+
+        <form
+            class="mpw-contact-form"
+            method="post"
+            action="<?php echo esc_url(rest_url('mpw-wordpress/v1/contact')); ?>"
+            data-endpoint="<?php echo esc_url(rest_url('mpw-wordpress/v1/contact')); ?>"
+            data-nonce="<?php echo esc_attr(wp_create_nonce('mpw_wordpress_contact')); ?>"
+            novalidate
+        >
+            <div class="mpw-contact-hp" aria-hidden="true">
+                <label for="<?php echo esc_attr($uid . '-website'); ?>"><?php esc_html_e('Website', 'mpw_wordpress'); ?></label>
+                <input type="text" id="<?php echo esc_attr($uid . '-website'); ?>" name="website" tabindex="-1" autocomplete="off" value="" />
+            </div>
+
+            <div class="mpw-contact-status" role="status" aria-live="polite" hidden></div>
+
+            <div class="mpw-contact-field mpw-contact-field--email">
+                <label for="<?php echo esc_attr($uid . '-email'); ?>" class="mpw-contact-label">
+                    <?php esc_html_e('Email', 'mpw_wordpress'); ?>
+                    <span class="mpw-contact-required"><?php esc_html_e('(required)', 'mpw_wordpress'); ?></span>
+                </label>
+                <input
+                    type="email"
+                    id="<?php echo esc_attr($uid . '-email'); ?>"
+                    name="email"
+                    class="mpw-contact-input"
+                    autocomplete="email"
+                    required
+                    aria-required="true"
+                    placeholder="you@example.com"
+                />
+            </div>
+
+            <?php if (!$compact) : ?>
+                <div class="mpw-contact-row">
+                    <div class="mpw-contact-field">
+                        <label for="<?php echo esc_attr($uid . '-name'); ?>" class="mpw-contact-label">
+                            <?php esc_html_e('Name', 'mpw_wordpress'); ?>
+                        </label>
+                        <input
+                            type="text"
+                            id="<?php echo esc_attr($uid . '-name'); ?>"
+                            name="name"
+                            class="mpw-contact-input"
+                            autocomplete="name"
+                        />
+                    </div>
+
+                    <div class="mpw-contact-field">
+                        <label for="<?php echo esc_attr($uid . '-site'); ?>" class="mpw-contact-label">
+                            <?php esc_html_e('WordPress URL', 'mpw_wordpress'); ?>
+                        </label>
+                        <input
+                            type="url"
+                            id="<?php echo esc_attr($uid . '-site'); ?>"
+                            name="site_url"
+                            class="mpw-contact-input"
+                            placeholder="https://example.com"
+                        />
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <div class="mpw-contact-field mpw-contact-field--message">
+                <label for="<?php echo esc_attr($uid . '-message'); ?>" class="mpw-contact-label">
+                    <?php esc_html_e($compact ? 'Message' : "What's stopping you?", 'mpw_wordpress'); ?>
+                </label>
+                <textarea
+                    id="<?php echo esc_attr($uid . '-message'); ?>"
+                    name="message"
+                    class="mpw-contact-input mpw-contact-textarea"
+                    rows="<?php echo $compact ? '3' : '5'; ?>"
+                ></textarea>
+            </div>
+
+            <div class="mpw-contact-actions">
+                <button type="submit" class="mpw-btn <?php echo $compact ? 'mpw-btn--outline-dark' : 'mpw-btn--primary'; ?> mpw-contact-submit">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    <span class="mpw-contact-submit-label"><?php esc_html_e('Send', 'mpw_wordpress'); ?></span>
+                </button>
+            </div>
+        </form>
+    </section>
+    <?php
+    return mpw_wordpress_compact_html((string) ob_get_clean());
+}
+
+/**
+ * Shortcode: Accessible Managed Migration contact form.
+ */
+add_shortcode('mpw_wordpress_contact_form', static function (): string {
+    return mpw_wordpress_render_contact_form(false);
+});
+
+/**
+ * Inline progressive-enhancement script for the Managed Migration contact form.
+ */
+add_action('wp_footer', static function (): void {
+    if (empty($GLOBALS['mpw_wordpress_has_contact_form'])) {
+        return;
+    }
+    ?>
+    <script>
+    (() => {
+        const forms = document.querySelectorAll('.mpw-contact-form');
+        forms.forEach((form) => {
+            const emailInput = form.querySelector('[name="email"]');
+            const submitBtn = form.querySelector('.mpw-contact-submit');
+            const statusBox = form.querySelector('.mpw-contact-status');
+            if (!emailInput || !submitBtn || !statusBox) return;
+
+            const showStatus = (text, type) => {
+                statusBox.textContent = text;
+                statusBox.className = 'mpw-contact-status mpw-contact-status--' + type;
+                statusBox.hidden = false;
+            };
+
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const emailVal = emailInput.value.trim();
+                if (!emailVal || !emailInput.checkValidity()) {
+                    showStatus('Please enter a valid email address.', 'error');
+                    emailInput.focus();
+                    return;
+                }
+
+                const submitLabel = submitBtn.querySelector('.mpw-contact-submit-label') || submitBtn;
+                const defaultLabel = submitLabel.textContent;
+                submitBtn.disabled = true;
+                submitLabel.textContent = 'Sending...';
+                statusBox.hidden = true;
+
+                try {
+                    const payload = {
+                        nonce: form.dataset.nonce || '',
+                        email: emailVal,
+                        name: (form.querySelector('[name="name"]')?.value || '').trim(),
+                        site_url: (form.querySelector('[name="site_url"]')?.value || '').trim(),
+                        message: (form.querySelector('[name="message"]')?.value || '').trim(),
+                        website: (form.querySelector('[name="website"]')?.value || '').trim(),
+                    };
+
+                    const res = await fetch(form.dataset.endpoint || form.action, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok || !data.success) {
+                        showStatus(data.message || 'Unable to send your enquiry. Please try again.', 'error');
+                    } else {
+                        showStatus(data.message || 'Thank you. Your enquiry has been sent.', 'success');
+                        form.reset();
+                    }
+                } catch (err) {
+                    showStatus('Network error. Please email goldlabel.apps@gmail.com directly.', 'error');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitLabel.textContent = defaultLabel;
+                }
+            });
+        });
+    })();
+    </script>
+    <?php
+});

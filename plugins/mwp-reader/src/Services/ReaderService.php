@@ -104,21 +104,41 @@ final class ReaderService {
 		}
 
 		$og_id   = (int) \get_post_meta( $book_id, '_mwp_og_image_id', true );
-		$og_url  = $og_id > 0 ? (string) \wp_get_attachment_image_url( $og_id, 'large' ) : '';
-		$cover   = (string) \get_the_post_thumbnail_url( $book_id, 'large' );
-		$pdf_id  = (int) \get_post_meta( $book_id, '_mwp_book_interior_pdf_id', true );
-		$pdf_url = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
+		$og_url  = $og_id > 0 ? (string) \wp_get_attachment_image_url( $og_id, 'full' ) : '';
+		if ( '' !== $og_url ) {
+			$og_url = \add_query_arg( 'v', (string) $og_id, $og_url );
+		}
+		$cover_id = (int) \get_post_thumbnail_id( $book_id );
+		$cover    = $cover_id > 0 ? (string) \wp_get_attachment_image_url( $cover_id, 'large' ) : '';
+		if ( '' !== $cover ) {
+			$cover = \add_query_arg( 'v', (string) $cover_id, $cover );
+		}
+		$pdf_id   = (int) \get_post_meta( $book_id, '_mwp_book_interior_pdf_id', true );
+		$pdf_url  = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
+		$epub_id  = (int) \get_post_meta( $book_id, '_mwp_book_epub_id', true );
+		$epub_url = $epub_id > 0 ? (string) \wp_get_attachment_url( $epub_id ) : '';
 
-		$chapters_raw = (string) \get_post_meta( $book_id, '_mwp_book_chapters', true );
-		$chapters     = json_decode( $chapters_raw, true );
+		$subtitle    = (string) \get_post_meta( $book_id, '_mwp_book_subtitle', true );
+		$description = trim( (string) $post->post_excerpt );
+		if ( '' === $description ) {
+			$description = trim( \wp_trim_words( \wp_strip_all_tags( (string) $post->post_content ), 30 ) );
+		}
+		if ( '' === $description ) {
+			$description = $subtitle;
+		}
+
+		$chapters_raw  = (string) \get_post_meta( $book_id, '_mwp_book_chapters', true );
+		$chapters      = json_decode( $chapters_raw, true );
 		$chapter_count = is_array( $chapters ) ? count( $chapters ) : 0;
 
 		return \rest_ensure_response(
 			array(
 				'id'                => $book_id,
 				'slug'              => (string) $post->post_name,
+				'permalink'         => (string) \get_permalink( $book_id ),
 				'title'             => (string) \get_the_title( $book_id ),
-				'subtitle'          => (string) \get_post_meta( $book_id, '_mwp_book_subtitle', true ),
+				'subtitle'          => $subtitle,
+				'description'       => $description,
 				'author'            => (string) \get_post_meta( $book_id, '_mwp_book_author', true ),
 				'publisher'         => (string) \get_post_meta( $book_id, '_mwp_book_publisher', true ),
 				'language'          => (string) \get_post_meta( $book_id, '_mwp_book_language', true ),
@@ -134,6 +154,7 @@ final class ReaderService {
 				'cover'             => $cover,
 				'ogImage'           => $og_url,
 				'pdfUrl'            => $pdf_url,
+				'epubUrl'           => $epub_url,
 			)
 		);
 	}
@@ -149,20 +170,32 @@ final class ReaderService {
 			return;
 		}
 
-		$base_url = \plugin_dir_url( dirname( __DIR__, 2 ) . '/mwp-reader.php' );
+		$plugin_dir = dirname( __DIR__, 2 );
+		$base_url   = \plugin_dir_url( $plugin_dir . '/mwp-reader.php' );
+		$css_ver       = (string) ( @filemtime( $plugin_dir . '/assets/css/reader.css' ) ?: Plugin::VERSION );
+		$share_js_ver  = (string) ( @filemtime( $plugin_dir . '/assets/js/share-widget.js' ) ?: Plugin::VERSION );
+		$js_ver        = (string) ( @filemtime( $plugin_dir . '/assets/js/reader.js' ) ?: Plugin::VERSION );
 
 		\wp_enqueue_style(
 			'mwp-reader',
 			$base_url . 'assets/css/reader.css',
 			array(),
-			Plugin::VERSION
+			$css_ver
+		);
+
+		\wp_enqueue_script(
+			'mwp-reader-share',
+			$base_url . 'assets/js/share-widget.js',
+			array(),
+			$share_js_ver,
+			true
 		);
 
 		\wp_enqueue_script(
 			'mwp-reader',
 			$base_url . 'assets/js/reader.js',
-			array(),
-			Plugin::VERSION,
+			array( 'mwp-reader-share' ),
+			$js_ver,
 			true
 		);
 

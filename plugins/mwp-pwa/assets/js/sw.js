@@ -108,6 +108,24 @@ self.addEventListener('fetch', (event) => {
 		return;
 	}
 
+	// Book EPUB API requests: Network-first with cache fallback for offline reading.
+	if (request.url.includes('/wp-json/mwp-reads/v1/book/')) {
+		event.respondWith(
+			fetch(request)
+				.then((response) => {
+					if (response.status === 200) {
+						const responseClone = response.clone();
+						caches.open(CACHE_NAME).then((cache) => {
+							cache.put(request, responseClone);
+						});
+					}
+					return response;
+				})
+				.catch(() => caches.match(request))
+		);
+		return;
+	}
+
 	// Default: Network with cache fallback.
 	event.respondWith(
 		fetch(request).catch(() => caches.match(request))
