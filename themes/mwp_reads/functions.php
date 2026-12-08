@@ -11,11 +11,13 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('MWP_READS_VERSION', '1.0.3');
+define('MWP_READS_VERSION', '1.0.6');
 
 require_once __DIR__ . '/inc/community-reviews.php';
 require_once __DIR__ . '/inc/reading-challenge.php';
 require_once __DIR__ . '/inc/reader-poll.php';
+require_once __DIR__ . '/inc/epub-reader.php';
+require_once __DIR__ . '/inc/book-pwa.php';
 
 /**
  * Resolve a theme asset URL with safe encoding for non-ASCII filenames.
@@ -203,14 +205,12 @@ add_shortcode('mwp_reads_sidebar_left', static function (): string {
           <img class="reads-author-row__avatar" src="<?php echo esc_url(mwp_reads_asset_url('images/sixsixone.jpeg')); ?>" alt="Chris Dorward avatar" loading="lazy" />
           <div>
             <p class="reads-author-row__name"><a href="<?php echo esc_url(mwp_reads_author_url('Chris Dorward')); ?>">Chris Dorward</a></p>
-            <p class="reads-author-row__books">Open Banking, Modern WordPress, Google Antigravity, Modern JavaScript</p>
           </div>
         </div>
         <div class="reads-author-row">
           <img class="reads-author-row__avatar" src="<?php echo esc_url(mwp_reads_asset_url('images/伟张-(Wei-Zang)-color.jpg')); ?>" alt="Wei Zang avatar" loading="lazy" />
           <div>
             <p class="reads-author-row__name"><a href="<?php echo esc_url(mwp_reads_author_url('Wei Zang')); ?>">Wei Zang</a></p>
-            <p class="reads-author-row__books">Why Not to Work with Vibe Coders</p>
           </div>
         </div>
       </section>
@@ -242,7 +242,7 @@ add_shortcode('mwp_reads_sidebar_left', static function (): string {
       </section>
 
       <section class="reads-panel">
-        <h2 class="reads-section-title">Currently Reading</h2>
+        <h2 class="reads-section-title">Reading</h2>
         <?php foreach (array_slice($books, 0, 2) as $index => $book) :
             $cover  = get_the_post_thumbnail_url($book->ID, 'medium') ?: mwp_reads_asset_url('images/older_avatar.jpg');
             $author = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
@@ -369,19 +369,23 @@ add_shortcode('mwp_reads_feed', static function (): string {
     ob_start();
     ?>
     <div class="reads-col-centre">
-      <section class="reads-panel" aria-label="Modern Publishing catalogue">
-        <h2 class="reads-section-title">Modern Publishing Catalogue</h2>
+      <section class="reads-panel" aria-label="Catalogue">
+        <h2 class="reads-section-title">Catalogue</h2>
         <div class="reads-shelf-strip">
           <?php foreach ($books as $book) :
-              $cover  = get_the_post_thumbnail_url($book->ID, 'large') ?: mwp_reads_asset_url('images/milky-avatar-helmet.jpg');
-              $author = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
+              $cover    = get_the_post_thumbnail_url($book->ID, 'large') ?: mwp_reads_asset_url('images/milky-avatar-helmet.jpg');
+              $author   = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
+              $pdf_id   = (int) get_post_meta($book->ID, '_mwp_book_interior_pdf_id', true);
+              $pdf_url  = $pdf_id > 0 ? (string) wp_get_attachment_url($pdf_id) : '';
+              $epub_id  = (int) get_post_meta($book->ID, '_mwp_book_epub_id', true);
+              $epub_url = $epub_id > 0 ? (string) wp_get_attachment_url($epub_id) : '';
               ?>
             <article class="reads-shelf-item">
               <a class="reads-shelf-item__cover-wrap" href="<?php echo esc_url(get_permalink($book->ID)); ?>">
                 <img class="reads-shelf-item__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($book->post_title . ' cover'); ?>" loading="lazy" />
               </a>
               <a class="reads-shelf-item__title" href="<?php echo esc_url(get_permalink($book->ID)); ?>"><?php echo esc_html($book->post_title); ?></a>
-              <p class="reads-shelf-item__author"><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></p>
+              <div class="reads-shelf-item__meta"><span class="reads-shelf-item__author"><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></span><?php if ($pdf_url !== '' || $epub_url !== '') : ?><span class="reads-shelf-item__downloads"><?php if ($pdf_url !== '') : ?><a class="reads-shelf-item__download reads-shelf-item__pdf" href="<?php echo esc_url($pdf_url); ?>" download title="<?php echo esc_attr(sprintf('Download %s PDF', $book->post_title)); ?>" aria-label="<?php echo esc_attr(sprintf('Download %s PDF', $book->post_title)); ?>"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><text x="12" y="17.5" text-anchor="middle" font-size="7" font-weight="700" font-family="system-ui, -apple-system, sans-serif" fill="currentColor" stroke="none">PDF</text></svg></a><?php endif; ?><?php if ($epub_url !== '') : ?><a class="reads-shelf-item__download reads-shelf-item__epub" href="<?php echo esc_url($epub_url); ?>" download title="<?php echo esc_attr(sprintf('Download %s EPUB', $book->post_title)); ?>" aria-label="<?php echo esc_attr(sprintf('Download %s EPUB', $book->post_title)); ?>"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="8" y1="7" x2="16" y2="7"></line><line x1="8" y1="11" x2="16" y2="11"></line><line x1="8" y1="15" x2="12" y2="15"></line><circle cx="12" cy="18.5" r="0.75" fill="currentColor" stroke="none"></circle></svg></a><?php endif; ?></span><?php endif; ?></div>
             </article>
           <?php endforeach; ?>
         </div>
@@ -442,15 +446,17 @@ add_shortcode('mwp_reads_feed', static function (): string {
 
         <?php if ($idx === 1) : ?>
           <aside class="reads-ad reads-ad--banner" aria-label="Sponsored Modern WordPress advertisement">
-            <div class="reads-ad__hero" style="margin-bottom:0;flex:1 1 260px;">
-              <img class="reads-ad__logo" src="<?php echo esc_url(mwp_reads_asset_url('svg/modern-wordpress-icon.svg')); ?>" alt="Modern WordPress logo" />
+            <div class="reads-ad__hero">
               <div>
-                <div class="reads-ad__tag" style="margin-bottom:0.2rem;"><span>Sponsored · Modern WordPress</span></div>
+                <div class="reads-ad__tag">
+                  <span class="reads-ad__badge">Sponsored</span>
+                  <span class="reads-ad__brand">Modern WordPress</span>
+                </div>
                 <h3 class="reads-ad__title">Ship Books Directly from Markdown to WordPress</h3>
-                <p class="reads-ad__copy" style="margin-bottom:0;">Turn Scrivener manuscripts into structured FSE book catalogues with automatic OG cover art and zero plugin bloat.</p>
+                <p class="reads-ad__copy">Turn Scrivener manuscripts into structured FSE book catalogues with automatic OG cover art and zero plugin bloat.</p>
               </div>
             </div>
-            <a class="reads-btn reads-btn--secondary" href="https://modern-wordpress.pro" target="_blank" rel="noopener noreferrer">Explore Modern WordPress</a>
+            <a class="reads-ad__cta" href="https://modern-wordpress.pro" target="_blank" rel="noopener noreferrer">Explore Modern WordPress</a>
           </aside>
         <?php endif; ?>
       <?php endforeach; ?>
@@ -460,49 +466,68 @@ add_shortcode('mwp_reads_feed', static function (): string {
 });
 
 /**
- * Right Sidebar: Fake Adverts for Modern WordPress + Readers Also Enjoyed.
+ * Right Sidebar: Sponsored Banner + Top 3 Reads.
  */
-add_shortcode('mwp_reads_sidebar_ads', static function (): string {
-    $books   = mwp_reads_get_books(5);
-    $wp_logo = mwp_reads_asset_url('svg/modern-wordpress-icon.svg');
+add_shortcode('mwp_reads_sidebar_ads', static function ($atts = []): string {
+    $banner = shortcode_atts([
+        'badge'    => 'Sponsored',
+        'title'    => 'Modern WordPress',
+        'subtitle' => 'FSE & PHP 8.2+',
+        'copy'     => 'Stop wrestling with legacy page builders. Build fast, accessible block themes with declarative <code>theme.json</code> tokens and PSR-4 plugins.',
+        'cta_text' => 'Meet Modern WordPress',
+        'cta_url'  => 'https://modern-wordpress.pro',
+    ], is_array($atts) ? $atts : [], 'mwp_reads_sidebar_ads');
+
+    $banner = apply_filters('mwp_reads_sponsored_banner', $banner);
+
+    $show_top_reads = !is_singular(['book', 'chapter']);
+    $books          = $show_top_reads ? mwp_reads_get_books(5) : [];
 
     ob_start();
     ?>
-    <aside class="reads-col-right" aria-label="Sponsored Modern WordPress notices and recommendations">
+    <aside class="reads-col-right" aria-label="Sponsored notices and recommendations">
       <div class="reads-ad">
-        <div class="reads-ad__tag">
-          <span>Sponsored</span>
-          <span>Modern WordPress</span>
-        </div>
+        <?php if (!empty($banner['badge'])) : ?>
+          <div class="reads-ad__tag">
+            <span class="reads-ad__badge"><?php echo esc_html((string) $banner['badge']); ?></span>
+          </div>
+        <?php endif; ?>
         <div class="reads-ad__hero">
-          <img class="reads-ad__logo" src="<?php echo esc_url($wp_logo); ?>" alt="Modern WordPress logo" />
           <div>
-            <h3 class="reads-ad__title">Modern WordPress 7.x</h3>
-            <p style="margin:0;font-size:0.75rem;color:#59524C;">Engineering-first FSE &amp; PHP 8.2+</p>
+            <h3 class="reads-ad__title"><?php echo esc_html((string) $banner['title']); ?></h3>
+            <?php if (!empty($banner['subtitle'])) : ?>
+              <p class="reads-ad__subtitle"><?php echo esc_html((string) $banner['subtitle']); ?></p>
+            <?php endif; ?>
           </div>
         </div>
-        <p class="reads-ad__copy">Stop wrestling with legacy page builders. Build fast, accessible block themes with declarative <code>theme.json</code> tokens and PSR-4 plugins.</p>
-        <a class="reads-btn reads-btn--secondary" style="width:100%;" href="https://modern-wordpress.pro" target="_blank" rel="noopener noreferrer">Meet Modern WordPress</a>
+        <?php if (!empty($banner['copy'])) : ?>
+          <p class="reads-ad__copy"><?php echo wp_kses_post((string) $banner['copy']); ?></p>
+        <?php endif; ?>
+        <?php if (!empty($banner['cta_url']) && !empty($banner['cta_text'])) : ?>
+          <a class="reads-ad__cta<?php echo $show_top_reads ? ' reads-ad__cta--full' : ''; ?>" href="<?php echo esc_url((string) $banner['cta_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string) $banner['cta_text']); ?></a>
+        <?php endif; ?>
       </div>
 
-      <section class="reads-panel">
-        <h2 class="reads-section-title">Readers Also Enjoyed</h2>
-        <?php foreach (array_slice($books, 0, 4) as $book) :
-            $cover  = get_the_post_thumbnail_url($book->ID, 'medium') ?: mwp_reads_asset_url('images/older_wei-zang.jpg');
-            $author = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
-            ?>
-          <div class="reads-mini-book">
-            <a href="<?php echo esc_url(get_permalink($book->ID)); ?>">
-              <img class="reads-mini-book__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($book->post_title . ' cover'); ?>" loading="lazy" />
-            </a>
-            <div>
-              <a class="reads-mini-book__title" href="<?php echo esc_url(get_permalink($book->ID)); ?>"><?php echo esc_html($book->post_title); ?></a>
-              <p class="reads-mini-book__author"><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></p>
-              <?php echo mwp_reads_stars_html(5); ?>
+      <?php if ($show_top_reads && !empty($books)) : ?>
+        <section class="reads-panel">
+          <h2 class="reads-section-title">Top 3 reads</h2>
+          <?php foreach (array_slice($books, 0, 3) as $book) :
+              $cover  = get_the_post_thumbnail_url($book->ID, 'medium') ?: mwp_reads_asset_url('images/older_wei-zang.jpg');
+              $author = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
+              ?>
+            <div class="reads-mini-book">
+              <a href="<?php echo esc_url(get_permalink($book->ID)); ?>">
+                <img class="reads-mini-book__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($book->post_title . ' cover'); ?>" loading="lazy" />
+              </a>
+              <div>
+                <a class="reads-mini-book__title" href="<?php echo esc_url(get_permalink($book->ID)); ?>"><?php echo esc_html($book->post_title); ?></a>
+                <p class="reads-mini-book__author"><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></p>
+                <?php echo mwp_reads_stars_html(5); ?>
+              </div>
             </div>
-          </div>
-        <?php endforeach; ?>
-      </section>
+          <?php endforeach; ?>
+        </section>
+      <?php endif; ?>
 
       <?php // echo mwp_reads_reader_poll_html(); ?>
     </aside>
@@ -631,6 +656,211 @@ add_shortcode('mwp_reads_chapter_book_header', static function (): string {
 });
 
 /**
+ * Build data attributes for triggering the MWP Reader dialog for a book.
+ */
+function mwp_reads_book_reader_attrs_html(int $book_id): string {
+    $slug     = (string) get_post_field('post_name', $book_id);
+    $title    = (string) get_the_title($book_id);
+    $author   = (string) get_post_meta($book_id, '_mwp_book_author', true) ?: 'Modern Publishing';
+    $pdf_id   = (int) get_post_meta($book_id, '_mwp_book_interior_pdf_id', true);
+    $pdf_url  = $pdf_id > 0 ? (string) wp_get_attachment_url($pdf_id) : '';
+    $epub_id  = (int) get_post_meta($book_id, '_mwp_book_epub_id', true);
+    $epub_url = $epub_id > 0 ? (string) wp_get_attachment_url($epub_id) : '';
+
+    return sprintf(
+        'data-book-id="%1$s" data-book-slug="%2$s" data-book-title="%3$s" data-book-author="%4$s" data-pdf-url="%5$s" data-epub-url="%6$s"',
+        esc_attr((string) $book_id),
+        esc_attr($slug),
+        esc_attr($title),
+        esc_attr($author),
+        esc_url($pdf_url),
+        esc_url($epub_url)
+    );
+}
+
+/**
+ * Render the "Share" button that launches the MWP Reader modal for a book.
+ */
+function mwp_reads_read_button_html(int $book_id): string {
+    if ($book_id <= 0) {
+        return '';
+    }
+
+    ob_start();
+    ?>
+    <button type="button" class="reads-btn reads-sidebar-inline-btn mwp-book-reader-trigger" <?php echo mwp_reads_book_reader_attrs_html($book_id); ?>>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="18" cy="5" r="3"></circle>
+        <circle cx="6" cy="12" r="3"></circle>
+        <circle cx="18" cy="19" r="3"></circle>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+      </svg>
+      Share
+    </button>
+    <?php
+    return (string) ob_get_clean();
+}
+
+/**
+ * Render the GitHub ("Code") button used on book and chapter sidebars.
+ */
+function mwp_reads_repo_button_html(string $repo): string
+{
+    if (!$repo) {
+        return '';
+    }
+
+    ob_start();
+    ?>
+    <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($repo); ?>" target="_blank" rel="noopener noreferrer">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+      Code
+    </a>
+    <?php
+    return (string) ob_get_clean();
+}
+
+/**
+ * Render inline PDF and EPUB download buttons for a book.
+ */
+function mwp_reads_download_buttons_html(int $book_id): string
+{
+    if ($book_id <= 0) {
+        return '';
+    }
+
+    $pdf_id   = (int) get_post_meta($book_id, '_mwp_book_interior_pdf_id', true);
+    $pdf_url  = $pdf_id > 0 ? (string) wp_get_attachment_url($pdf_id) : '';
+    $epub_id  = (int) get_post_meta($book_id, '_mwp_book_epub_id', true);
+    $epub_url = $epub_id > 0 ? (string) wp_get_attachment_url($epub_id) : '';
+
+    if ($pdf_url === '' && $epub_url === '') {
+        return '';
+    }
+
+    $icon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' .
+        '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' .
+        '<polyline points="7 10 12 15 17 10"></polyline>' .
+        '<line x1="12" y1="15" x2="12" y2="3"></line>' .
+        '</svg>';
+
+    $items = '';
+    if ($epub_url !== '') {
+        $items .= sprintf('<a class="reads-download-menu__item" role="menuitem" href="%s" download>EPUB</a>', esc_url($epub_url));
+    }
+    if ($pdf_url !== '') {
+        $items .= sprintf('<a class="reads-download-menu__item" role="menuitem" href="%s" download>PDF</a>', esc_url($pdf_url));
+    }
+
+    return sprintf(
+        '<div class="reads-download-dropdown" data-reads-download>'
+        . '<button type="button" class="reads-btn reads-btn--secondary reads-sidebar-inline-btn reads-download-toggle" data-reads-download-toggle aria-haspopup="menu" aria-expanded="false">%s Download</button>'
+        . '<div class="reads-download-menu" role="menu" hidden>%s</div>'
+        . '</div>',
+        $icon,
+        $items
+    );
+}
+
+/**
+ * Render the Download + Buy on Amazon action row for a book.
+ */
+function mwp_reads_book_action_row_html(int $book_id): string {
+    if ($book_id <= 0) {
+        return '';
+    }
+
+    $amazon        = (string) get_post_meta($book_id, '_mwp_book_amazon_url', true);
+    $download_html = mwp_reads_download_buttons_html($book_id);
+    if ('' === $download_html && '' === $amazon) {
+        return '';
+    }
+
+    $amazon_icon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<path d="M4 15c4.5 3.5 11.5 3.5 16 0"></path>'
+        . '<polyline points="17 13 20.5 15 18.5 18.5"></polyline>'
+        . '<path d="M15.5 11.5V8.8c0-2-1.3-3.3-3.5-3.3-1.6 0-2.8.6-3.4 1.7"></path>'
+        . '<path d="M15.5 10.2c-1.1-.6-2.4-.8-3.8-.5-1.5.3-2.5 1.2-2.5 2.4 0 1.3 1.1 2.2 2.6 2.2 1.6 0 2.9-.8 3.7-2"></path>'
+        . '</svg>';
+
+    ob_start();
+    ?>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.65rem;margin-bottom:1rem;">
+      <?php echo $download_html; ?>
+      <?php if ('' !== $amazon) : ?>
+        <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($amazon); ?>" target="_blank" rel="noopener noreferrer"><?php echo $amazon_icon; ?> Buy on Amazon</a>
+      <?php endif; ?>
+    </div>
+    <?php
+    return mwp_reads_clean_html((string) ob_get_clean());
+}
+
+/**
+ * Chapter Body Actions: Download + Buy on Amazon row for the parent book.
+ */
+add_shortcode('mwp_reads_chapter_book_actions', static function (): string {
+    $chapter_id = get_queried_object_id();
+    if (!$chapter_id || 'chapter' !== get_post_type($chapter_id)) {
+        return '';
+    }
+
+    $book_id = (int) get_post_meta($chapter_id, '_mwp_chapter_book_id', true);
+    return mwp_reads_book_action_row_html($book_id);
+});
+
+/**
+ * Chapter Sidebar Actions: GitHub ("Code") button under the chapter cover art.
+ */
+add_shortcode('mwp_reads_chapter_actions', static function (): string {
+    $chapter_id = get_queried_object_id();
+    if (!$chapter_id || 'chapter' !== get_post_type($chapter_id)) {
+        return '';
+    }
+
+    $book_id   = (int) get_post_meta($chapter_id, '_mwp_chapter_book_id', true);
+    $repo      = $book_id > 0 ? (string) get_post_meta($book_id, '_mwp_book_repo', true) : '';
+    $repo_html = mwp_reads_repo_button_html($repo);
+    if ('' === $repo_html) {
+        return '';
+    }
+
+    ob_start();
+    ?>
+    <div class="reads-sidebar-actions">
+      <?php echo $repo_html; ?>
+    </div>
+    <?php
+    return mwp_reads_clean_html((string) ob_get_clean());
+});
+
+/**
+ * Book Sidebar Actions: GitHub ("Code") button under the book cover art.
+ */
+add_shortcode('mwp_reads_book_actions', static function (): string {
+    $post_id = get_queried_object_id();
+    if (!$post_id || 'book' !== get_post_type($post_id)) {
+        return '';
+    }
+
+    $repo = (string) get_post_meta($post_id, '_mwp_book_repo', true);
+    $repo_html = mwp_reads_repo_button_html($repo);
+    if ('' === $repo_html) {
+        return '';
+    }
+
+    ob_start();
+    ?>
+    <div class="reads-sidebar-actions">
+      <?php echo $repo_html; ?>
+    </div>
+    <?php
+    return mwp_reads_clean_html((string) ob_get_clean());
+});
+
+/**
  * Single Book Detail + Chapters + Community Reviews.
  */
 add_shortcode('mwp_reads_book_detail', static function (): string {
@@ -640,80 +870,211 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
     }
 
     $title        = get_the_title($post_id);
-    $cover        = get_the_post_thumbnail_url($post_id, 'large') ?: mwp_reads_asset_url('images/milky-avatar-helmet.jpg');
     $subtitle     = (string) get_post_meta($post_id, '_mwp_book_subtitle', true);
     $author       = (string) get_post_meta($post_id, '_mwp_book_author', true) ?: 'Modern Publishing';
     $year         = (string) get_post_meta($post_id, '_mwp_book_year', true) ?: '2026';
     $version      = (string) get_post_meta($post_id, '_mwp_book_version', true);
-    $amazon       = (string) get_post_meta($post_id, '_mwp_book_amazon_url', true);
-    $repo         = (string) get_post_meta($post_id, '_mwp_book_repo', true);
+    $actions_html = mwp_reads_book_action_row_html($post_id);
     $toc_chapters = mwp_reads_resolve_book_toc($post_id);
-    $book_url     = get_permalink($post_id);
 
     ob_start();
     ?>
-    <article class="reads-book-hero">
-      <div>
-        <img class="reads-book-hero__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($title . ' cover'); ?>" />
-        <div style="margin-top:0.85rem;display:flex;flex-direction:column;gap:0.5rem;">
-          <?php if ($amazon) : ?>
-            <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($amazon); ?>" target="_blank" rel="noopener noreferrer">View on Amazon UK</a>
-          <?php endif; ?>
-          <?php if ($repo) : ?>
-            <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($repo); ?>" target="_blank" rel="noopener noreferrer">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-              </svg>
-              Code
-            </a>
-          <?php endif; ?>
-          <button type="button" class="reads-btn reads-btn--secondary" data-reads-share-btn data-share-url="<?php echo esc_url($book_url); ?>" data-share-title="<?php echo esc_attr($title); ?>">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="18" cy="5" r="3"></circle>
-              <circle cx="6" cy="12" r="3"></circle>
-              <circle cx="18" cy="19" r="3"></circle>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-            </svg>
-            Share
-          </button>
-        </div>
+    <article class="reads-panel" style="padding:1.5rem;">
+      <?php echo mwp_reads_share_icon_btn_html(); ?>
+      <h1 class="reads-book-hero__title"><?php echo esc_html($title); ?></h1>
+      <?php if ($subtitle) : ?>
+        <p class="reads-book-hero__subtitle"><?php echo esc_html($subtitle); ?></p>
+      <?php endif; ?>
+      <p class="reads-book-hero__author">by <strong><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></strong> · <?php echo esc_html($year); ?><?php echo $version ? ' · v' . esc_html($version) : ''; ?></p>
+      <div style="margin-bottom:<?php echo '' !== $actions_html ? '0.75rem' : '1rem'; ?>;"><?php echo mwp_reads_stars_html(5); ?></div>
+      <?php echo $actions_html; ?>
+
+      <div class="reads-book-content">
+        <?php echo apply_filters('the_content', get_post_field('post_content', $post_id)); ?>
       </div>
 
-      <div>
-        <h1 class="reads-book-hero__title"><?php echo esc_html($title); ?></h1>
-        <?php if ($subtitle) : ?>
-          <p class="reads-book-hero__subtitle"><?php echo esc_html($subtitle); ?></p>
-        <?php endif; ?>
-        <p class="reads-book-hero__author">by <strong><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></strong> · <?php echo esc_html($year); ?><?php echo $version ? ' · v' . esc_html($version) : ''; ?></p>
-        <div style="margin-bottom:1rem;"><?php echo mwp_reads_stars_html(5); ?> <span style="font-size:0.8125rem;color:#59524C;">(128 ratings · 34 reviews)</span></div>
-
-        <div class="reads-book-content">
-          <?php echo apply_filters('the_content', get_post_field('post_content', $post_id)); ?>
-        </div>
-
-        <?php if (!empty($toc_chapters)) : ?>
-          <section class="reads-panel reads-panel--cream" style="margin-top:1.25rem;">
-            <h2 class="reads-section-title">Chapters (<?php echo count($toc_chapters); ?>)</h2>
-            <ol class="reads-chapter-list">
-              <?php foreach ($toc_chapters as $chapter) : ?>
-                <li>
-                  <?php if ('' !== $chapter['url']) : ?>
-                    <a class="reads-chapter-link" href="<?php echo esc_url($chapter['url']); ?>"><?php echo esc_html($chapter['title']); ?></a>
-                  <?php else : ?>
-                    <?php echo esc_html($chapter['title']); ?>
-                  <?php endif; ?>
-                </li>
-              <?php endforeach; ?>
-            </ol>
-          </section>
-        <?php endif; ?>
-      </div>
+      <?php if (!empty($toc_chapters)) : ?>
+        <section class="reads-panel reads-panel--cream" style="margin-top:1.25rem;">
+          <h2 class="reads-section-title">Chapters (<?php echo count($toc_chapters); ?>)</h2>
+          <ol class="reads-chapter-list">
+            <?php foreach ($toc_chapters as $chapter) : ?>
+              <li>
+                <?php if ('' !== $chapter['url']) : ?>
+                  <a class="reads-chapter-link" href="<?php echo esc_url($chapter['url']); ?>"><?php echo esc_html($chapter['title']); ?></a>
+                <?php else : ?>
+                  <?php echo esc_html($chapter['title']); ?>
+                <?php endif; ?>
+              </li>
+            <?php endforeach; ?>
+          </ol>
+        </section>
+      <?php endif; ?>
     </article>
 
     <?php // echo mwp_reads_community_reviews_html(); ?>
     <?php
     return mwp_reads_clean_html((string) ob_get_clean());
+});
+
+/**
+ * Fullscreen cover dialog for single book and single chapter templates.
+ */
+add_shortcode('mwp_reads_cover_dialog', static function (): string {
+    $book_id       = 0;
+    $chapter_title = '';
+    if (is_singular('book')) {
+        $book_id = get_queried_object_id();
+    } elseif (is_singular('chapter')) {
+        $chapter_id    = get_queried_object_id();
+        $chapter_title = (string) get_the_title($chapter_id);
+        $book_id       = (int) get_post_meta($chapter_id, '_mwp_chapter_book_id', true);
+    }
+
+    if ($book_id <= 0) {
+        return '';
+    }
+
+    $book_title = (string) get_the_title($book_id);
+    if ('' === $book_title) {
+        return '';
+    }
+
+    $icon_url = trim((string) get_post_meta($book_id, '_mwp_book_icon', true));
+    if ('' === $icon_url) {
+        $icon_id = (int) get_post_meta($book_id, '_mwp_book_icon_id', true);
+        if ($icon_id > 0) {
+            $icon_url = (string) wp_get_attachment_image_url($icon_id, 'full');
+        }
+    }
+
+    $epub_id  = (int) get_post_meta($book_id, '_mwp_book_epub_id', true);
+    $epub_url = $epub_id > 0 ? (string) wp_get_attachment_url($epub_id) : '';
+    $rest_url = rest_url('mwp-reads/v1/book/' . $book_id . '/epub');
+
+    static $rendered = false;
+    if (!$rendered) {
+        $rendered = true;
+        add_action('wp_footer', static function () use ($book_id, $book_title, $icon_url, $rest_url, $epub_url, $chapter_title): void {
+            $home_inner = '' !== $icon_url
+                ? sprintf('<img class="reads-kindle-frame__home-avatar" src="%s" alt="" aria-hidden="true" />', esc_url($icon_url))
+                : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"></path></svg>';
+
+            $home_btn = sprintf(
+                '<button type="button" class="reads-kindle-frame__home-btn" aria-label="Home" title="Home">%s</button>',
+                $home_inner
+            );
+
+            $prev_btn = '<button type="button" class="reads-kindle-frame__nav-btn" data-kindle-prev aria-label="Previous page" title="Previous page">'
+                . '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                . '<polyline points="15 18 9 12 15 6"></polyline>'
+                . '</svg>'
+                . '</button>';
+
+            $next_btn = '<button type="button" class="reads-kindle-frame__nav-btn" data-kindle-next aria-label="Next page" title="Next page">'
+                . '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                . '<polyline points="9 18 15 12 9 6"></polyline>'
+                . '</svg>'
+                . '</button>';
+
+            $controls_html = '<div class="reads-kindle-frame__controls">' . $prev_btn . $home_btn . $next_btn . '</div>';
+
+            $home_link = '<button type="button" class="reads-kindle-frame__footer-btn reads-kindle-frame__footer-btn--left" data-kindle-reset aria-label="Home" title="Home">'
+                . '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                . '<path d="M3 10.5L12 3l9 7.5"></path>'
+                . '<path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>'
+                . '<path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"></path>'
+                . '</svg>'
+                . '</button>';
+
+            $close_btn = '<button type="button" class="reads-kindle-frame__footer-btn reads-kindle-frame__close-btn" data-kindle-close aria-label="Close" title="Close">'
+                . '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                . '<line x1="18" y1="6" x2="6" y2="18"></line>'
+                . '<line x1="6" y1="6" x2="18" y2="18"></line>'
+                . '</svg>'
+                . '</button>';
+
+            $chapter_attr = '' !== $chapter_title
+                ? sprintf(' data-chapter-title="%s"', esc_attr($chapter_title))
+                : '';
+
+            printf(
+                '<dialog id="reads-cover-dialog" class="reads-cover-dialog" aria-label="%s" data-book-id="%d" data-rest-url="%s" data-epub-url="%s"%s>'
+                . '<div class="reads-kindle-frame">'
+                . '<header class="reads-kindle-frame__header"></header>'
+                . '<div class="reads-kindle-frame__body">'
+                . '<div class="reads-kindle-frame__side reads-kindle-frame__side--left" aria-hidden="true"></div>'
+                . '<div class="reads-kindle-frame__screen">'
+                . '<div class="reads-kindle-page-clip"><div class="reads-kindle-page-track"><p class="reads-kindle-status">Emulating Android Fire OS</p></div></div>'
+                . '</div>'
+                . '<div class="reads-kindle-frame__side reads-kindle-frame__side--right" aria-hidden="true"></div>'
+                . '</div>'
+                . '<footer class="reads-kindle-frame__footer">'
+                . '<div class="reads-kindle-frame__footer-left">%s</div>'
+                . '<div class="reads-kindle-frame__footer-middle">%s</div>'
+                . '<div class="reads-kindle-frame__footer-right">%s</div>'
+                . '</footer>'
+                . '</div>'
+                . '</dialog>' . "\n",
+                esc_attr($book_title),
+                $book_id,
+                esc_url($rest_url),
+                esc_url($epub_url),
+                $chapter_attr,
+                $home_link,
+                $controls_html,
+                $close_btn
+            );
+        });
+    }
+
+    return '';
+});
+
+/**
+ * Render a compact top-right share icon button that triggers the MWP Reader dialog on books/chapters,
+ * or the MWP Share Action Dialog on other pages.
+ */
+function mwp_reads_share_icon_btn_html(): string
+{
+    $svg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' .
+        '<circle cx="18" cy="5" r="3"></circle>' .
+        '<circle cx="6" cy="12" r="3"></circle>' .
+        '<circle cx="18" cy="19" r="3"></circle>' .
+        '<line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>' .
+        '<line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>' .
+        '</svg>';
+
+    $book_id = 0;
+    if (is_singular('book')) {
+        $book_id = get_queried_object_id();
+    } elseif (is_singular('chapter')) {
+        $book_id = (int) get_post_meta(get_queried_object_id(), '_mwp_chapter_book_id', true);
+    }
+
+    if ($book_id > 0) {
+        $book_title = (string) get_the_title($book_id);
+        return sprintf(
+            '<button type="button" class="reads-panel-share-btn mwp-book-reader-trigger" %1$s aria-haspopup="dialog" aria-controls="mwp-reader-dialog" aria-label="%2$s" title="%2$s">%3$s</button>',
+            mwp_reads_book_reader_attrs_html($book_id),
+            esc_attr(sprintf('Share: %s', $book_title)),
+            $svg
+        );
+    }
+
+    $url   = is_singular() ? (string) get_permalink() : home_url('/');
+    $title = is_singular() ? (string) get_the_title() : (string) get_bloginfo('name');
+
+    return sprintf(
+        '<button type="button" class="reads-panel-share-btn mwp-share-trigger-btn" data-url="%1$s" data-title="%2$s" aria-haspopup="dialog" aria-expanded="false" aria-controls="mwp-share-dialog" aria-label="%3$s" title="%3$s">%4$s</button>',
+        esc_url($url),
+        esc_attr($title),
+        esc_attr(sprintf('Share: %s', $title)),
+        $svg
+    );
+}
+
+add_shortcode('mwp_reads_share_icon_btn', static function (): string {
+    return mwp_reads_share_icon_btn_html();
 });
 
 /**
@@ -778,7 +1139,7 @@ function mwp_reads_author_profile(string $slug): array
     $known = [
         'chris-dorward' => [
             'name'   => 'Chris Dorward',
-            'bio'    => 'Systems engineer and technical author writing about Open Banking, Modern WordPress, Google Antigravity, and Modern JavaScript.',
+            'bio'    => 'Agentic Software Engineer and technical author',
             'avatar' => mwp_reads_asset_url('images/sixsixone.jpeg'),
         ],
         'grace-liang' => [
@@ -788,7 +1149,7 @@ function mwp_reads_author_profile(string $slug): array
         ],
         'wei-zang' => [
             'name'   => 'Wei Zang',
-            'bio'    => 'Trench engineer and author of Why Not to Work with Vibe Coders, Not here to fuck spiders, and Bez.',
+            'bio'    => 'Author of Why Not to Work with Vibe Coders',
             'avatar' => mwp_reads_asset_url('images/伟张-(Wei-Zang)-color.jpg'),
         ],
     ];
@@ -838,6 +1199,18 @@ add_filter('template_include', static function (string $template): string {
     $author_slug = (string) get_query_var('mwp_author_slug');
     if ('' !== $author_slug) {
         $custom = get_theme_file_path('templates/author-profile.php');
+        if (file_exists($custom)) {
+            return $custom;
+        }
+    }
+    if (is_tag()) {
+        $custom = get_theme_file_path('templates/tag-archive.php');
+        if (file_exists($custom)) {
+            return $custom;
+        }
+    }
+    if (is_search()) {
+        $custom = get_theme_file_path('templates/search-results.php');
         if (file_exists($custom)) {
             return $custom;
         }

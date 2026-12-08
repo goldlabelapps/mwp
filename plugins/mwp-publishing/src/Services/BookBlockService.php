@@ -269,231 +269,25 @@ final class BookBlockService {
 			return $block_content;
 		}
 
-		$cover_post_id = $post_id;
 		if ( ChapterPostTypeService::POST_TYPE === \get_post_type( $post_id ) ) {
 			$book_id = (int) \get_post_meta( $post_id, '_mwp_chapter_book_id', true );
 			if ( $book_id > 0 && \has_post_thumbnail( $book_id ) ) {
-				$cover_post_id = $book_id;
-				$block_content = '<figure class="wp-block-post-featured-image" style="border-radius:4px">'
-					. \get_the_post_thumbnail( $book_id, 'large', array( 'style' => 'border-radius:4px;' ) )
+				$book_url   = (string) \get_permalink( $book_id );
+				$book_title = (string) \get_the_title( $book_id );
+				$thumbnail  = \get_the_post_thumbnail( $book_id, 'large', array( 'style' => 'border-radius:4px;' ) );
+				if ( '' !== $book_url ) {
+					$thumbnail = '<a href="' . \esc_url( $book_url ) . '"'
+						. ( '' !== $book_title ? ' aria-label="' . \esc_attr( $book_title ) . '"' : '' )
+						. '>' . $thumbnail . '</a>';
+				}
+				return '<figure class="wp-block-post-featured-image" style="border-radius:4px">'
+					. $thumbnail
 					. '</figure>';
 			}
-		}
-
-		if ( '' === trim( $block_content ) || ! \has_post_thumbnail( $cover_post_id ) ) {
 			return $block_content;
 		}
 
-		$full_url = (string) \wp_get_attachment_image_url( (int) \get_post_thumbnail_id( $cover_post_id ), 'full' );
-		if ( '' === $full_url ) {
-			return $block_content;
-		}
-
-		$title = (string) \get_the_title( $cover_post_id );
-
-		ob_start();
-		?>
-		<style>
-			.mwp-book-cover-trigger {
-				display: block;
-				width: 100%;
-				padding: 0;
-				margin: 0;
-				border: 0;
-				background: transparent;
-				cursor: zoom-in;
-				border-radius: 4px;
-			}
-			.mwp-book-cover-trigger .wp-block-post-featured-image {
-				margin: 0 !important;
-				max-height: none !important;
-				height: auto !important;
-				overflow: visible !important;
-			}
-			.mwp-book-cover-trigger .wp-block-post-featured-image img {
-				display: block !important;
-				width: 100% !important;
-				height: auto !important;
-				max-height: none !important;
-				object-fit: contain !important;
-			}
-			.mwp-book-cover-trigger:focus-visible {
-				outline: 3px solid #15868F;
-				outline-offset: 4px;
-			}
-			.mwp-book-cover-dialog {
-				border: 0;
-				border-radius: 8px;
-				padding: 0;
-				width: min(92vw, 960px);
-				max-height: 92vh;
-				background: #1A1D21;
-				color: #FFFFFF;
-				box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-			}
-			.mwp-book-cover-dialog::backdrop {
-				background: rgba(0, 0, 0, 0.8);
-			}
-			.mwp-book-cover-dialog__inner {
-				display: flex;
-				flex-direction: column;
-				max-height: 92vh;
-			}
-			.mwp-book-cover-dialog__toolbar {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				gap: 0.75rem;
-				padding: 0.75rem 1rem;
-				background: #111417;
-				border-bottom: 1px solid #2D3239;
-			}
-			.mwp-book-cover-dialog__controls {
-				display: flex;
-				align-items: center;
-				gap: 0.5rem;
-			}
-			.mwp-book-cover-dialog__btn {
-				min-width: 44px;
-				min-height: 44px;
-				padding: 0 0.85rem;
-				border: 1px solid #3B424B;
-				border-radius: 4px;
-				background: #24292F;
-				color: #FFFFFF;
-				font-size: 0.95rem;
-				font-weight: 600;
-				cursor: pointer;
-			}
-			.mwp-book-cover-dialog__btn:hover:not(:disabled) {
-				background: #15868F;
-				border-color: #15868F;
-			}
-			.mwp-book-cover-dialog__btn:disabled {
-				opacity: 0.45;
-				cursor: not-allowed;
-			}
-			.mwp-book-cover-dialog__btn:focus-visible {
-				outline: 2px solid #15868F;
-				outline-offset: 2px;
-			}
-			.mwp-book-cover-dialog__zoom-label {
-				font-size: 0.9rem;
-				color: #D0D7DE;
-				min-width: 3.2rem;
-				text-align: center;
-			}
-			.mwp-book-cover-dialog__viewport {
-				overflow: auto;
-				padding: 1.25rem;
-				text-align: center;
-				flex: 1;
-			}
-			.mwp-book-cover-dialog__img {
-				display: block;
-				margin: 0 auto;
-				max-width: 100%;
-				max-height: calc(90vh - 5rem);
-				height: auto;
-				border-radius: 4px;
-			}
-		</style>
-		<button type="button" class="mwp-book-cover-trigger" id="mwp-book-cover-trigger" aria-label="<?php echo \esc_attr( sprintf( 'Zoom in on cover of %s', $title ) ); ?>">
-			<?php echo $block_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-		</button>
-		<dialog class="mwp-book-cover-dialog" id="mwp-book-cover-dialog" aria-label="<?php echo \esc_attr( sprintf( 'Cover preview for %s', $title ) ); ?>">
-			<div class="mwp-book-cover-dialog__inner">
-				<div class="mwp-book-cover-dialog__toolbar">
-					<div class="mwp-book-cover-dialog__controls">
-						<button type="button" class="mwp-book-cover-dialog__btn" id="mwp-cover-zoom-out" aria-label="Zoom out">-</button>
-						<button type="button" class="mwp-book-cover-dialog__btn" id="mwp-cover-zoom-reset" aria-label="Reset zoom to fit">Fit</button>
-						<button type="button" class="mwp-book-cover-dialog__btn" id="mwp-cover-zoom-in" aria-label="Zoom in">+</button>
-						<span class="mwp-book-cover-dialog__zoom-label" id="mwp-cover-zoom-label" aria-live="polite">Fit</span>
-					</div>
-					<button type="button" class="mwp-book-cover-dialog__btn" id="mwp-cover-close" aria-label="Close cover preview">Close</button>
-				</div>
-				<div class="mwp-book-cover-dialog__viewport">
-					<img class="mwp-book-cover-dialog__img" id="mwp-cover-dialog-img" src="<?php echo \esc_url( $full_url ); ?>" alt="<?php echo \esc_attr( sprintf( 'Full-size cover of %s', $title ) ); ?>" />
-				</div>
-			</div>
-		</dialog>
-		<script>
-			(function () {
-				var trigger = document.getElementById('mwp-book-cover-trigger');
-				var dialog = document.getElementById('mwp-book-cover-dialog');
-				var closeBtn = document.getElementById('mwp-cover-close');
-				var zoomInBtn = document.getElementById('mwp-cover-zoom-in');
-				var zoomOutBtn = document.getElementById('mwp-cover-zoom-out');
-				var zoomResetBtn = document.getElementById('mwp-cover-zoom-reset');
-				var zoomLabel = document.getElementById('mwp-cover-zoom-label');
-				var img = document.getElementById('mwp-cover-dialog-img');
-				if (!trigger || !dialog || !img) return;
-
-				var levels = [0, 100, 150, 200, 250, 300];
-				var levelIndex = 0;
-
-				function applyZoom() {
-					var level = levels[levelIndex];
-					if (level === 0) {
-						img.style.width = '';
-						img.style.maxWidth = '100%';
-						img.style.maxHeight = 'calc(90vh - 5rem)';
-						img.style.cursor = 'zoom-in';
-						zoomLabel.textContent = 'Fit';
-					} else {
-						img.style.maxWidth = 'none';
-						img.style.maxHeight = 'none';
-						img.style.width = level + '%';
-						img.style.cursor = levelIndex === levels.length - 1 ? 'zoom-out' : 'zoom-in';
-						zoomLabel.textContent = level + '%';
-					}
-					zoomOutBtn.disabled = levelIndex === 0;
-					zoomInBtn.disabled = levelIndex === levels.length - 1;
-				}
-
-				trigger.addEventListener('click', function () {
-					levelIndex = 0;
-					applyZoom();
-					dialog.showModal();
-				});
-
-				closeBtn.addEventListener('click', function () {
-					dialog.close();
-				});
-
-				dialog.addEventListener('click', function (e) {
-					if (e.target === dialog) {
-						dialog.close();
-					}
-				});
-
-				zoomInBtn.addEventListener('click', function () {
-					if (levelIndex < levels.length - 1) {
-						levelIndex += 1;
-						applyZoom();
-					}
-				});
-
-				zoomOutBtn.addEventListener('click', function () {
-					if (levelIndex > 0) {
-						levelIndex -= 1;
-						applyZoom();
-					}
-				});
-
-				zoomResetBtn.addEventListener('click', function () {
-					levelIndex = 0;
-					applyZoom();
-				});
-
-				img.addEventListener('click', function () {
-					levelIndex = levelIndex < levels.length - 1 ? levelIndex + 1 : 0;
-					applyZoom();
-				});
-			})();
-		</script>
-		<?php
-		return (string) ob_get_clean();
+		return $block_content;
 	}
 
 	/**
@@ -881,16 +675,40 @@ final class BookBlockService {
 	 * @return string
 	 */
 	private function render_read_button( int $post_id ): string {
-		$slug       = (string) \get_post_field( 'post_name', $post_id );
-		$title      = (string) \get_the_title( $post_id );
-		$author     = (string) \get_post_meta( $post_id, '_mwp_book_author', true );
-		$pdf_id     = (int) \get_post_meta( $post_id, '_mwp_book_interior_pdf_id', true );
-		$pdf_url    = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
+		$slug     = (string) \get_post_field( 'post_name', $post_id );
+		$title    = (string) \get_the_title( $post_id );
+		$author   = (string) \get_post_meta( $post_id, '_mwp_book_author', true );
+		$pdf_id   = (int) \get_post_meta( $post_id, '_mwp_book_interior_pdf_id', true );
+		$pdf_url  = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
+		$epub_id  = (int) \get_post_meta( $post_id, '_mwp_book_epub_id', true );
+		$epub_url = $epub_id > 0 ? (string) \wp_get_attachment_url( $epub_id ) : '';
+		$og_id    = (int) \get_post_meta( $post_id, '_mwp_og_image_id', true );
+		$og_url   = $og_id > 0 ? (string) \wp_get_attachment_image_url( $og_id, 'large' ) : '';
+		$cover    = (string) \get_the_post_thumbnail_url( $post_id, 'large' );
+		$icon_url = BookPostTypeService::get_icon_url( $post_id );
+
+		$meta = array(
+			'id'        => $post_id,
+			'slug'      => $slug,
+			'title'     => $title,
+			'subtitle'  => (string) \get_post_meta( $post_id, '_mwp_book_subtitle', true ),
+			'author'    => $author,
+			'publisher' => (string) \get_post_meta( $post_id, '_mwp_book_publisher', true ),
+			'language'  => (string) \get_post_meta( $post_id, '_mwp_book_language', true ),
+			'version'   => (string) \get_post_meta( $post_id, '_mwp_book_version', true ),
+			'year'      => (string) \get_post_meta( $post_id, '_mwp_book_year', true ),
+			'status'    => (string) \get_post_meta( $post_id, '_mwp_book_status', true ),
+			'icon'      => $icon_url,
+			'cover'     => $cover,
+			'ogImage'   => $og_url,
+			'pdfUrl'    => $pdf_url,
+			'epubUrl'   => $epub_url,
+		);
 
 		ob_start();
 		echo $this->render_cta_button_styles(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		?>
-		<button type="button" class="mwp-book-read-btn wp-element-button mwp-book-reader-trigger" data-book-id="<?php echo \esc_attr( (string) $post_id ); ?>" data-book-slug="<?php echo \esc_attr( $slug ); ?>" data-book-title="<?php echo \esc_attr( $title ); ?>" data-book-author="<?php echo \esc_attr( $author ); ?>" data-pdf-url="<?php echo \esc_url( $pdf_url ); ?>">
+		<button type="button" class="mwp-book-read-btn wp-element-button mwp-book-reader-trigger" data-book-id="<?php echo \esc_attr( (string) $post_id ); ?>" data-book-slug="<?php echo \esc_attr( $slug ); ?>" data-book-title="<?php echo \esc_attr( $title ); ?>" data-book-author="<?php echo \esc_attr( $author ); ?>" data-pdf-url="<?php echo \esc_url( $pdf_url ); ?>" data-epub-url="<?php echo \esc_url( $epub_url ); ?>" data-book-meta="<?php echo \esc_attr( (string) \wp_json_encode( $meta ) ); ?>">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
 				<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>

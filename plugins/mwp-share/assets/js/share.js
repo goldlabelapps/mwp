@@ -23,10 +23,10 @@
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         const container = btn.closest('.mwp-share-container');
-        const url = container ? container.getAttribute('data-url') : window.location.href;
-        const title = container ? container.getAttribute('data-title') : document.title;
-        const description = container ? container.getAttribute('data-description') : '';
-        const image = container ? container.getAttribute('data-image') : '';
+        const url = (container ? container.getAttribute('data-url') : btn.getAttribute('data-url')) || window.location.href;
+        const title = (container ? container.getAttribute('data-title') : btn.getAttribute('data-title')) || document.title;
+        const description = (container ? container.getAttribute('data-description') : btn.getAttribute('data-description')) || '';
+        const image = (container ? container.getAttribute('data-image') : btn.getAttribute('data-image')) || '';
         openDialog(btn, url, title, description, image);
       });
     });

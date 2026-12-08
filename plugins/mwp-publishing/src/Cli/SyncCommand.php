@@ -150,9 +150,16 @@ final class SyncCommand {
 				\update_post_meta( $post_id, '_mwp_book_repo', \esc_url_raw( $repo_url ) );
 			}
 
-			$book_icon = (string) ( $meta['icon'] ?? $entry['icon'] ?? '' );
-			if ( '' !== trim( $book_icon ) ) {
-				\update_post_meta( $post_id, '_mwp_book_icon', \esc_url_raw( $book_icon ) );
+			$book_icon = trim( (string) ( $meta['icon'] ?? $entry['icon'] ?? '' ) );
+			if ( '' !== $book_icon ) {
+				if ( preg_match( '#^(https?:)?//#i', $book_icon ) ) {
+					\update_post_meta( $post_id, '_mwp_book_icon', \esc_url_raw( $book_icon ) );
+				} else {
+					$icon_path = $book_dir . '/' . ltrim( $book_icon, '/' );
+					if ( file_exists( $icon_path ) ) {
+						self::attach_book_icon( $post_id, $slug, $title, $icon_path );
+					}
+				}
 			}
 
 			if ( isset( $meta['zeroCodeBlocks'] ) ) {
@@ -203,6 +210,11 @@ final class SyncCommand {
 			$interior_pdfs = glob( $book_dir . '/published/pdfs/*Paperback Interior.pdf' );
 			if ( is_array( $interior_pdfs ) && ! empty( $interior_pdfs[0] ) && file_exists( $interior_pdfs[0] ) ) {
 				self::attach_interior_pdf( $post_id, $slug, $title, $interior_pdfs[0] );
+			}
+
+			$epubs = glob( $book_dir . '/published/epubs/*.epub' );
+			if ( is_array( $epubs ) && ! empty( $epubs[0] ) && file_exists( $epubs[0] ) ) {
+				self::attach_epub( $post_id, $slug, $title, $epubs[0] );
 			}
 
 			if ( $sync_chapters && ! empty( $meta['chapters'] ) && is_array( $meta['chapters'] ) ) {
@@ -283,6 +295,39 @@ final class SyncCommand {
 	 */
 	private static function attach_interior_pdf( int $post_id, string $slug, string $title, string $pdf_path ): void {
 		self::attach_image_for_meta( $post_id, $slug, sprintf( '%s Interior PDF', $title ), $pdf_path, 'book-interior', '_mwp_book_interior_pdf_id' );
+	}
+
+	/**
+	 * Upload and attach the compiled EPUB to `_mwp_book_epub_id` if not already attached.
+	 *
+	 * @param int    $post_id   Book post ID.
+	 * @param string $slug      Book slug.
+	 * @param string $title     Book title.
+	 * @param string $epub_path Filesystem path to the EPUB file.
+	 * @return void
+	 */
+	private static function attach_epub( int $post_id, string $slug, string $title, string $epub_path ): void {
+		self::attach_image_for_meta( $post_id, $slug, sprintf( '%s EPUB', $title ), $epub_path, 'book-epub', '_mwp_book_epub_id' );
+	}
+
+	/**
+	 * Upload and attach a book icon image and store its URL in `_mwp_book_icon`.
+	 *
+	 * @param int    $post_id   Book post ID.
+	 * @param string $slug      Book slug.
+	 * @param string $title     Book title.
+	 * @param string $icon_path Filesystem path to the icon image.
+	 * @return void
+	 */
+	private static function attach_book_icon( int $post_id, string $slug, string $title, string $icon_path ): void {
+		self::attach_image_for_meta( $post_id, $slug, sprintf( '%s Icon', $title ), $icon_path, 'book-icon', '_mwp_book_icon_id' );
+		$attach_id = (int) \get_post_meta( $post_id, '_mwp_book_icon_id', true );
+		if ( $attach_id > 0 ) {
+			$icon_url = (string) \wp_get_attachment_url( $attach_id );
+			if ( '' !== $icon_url ) {
+				\update_post_meta( $post_id, '_mwp_book_icon', \esc_url_raw( $icon_url ) );
+			}
+		}
 	}
 
 	/**

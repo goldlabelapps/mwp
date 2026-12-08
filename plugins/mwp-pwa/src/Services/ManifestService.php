@@ -98,11 +98,17 @@ final class ManifestService {
 	 */
 	public function get_manifest_url(): string {
 		if ( function_exists( 'rest_url' ) ) {
-			return \rest_url( self::REST_NAMESPACE . self::MANIFEST_ROUTE );
+			$url = \rest_url( self::REST_NAMESPACE . self::MANIFEST_ROUTE );
+		} else {
+			$base = function_exists( 'home_url' ) ? \home_url( '/wp-json/' ) : '/wp-json/';
+			$url  = rtrim( $base, '/' ) . '/' . self::REST_NAMESPACE . self::MANIFEST_ROUTE;
 		}
 
-		$base = function_exists( 'home_url' ) ? \home_url( '/wp-json/' ) : '/wp-json/';
-		return rtrim( $base, '/' ) . '/' . self::REST_NAMESPACE . self::MANIFEST_ROUTE;
+		if ( function_exists( 'apply_filters' ) ) {
+			$url = (string) \apply_filters( 'mwp_pwa_manifest_url', $url );
+		}
+
+		return $url;
 	}
 
 	/**
@@ -373,9 +379,10 @@ final class ManifestService {
 	/**
 	 * Generate manifest specification payload.
 	 *
+	 * @param WP_REST_Request|null $request Optional REST request.
 	 * @return array<string, mixed>
 	 */
-	public function get_manifest_data(): array {
+	public function get_manifest_data( ?WP_REST_Request $request = null ): array {
 		$settings  = SettingsService::get_instance();
 		$site_name = $settings->get_string( 'app_name' );
 		if ( '' === $site_name ) {
@@ -401,7 +408,7 @@ final class ManifestService {
 		$theme_color    = $settings->get_string( 'theme_color', '#0B0F19' );
 		$bg_color       = $settings->get_string( 'background_color', '#0B0F19' );
 
-		return array(
+		$data = array(
 			'name'             => $site_name,
 			'short_name'       => $short_name,
 			'description'      => $description,
@@ -413,6 +420,12 @@ final class ManifestService {
 			'theme_color'      => $theme_color,
 			'icons'            => $resolved_icons['icons'],
 		);
+
+		if ( function_exists( 'apply_filters' ) ) {
+			$data = (array) \apply_filters( 'mwp_pwa_manifest_data', $data, $request );
+		}
+
+		return $data;
 	}
 
 	/**
@@ -435,7 +448,7 @@ final class ManifestService {
 			return $response;
 		}
 
-		$data     = $this->get_manifest_data();
+		$data     = $this->get_manifest_data( $request );
 		$response = new WP_REST_Response( $data, 200 );
 		$response->header( 'Content-Type', 'application/manifest+json; charset=utf-8' );
 		return $response;
@@ -464,6 +477,11 @@ final class ManifestService {
 		}
 		$theme_color    = $settings->get_string( 'theme_color', '#0B0F19' );
 		$resolved_icons = $this->resolve_icons();
+
+		if ( function_exists( 'apply_filters' ) ) {
+			$site_name   = (string) \apply_filters( 'mwp_pwa_head_app_name', $site_name );
+			$theme_color = (string) \apply_filters( 'mwp_pwa_head_theme_color', $theme_color );
+		}
 
 		echo "\n<!-- Modern WordPress PWA -->\n";
 		echo '<link rel="manifest" href="' . \esc_url( $manifest_url ) . "\" crossorigin=\"use-credentials\">\n";

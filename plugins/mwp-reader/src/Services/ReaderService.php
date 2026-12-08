@@ -50,6 +50,113 @@ final class ReaderService {
 	public function register(): void {
 		\add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		\add_action( 'wp_footer', array( $this, 'render_dialog_shell' ) );
+		\add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
+	}
+
+	/**
+	 * Register REST API routes for fetching book metadata.
+	 *
+	 * @return void
+	 */
+	public function register_rest_routes(): void {
+		\register_rest_route(
+			'mwp-reader/v1',
+			'/book/(?P<id>\d+)',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'get_book_meta_endpoint' ),
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'id' => array(
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Return WordPress book post metadata and custom fields for the Reader.
+	 *
+	 * @param \WP_REST_Request $request Incoming REST request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function get_book_meta_endpoint( \WP_REST_Request $request ) {
+		$book_id = (int) $request->get_param( 'id' );
+		$post    = \get_post( $book_id );
+
+		if ( ! $post instanceof \WP_Post ) {
+			return new \WP_Error( 'mwp_reader_not_found', \__( 'Book not found.', 'mwp-reader' ), array( 'status' => 404 ) );
+		}
+
+		if ( 'publish' !== $post->post_status && ! \current_user_can( 'read_post', $book_id ) ) {
+			return new \WP_Error( 'mwp_reader_forbidden', \__( 'Book is not accessible.', 'mwp-reader' ), array( 'status' => 403 ) );
+		}
+
+		$icon_url = trim( (string) \get_post_meta( $book_id, '_mwp_book_icon', true ) );
+		if ( '' === $icon_url ) {
+			$icon_id = (int) \get_post_meta( $book_id, '_mwp_book_icon_id', true );
+			if ( $icon_id > 0 ) {
+				$icon_url = (string) \wp_get_attachment_image_url( $icon_id, 'full' );
+			}
+		}
+
+		$og_id   = (int) \get_post_meta( $book_id, '_mwp_og_image_id', true );
+		$og_url  = $og_id > 0 ? (string) \wp_get_attachment_image_url( $og_id, 'full' ) : '';
+		if ( '' !== $og_url ) {
+			$og_url = \add_query_arg( 'v', (string) $og_id, $og_url );
+		}
+		$cover_id = (int) \get_post_thumbnail_id( $book_id );
+		$cover    = $cover_id > 0 ? (string) \wp_get_attachment_image_url( $cover_id, 'large' ) : '';
+		if ( '' !== $cover ) {
+			$cover = \add_query_arg( 'v', (string) $cover_id, $cover );
+		}
+		$pdf_id   = (int) \get_post_meta( $book_id, '_mwp_book_interior_pdf_id', true );
+		$pdf_url  = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
+		$epub_id  = (int) \get_post_meta( $book_id, '_mwp_book_epub_id', true );
+		$epub_url = $epub_id > 0 ? (string) \wp_get_attachment_url( $epub_id ) : '';
+
+		$subtitle    = (string) \get_post_meta( $book_id, '_mwp_book_subtitle', true );
+		$description = trim( (string) $post->post_excerpt );
+		if ( '' === $description ) {
+			$description = trim( \wp_trim_words( \wp_strip_all_tags( (string) $post->post_content ), 30 ) );
+		}
+		if ( '' === $description ) {
+			$description = $subtitle;
+		}
+
+		$chapters_raw  = (string) \get_post_meta( $book_id, '_mwp_book_chapters', true );
+		$chapters      = json_decode( $chapters_raw, true );
+		$chapter_count = is_array( $chapters ) ? count( $chapters ) : 0;
+
+		return \rest_ensure_response(
+			array(
+				'id'                => $book_id,
+				'slug'              => (string) $post->post_name,
+				'permalink'         => (string) \get_permalink( $book_id ),
+				'title'             => (string) \get_the_title( $book_id ),
+				'subtitle'          => $subtitle,
+				'description'       => $description,
+				'author'            => (string) \get_post_meta( $book_id, '_mwp_book_author', true ),
+				'publisher'         => (string) \get_post_meta( $book_id, '_mwp_book_publisher', true ),
+				'language'          => (string) \get_post_meta( $book_id, '_mwp_book_language', true ),
+				'version'           => (string) \get_post_meta( $book_id, '_mwp_book_version', true ),
+				'year'              => (string) \get_post_meta( $book_id, '_mwp_book_year', true ),
+				'status'            => (string) \get_post_meta( $book_id, '_mwp_book_status', true ),
+				'scrivener'         => (string) \get_post_meta( $book_id, '_mwp_book_scrivener', true ),
+				'chaptersDirectory' => (string) \get_post_meta( $book_id, '_mwp_book_chapters_directory', true ),
+				'chapterCount'      => $chapter_count,
+				'amazonUrl'         => (string) \get_post_meta( $book_id, '_mwp_book_amazon_url', true ),
+				'repoUrl'           => (string) \get_post_meta( $book_id, '_mwp_book_repo', true ),
+				'icon'              => $icon_url,
+				'cover'             => $cover,
+				'ogImage'           => $og_url,
+				'pdfUrl'            => $pdf_url,
+				'epubUrl'           => $epub_url,
+			)
+		);
 	}
 
 	/**
@@ -63,20 +170,32 @@ final class ReaderService {
 			return;
 		}
 
-		$base_url = \plugin_dir_url( dirname( __DIR__, 2 ) . '/mwp-reader.php' );
+		$plugin_dir = dirname( __DIR__, 2 );
+		$base_url   = \plugin_dir_url( $plugin_dir . '/mwp-reader.php' );
+		$css_ver       = (string) ( @filemtime( $plugin_dir . '/assets/css/reader.css' ) ?: Plugin::VERSION );
+		$share_js_ver  = (string) ( @filemtime( $plugin_dir . '/assets/js/share-widget.js' ) ?: Plugin::VERSION );
+		$js_ver        = (string) ( @filemtime( $plugin_dir . '/assets/js/reader.js' ) ?: Plugin::VERSION );
 
 		\wp_enqueue_style(
 			'mwp-reader',
 			$base_url . 'assets/css/reader.css',
 			array(),
-			Plugin::VERSION
+			$css_ver
+		);
+
+		\wp_enqueue_script(
+			'mwp-reader-share',
+			$base_url . 'assets/js/share-widget.js',
+			array(),
+			$share_js_ver,
+			true
 		);
 
 		\wp_enqueue_script(
 			'mwp-reader',
 			$base_url . 'assets/js/reader.js',
-			array(),
-			Plugin::VERSION,
+			array( 'mwp-reader-share' ),
+			$js_ver,
 			true
 		);
 
@@ -84,10 +203,7 @@ final class ReaderService {
 			'mwp-reader',
 			'mwpReaderConfig',
 			array(
-				'pdfjsUrl'     => $base_url . 'assets/vendor/pdfjs/pdf.min.mjs',
-				'workerUrl'    => $base_url . 'assets/vendor/pdfjs/pdf.worker.min.mjs',
-				'defaultTheme' => (string) ( $settings['default_theme'] ?? 'paper' ),
-				'showProgress' => ! empty( $settings['show_progress'] ),
+				'restBase' => \esc_url_raw( \rest_url( 'mwp-reader/v1/book/' ) ),
 			)
 		);
 	}
@@ -107,44 +223,14 @@ final class ReaderService {
 			return;
 		}
 		?>
-		<dialog id="mwp-reader-dialog" class="mwp-reader-dialog" aria-labelledby="mwp-reader-title" aria-modal="true" data-reader-theme="<?php echo \esc_attr( (string) ( $settings['default_theme'] ?? 'paper' ) ); ?>">
-			<div class="mwp-reader-shell">
-				<header class="mwp-reader-header">
-					<div class="mwp-reader-meta">
-						<h2 id="mwp-reader-title" class="mwp-reader-title"></h2>
-						<p id="mwp-reader-author" class="mwp-reader-author"></p>
-					</div>
-					<div class="mwp-reader-controls">
-						<span id="mwp-reader-progress" class="mwp-reader-progress" aria-live="polite"></span>
-						<div class="mwp-reader-themes" role="group" aria-label="<?php \esc_attr_e( 'Reader theme', 'mwp-reader' ); ?>">
-							<button type="button" class="mwp-reader-btn mwp-reader-theme-btn" data-theme="paper"><?php \esc_html_e( 'Paper', 'mwp-reader' ); ?></button>
-							<button type="button" class="mwp-reader-btn mwp-reader-theme-btn" data-theme="sepia"><?php \esc_html_e( 'Sepia', 'mwp-reader' ); ?></button>
-							<button type="button" class="mwp-reader-btn mwp-reader-theme-btn" data-theme="night"><?php \esc_html_e( 'Night', 'mwp-reader' ); ?></button>
-						</div>
-						<div class="mwp-reader-zoom" role="group" aria-label="<?php \esc_attr_e( 'Zoom controls', 'mwp-reader' ); ?>">
-							<button type="button" id="mwp-reader-zoom-out" class="mwp-reader-btn" aria-label="<?php \esc_attr_e( 'Zoom out', 'mwp-reader' ); ?>">−</button>
-							<button type="button" id="mwp-reader-zoom-in" class="mwp-reader-btn" aria-label="<?php \esc_attr_e( 'Zoom in', 'mwp-reader' ); ?>">+</button>
-						</div>
-						<button type="button" id="mwp-reader-close" class="mwp-reader-btn mwp-reader-close" aria-label="<?php \esc_attr_e( 'Close reader', 'mwp-reader' ); ?>">
-							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-								<line x1="18" y1="6" x2="6" y2="18"></line>
-								<line x1="6" y1="6" x2="18" y2="18"></line>
-							</svg>
-							<span><?php \esc_html_e( 'Close', 'mwp-reader' ); ?></span>
-						</button>
-					</div>
-				</header>
-				<main id="mwp-reader-viewport" class="mwp-reader-viewport" tabindex="0">
-					<div id="mwp-reader-loading" class="mwp-reader-state" hidden>
-						<div class="mwp-reader-spinner" aria-hidden="true"></div>
-						<p><?php \esc_html_e( 'Loading book interior…', 'mwp-reader' ); ?></p>
-					</div>
-					<div id="mwp-reader-error" class="mwp-reader-state" hidden>
-						<p id="mwp-reader-error-msg"></p>
-					</div>
-					<div id="mwp-reader-pages" class="mwp-reader-pages"></div>
-				</main>
-			</div>
+		<dialog id="mwp-reader-dialog" class="mwp-reader-dialog" aria-label="<?php \esc_attr_e( 'Book Reader', 'mwp-reader' ); ?>" aria-modal="true">
+			<button type="button" id="mwp-reader-close" class="mwp-reader-close" aria-label="<?php \esc_attr_e( 'Close reader', 'mwp-reader' ); ?>">
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<line x1="18" y1="6" x2="6" y2="18"></line>
+					<line x1="6" y1="6" x2="18" y2="18"></line>
+				</svg>
+			</button>
+			<main id="mwp-reader-viewport" class="mwp-reader-viewport" tabindex="0"></main>
 		</dialog>
 		<?php
 	}
