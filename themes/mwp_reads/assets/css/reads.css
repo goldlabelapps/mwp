@@ -1,5 +1,10 @@
 /* Reads Theme Stylesheet — Modern Publishing */
 
+:root {
+  --mwp-share-primary: #00635D;
+  --mwp-share-primary-hover: #004D48;
+}
+
 .reads-shell {
   max-width: 1200px;
   margin: 0 auto;
@@ -266,6 +271,13 @@ article.reads-panel .reads-chapter-crumb {
 .reads-panel-share-btn.mwp-book-reader-trigger:active {
   transform: scale(0.96);
   box-shadow: none;
+}
+
+.reads-book-actions .reads-panel-share-btn.mwp-share-trigger-btn,
+.reads-book-actions .reads-panel-share-btn.mwp-book-reader-trigger {
+  position: static;
+  top: auto;
+  right: auto;
 }
 
 .reads-panel--cream {

@@ -9,6 +9,7 @@
   'use strict';
 
   let lastActiveElement = null;
+  let currentSendContext = { bookId: 0, url: '', title: '' };
 
   function initShare() {
     const modalRoot = document.getElementById('mwp-share-modal-root');
@@ -17,9 +18,10 @@
     const copyBtn = document.getElementById('mwp-share-copy-btn');
     const copyAnnouncement = document.getElementById('mwp-share-copy-announcement');
     const qrDrawer = document.getElementById('mwp-share-qr-drawer');
+    const sendForm = document.getElementById('mwp-share-send-form');
 
-    // 1. Bind all inline share trigger buttons
-    document.querySelectorAll('.mwp-share-trigger-btn').forEach((btn) => {
+    // 1. Bind all inline share and send trigger buttons
+    document.querySelectorAll('.mwp-share-trigger-btn, [data-mwp-share-trigger]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         const container = btn.closest('.mwp-share-container');
@@ -27,7 +29,21 @@
         const title = (container ? container.getAttribute('data-title') : btn.getAttribute('data-title')) || document.title;
         const description = (container ? container.getAttribute('data-description') : btn.getAttribute('data-description')) || '';
         const image = (container ? container.getAttribute('data-image') : btn.getAttribute('data-image')) || '';
-        openDialog(btn, url, title, description, image);
+        const mode = btn.getAttribute('data-share-mode') || 'share';
+        const bookId = parseInt(btn.getAttribute('data-book-id') || '0', 10) || 0;
+        const pdfSize = parseInt(btn.getAttribute('data-pdf-size') || '0', 10) || 0;
+        const pdfFilename = btn.getAttribute('data-pdf-filename') || '';
+        const pdfSizeLabel = btn.getAttribute('data-pdf-size-label') || '';
+        const pdfTooLarge = btn.getAttribute('data-pdf-too-large') === '1';
+
+        openDialog(btn, url, title, description, image, {
+          mode,
+          bookId,
+          pdfSize,
+          pdfFilename,
+          pdfSizeLabel,
+          pdfTooLarge,
+        });
       });
     });
 
@@ -89,6 +105,11 @@
           toggleQrCode();
         }
       });
+    }
+
+    // 6. Send mode form submission
+    if (sendForm) {
+      sendForm.addEventListener('submit', handleSendSubmit);
     }
   }
 
@@ -170,13 +191,66 @@
     }
   }
 
-  function openDialog(triggerElement, url, title, description, image) {
+  function openDialog(triggerElement, url, title, description, image, options = {}) {
     const modalRoot = document.getElementById('mwp-share-modal-root');
     const copyInput = document.getElementById('mwp-share-copy-input');
+    const dialogTitleEl = document.getElementById('mwp-share-dialog-title');
+    const sendPanel = document.getElementById('mwp-share-send-panel');
+    const sendEmailInput = document.getElementById('mwp-share-send-email');
+    const sendAttachRow = document.getElementById('mwp-share-send-attach-row');
+    const sendAttachInput = document.getElementById('mwp-share-send-attach');
+    const sendAttachText = document.getElementById('mwp-share-send-attach-text');
+    const sendStatus = document.getElementById('mwp-share-send-status');
 
     if (!modalRoot) return;
 
+    const mode = options.mode === 'send' ? 'send' : 'share';
     lastActiveElement = triggerElement || document.activeElement;
+    currentSendContext = {
+      bookId: options.bookId || 0,
+      url: url || window.location.href,
+      title: title || document.title,
+    };
+
+    modalRoot.setAttribute('data-mode', mode);
+    if (dialogTitleEl) {
+      dialogTitleEl.textContent = mode === 'send' ? 'Send' : 'Share';
+    }
+
+    if (sendPanel) {
+      sendPanel.style.display = mode === 'send' ? 'block' : 'none';
+      sendPanel.setAttribute('aria-hidden', mode === 'send' ? 'false' : 'true');
+    }
+
+    if (sendStatus) {
+      sendStatus.textContent = '';
+      sendStatus.className = 'mwp-share-send-status';
+    }
+
+    if (sendAttachRow && sendAttachInput && sendAttachText) {
+      const hasPdf = mode === 'send' && ((options.pdfSize || 0) > 0 || Boolean(options.pdfSizeLabel));
+      if (hasPdf) {
+        sendAttachRow.style.display = '';
+        sendAttachInput.checked = false;
+        if (options.pdfTooLarge) {
+          sendAttachInput.disabled = true;
+          sendAttachRow.classList.add('is-too-large');
+          sendAttachText.textContent =
+            (options.pdfFilename ? options.pdfFilename + ' is too large' : 'PDF too large') +
+            ' to attach (' + options.pdfSizeLabel + ' — link included instead)';
+        } else {
+          sendAttachInput.disabled = false;
+          sendAttachRow.classList.remove('is-too-large');
+          sendAttachText.textContent =
+            'Attach ' + (options.pdfFilename || 'PDF') + ' (' + options.pdfSizeLabel + ')';
+        }
+      } else {
+        sendAttachRow.style.display = 'none';
+        sendAttachInput.checked = false;
+        sendAttachInput.disabled = false;
+        sendAttachRow.classList.remove('is-too-large');
+      }
+    }
 
     // Update dynamic URL and title if supplied
     if (url && copyInput) {
@@ -210,9 +284,13 @@
     }
 
     // Set initial focus inside dialog
-    const firstFocusable = getFocusableElements(modalRoot)[0];
-    if (firstFocusable) {
-      firstFocusable.focus();
+    if (mode === 'send' && sendEmailInput) {
+      sendEmailInput.focus();
+    } else {
+      const firstFocusable = getFocusableElements(modalRoot)[0];
+      if (firstFocusable) {
+        firstFocusable.focus();
+      }
     }
   }
 
@@ -360,6 +438,71 @@
     } else {
       qrDrawer.style.display = 'none';
       qrDrawer.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  async function handleSendSubmit(e) {
+    e.preventDefault();
+
+    const emailInput = document.getElementById('mwp-share-send-email');
+    const attachInput = document.getElementById('mwp-share-send-attach');
+    const submitBtn = document.getElementById('mwp-share-send-submit');
+    const submitText = submitBtn ? submitBtn.querySelector('.mwp-share-send-submit-text') : null;
+    const statusEl = document.getElementById('mwp-share-send-status');
+
+    if (!emailInput || !statusEl) return;
+
+    const email = emailInput.value.trim();
+    if (!email || !emailInput.checkValidity()) {
+      statusEl.textContent = 'Please enter a valid email address.';
+      statusEl.className = 'mwp-share-send-status is-error';
+      emailInput.focus();
+      return;
+    }
+
+    const config = window.mwpShareConfig || {};
+    const endpoint = config.sendEndpoint || '/wp-json/mwp-share/v1/send';
+    const headers = { 'Content-Type': 'application/json' };
+    if (config.nonce) {
+      headers['X-WP-Nonce'] = config.nonce;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (submitText) submitText.textContent = 'Sending…';
+    statusEl.textContent = '';
+    statusEl.className = 'mwp-share-send-status';
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          email,
+          book_id: currentSendContext.bookId || 0,
+          url: currentSendContext.url || window.location.href,
+          title: currentSendContext.title || document.title,
+          attach_pdf: Boolean(attachInput && !attachInput.disabled && attachInput.checked),
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        const errorMsg = (data && data.message) || 'Unable to send email. Please try again.';
+        statusEl.textContent = errorMsg;
+        statusEl.className = 'mwp-share-send-status is-error';
+        return;
+      }
+
+      statusEl.textContent = data.message || 'Sent!';
+      statusEl.className = 'mwp-share-send-status is-success';
+      emailInput.value = '';
+      if (attachInput) attachInput.checked = false;
+    } catch (err) {
+      statusEl.textContent = 'Network error while sending email.';
+      statusEl.className = 'mwp-share-send-status is-error';
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+      if (submitText) submitText.textContent = 'Send';
     }
   }
 

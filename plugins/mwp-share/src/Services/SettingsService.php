@@ -33,7 +33,6 @@ final class SettingsService {
 		'bluesky',
 		'reddit',
 		'facebook',
-		'email',
 		'qr',
 	);
 

@@ -276,7 +276,7 @@ add_action('wp_footer', static function (): void {
         . '<img class="reads-pwa-banner__icon" src="%s" alt="" width="44" height="44" />'
         . '<div class="reads-pwa-banner__body">'
         . '<p class="reads-pwa-banner__title">Save %s</p>'
-        . '<p class="reads-pwa-banner__subtitle" data-pwa-subtitle>Install this book to open straight into book mode and keep your place.</p>'
+        . '<p class="reads-pwa-banner__subtitle" data-pwa-subtitle>Install this book.</p>'
         . '</div>'
         . '<div class="reads-pwa-banner__actions">'
         . '<button type="button" class="reads-btn reads-btn--primary reads-pwa-banner__install" data-pwa-install>Save App</button>'

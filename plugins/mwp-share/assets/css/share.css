@@ -112,6 +112,9 @@
 .mwp-share-channel-btn:focus-visible,
 .mwp-action-dialog-close-btn:focus-visible,
 .mwp-share-copy-btn:focus-visible,
+.mwp-share-send-input:focus-visible,
+.mwp-share-send-checkbox:focus-visible,
+.mwp-share-send-submit-btn:focus-visible,
 .mwp-action-dialog-dismiss-btn:focus-visible {
   outline: 2px solid var(--mwp-share-focus) !important;
   outline-offset: 2px !important;
@@ -469,6 +472,122 @@ body.mwp-action-dialog-open {
 
 .mwp-share-qr-svg {
   display: block;
+}
+
+/* Send Mode Panel */
+.mwp-action-dialog-overlay[data-mode="send"] .mwp-share-copy-row,
+.mwp-action-dialog-overlay[data-mode="send"] .mwp-share-channels-grid,
+.mwp-action-dialog-overlay[data-mode="send"] .mwp-share-qr-drawer {
+  display: none !important;
+}
+
+.mwp-share-send-panel {
+  animation: mwpFadeIn 0.15s ease-out;
+}
+
+.mwp-share-send-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mwp-share-send-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mwp-share-send-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--mwp-share-text);
+}
+
+.mwp-share-send-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  background-color: rgba(0, 0, 0, 0.04);
+  color: var(--mwp-share-text);
+  border: 1px solid var(--mwp-share-border);
+  border-radius: 6px;
+  font-size: 0.9375rem;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+:root[data-theme="dark"] .mwp-share-send-input {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.mwp-share-send-attach-row {
+  display: flex;
+  align-items: center;
+}
+
+.mwp-share-send-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  font-size: 0.875rem;
+  color: var(--mwp-share-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mwp-share-send-attach-row.is-too-large .mwp-share-send-checkbox-label {
+  color: var(--mwp-share-muted);
+  cursor: not-allowed;
+}
+
+.mwp-share-send-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mwp-share-primary);
+  cursor: inherit;
+}
+
+.mwp-share-send-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mwp-share-send-submit-btn {
+  width: 100%;
+  min-height: 44px;
+  gap: 0.4rem;
+}
+
+.mwp-share-send-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.mwp-share-send-status {
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.mwp-share-send-status:empty {
+  display: none;
+}
+
+.mwp-share-send-status.is-success {
+  color: #16a34a;
+}
+
+.mwp-share-send-status.is-error {
+  color: #dc2626;
+}
+
+:root[data-theme="dark"] .mwp-share-send-status.is-success {
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .mwp-share-send-status.is-error {
+  color: #f87171;
 }
 
 /* Mobile Bottom Sheet Presentation */

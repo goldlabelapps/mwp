@@ -30,6 +30,16 @@ final class ShareService {
 	public const STYLE_HANDLE = 'mwp-share-style';
 
 	/**
+	 * Maximum PDF attachment size in bytes (15 MB raw -> ~20 MB MIME-encoded).
+	 */
+	public const MAX_EMAIL_ATTACHMENT_BYTES = 15728640;
+
+	/**
+	 * REST API namespace for share actions.
+	 */
+	public const REST_NAMESPACE = 'mwp-share/v1';
+
+	/**
 	 * Singleton instance holder.
 	 *
 	 * @var self|null
@@ -77,6 +87,7 @@ final class ShareService {
 	public function register(): void {
 		\add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		\add_action( 'wp_footer', array( $this, 'render_footer_modal' ) );
+		\add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 	}
 
 	/**
@@ -117,6 +128,18 @@ final class ShareService {
 				array(),
 				$js_version,
 				true
+			);
+		}
+
+		if ( function_exists( 'wp_localize_script' ) ) {
+			\wp_localize_script(
+				self::SCRIPT_HANDLE,
+				'mwpShareConfig',
+				array(
+					'sendEndpoint' => function_exists( 'rest_url' ) ? \esc_url_raw( \rest_url( self::REST_NAMESPACE . '/send' ) ) : '/wp-json/' . self::REST_NAMESPACE . '/send',
+					'nonce'        => function_exists( 'wp_create_nonce' ) ? \wp_create_nonce( 'wp_rest' ) : '',
+					'maxPdfBytes'  => self::MAX_EMAIL_ATTACHMENT_BYTES,
+				)
 			);
 		}
 	}
@@ -215,14 +238,6 @@ final class ShareService {
 				'aria_label' => 'Share on Facebook',
 				'url'        => 'https://www.facebook.com/sharer/sharer.php?u={url}',
 				'icon'       => '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
-			),
-			'email'    => array(
-				'id'         => 'email',
-				'label'      => 'Email',
-				'type'       => 'link',
-				'aria_label' => 'Share via email',
-				'url'        => 'mailto:?subject={title}&body={url}',
-				'icon'       => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>',
 			),
 			'qr'       => array(
 				'id'         => 'qr',
@@ -494,6 +509,29 @@ final class ShareService {
 			$output .= '</div>';
 		}
 
+		// Send mode email panel.
+		$output .= '<div class="mwp-share-send-panel" id="mwp-share-send-panel" style="display:none;" aria-hidden="true">';
+		$output .= '<form class="mwp-share-send-form" id="mwp-share-send-form" novalidate>';
+		$output .= '<div class="mwp-share-send-field">';
+		$output .= '<label for="mwp-share-send-email" class="mwp-share-send-label">' . esc_html__( 'Recipient email address', 'mwp-share' ) . '</label>';
+		$output .= '<input type="email" id="mwp-share-send-email" name="email" class="mwp-share-send-input" required autocomplete="email" placeholder="name@example.com" />';
+		$output .= '</div>';
+		$output .= '<div class="mwp-share-send-attach-row" id="mwp-share-send-attach-row" style="display:none;">';
+		$output .= '<label for="mwp-share-send-attach" class="mwp-share-send-checkbox-label">';
+		$output .= '<input type="checkbox" id="mwp-share-send-attach" name="attach_pdf" value="1" class="mwp-share-send-checkbox" />';
+		$output .= '<span id="mwp-share-send-attach-text" class="mwp-share-send-attach-text"></span>';
+		$output .= '</label>';
+		$output .= '</div>';
+		$output .= '<div class="mwp-share-send-actions">';
+		$output .= '<button type="submit" class="mwp-share-copy-btn mwp-share-send-submit-btn" id="mwp-share-send-submit">';
+		$output .= '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
+		$output .= '<span class="mwp-share-send-submit-text">' . esc_html__( 'Send', 'mwp-share' ) . '</span>';
+		$output .= '</button>';
+		$output .= '</div>';
+		$output .= '<div id="mwp-share-send-status" class="mwp-share-send-status" role="status" aria-live="polite"></div>';
+		$output .= '</form>';
+		$output .= '</div>'; // .mwp-share-send-panel
+
 		$output .= '</div>'; // .mwp-action-dialog-body
 
 		// Bottom sheet mobile dismissal.
@@ -505,6 +543,191 @@ final class ShareService {
 		$output .= '</div>'; // #mwp-share-modal-root
 
 		return $output;
+	}
+
+	/**
+	 * Register REST API routes for Share actions.
+	 *
+	 * @return void
+	 */
+	public function register_rest_routes(): void {
+		if ( ! function_exists( 'register_rest_route' ) ) {
+			return;
+		}
+
+		\register_rest_route(
+			self::REST_NAMESPACE,
+			'/send',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'handle_send_request' ),
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'email'      => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_email',
+					),
+					'book_id'    => array(
+						'required'          => false,
+						'type'              => 'integer',
+						'default'           => 0,
+						'sanitize_callback' => 'absint',
+					),
+					'url'        => array(
+						'required'          => false,
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'esc_url_raw',
+					),
+					'title'      => array(
+						'required'          => false,
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'attach_pdf' => array(
+						'required'          => false,
+						'type'              => 'boolean',
+						'default'           => false,
+						'sanitize_callback' => 'rest_sanitize_boolean',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Handle POST /mwp-share/v1/send to email a book/page link and optional PDF attachment.
+	 *
+	 * @param \WP_REST_Request $request REST request instance.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function handle_send_request( \WP_REST_Request $request ) {
+		$email = \sanitize_email( (string) $request->get_param( 'email' ) );
+		if ( '' === $email || ! \is_email( $email ) ) {
+			return new \WP_Error(
+				'mwp_share_invalid_email',
+				\__( 'Please enter a valid email address.', 'mwp-share' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		// Basic IP rate limiting (max 10 emails per 10 minutes).
+		$remote_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : 'unknown';
+		$rate_key  = 'mwp_share_send_' . md5( $remote_ip );
+		$attempts  = (int) \get_transient( $rate_key );
+		if ( $attempts >= 10 ) {
+			return new \WP_Error(
+				'mwp_share_rate_limited',
+				\__( 'Too many emails sent recently. Please try again in a few minutes.', 'mwp-share' ),
+				array( 'status' => 429 )
+			);
+		}
+
+		$book_id    = \absint( $request->get_param( 'book_id' ) );
+		$attach_pdf = (bool) $request->get_param( 'attach_pdf' );
+		$raw_url    = \esc_url_raw( (string) $request->get_param( 'url' ) );
+		$raw_title  = \sanitize_text_field( (string) $request->get_param( 'title' ) );
+
+		$site_name = \wp_specialchars_decode( (string) \get_bloginfo( 'name' ), ENT_QUOTES );
+		$home_url  = \home_url( '/' );
+		$home_host = (string) \wp_parse_url( $home_url, PHP_URL_HOST );
+
+		$url    = $home_url;
+		$title  = $raw_title !== '' ? $raw_title : $site_name;
+		$author = '';
+
+		if ( $book_id > 0 ) {
+			if ( 'book' !== \get_post_type( $book_id ) || 'publish' !== \get_post_status( $book_id ) ) {
+				return new \WP_Error(
+					'mwp_share_invalid_book',
+					\__( 'The requested book could not be found.', 'mwp-share' ),
+					array( 'status' => 404 )
+				);
+			}
+			$url    = (string) \get_permalink( $book_id );
+			$title  = \wp_specialchars_decode( (string) \get_the_title( $book_id ), ENT_QUOTES );
+			$author = trim( (string) \get_post_meta( $book_id, '_mwp_book_author', true ) );
+		} elseif ( '' !== $raw_url ) {
+			$url_host = (string) \wp_parse_url( $raw_url, PHP_URL_HOST );
+			if ( '' !== $url_host && strtolower( $url_host ) === strtolower( $home_host ) ) {
+				$url = $raw_url;
+			}
+		}
+
+		$attachments = array();
+		if ( $attach_pdf ) {
+			if ( $book_id <= 0 ) {
+				return new \WP_Error(
+					'mwp_share_no_pdf',
+					\__( 'No PDF is available to attach for this item.', 'mwp-share' ),
+					array( 'status' => 400 )
+				);
+			}
+
+			$pdf_id   = (int) \get_post_meta( $book_id, '_mwp_book_interior_pdf_id', true );
+			$pdf_path = $pdf_id > 0 ? (string) \get_attached_file( $pdf_id ) : '';
+			if ( '' === $pdf_path || ! is_file( $pdf_path ) || ! is_readable( $pdf_path ) ) {
+				return new \WP_Error(
+					'mwp_share_pdf_missing',
+					\__( 'The PDF file could not be found on the server.', 'mwp-share' ),
+					array( 'status' => 404 )
+				);
+			}
+
+			$pdf_size = (int) filesize( $pdf_path );
+			if ( $pdf_size > self::MAX_EMAIL_ATTACHMENT_BYTES ) {
+				return new \WP_Error(
+					'mwp_share_pdf_too_large',
+					sprintf(
+						/* translators: %s: formatted maximum file size */
+						\__( 'The PDF exceeds the %s email attachment limit. Uncheck Attach PDF to send the link instead.', 'mwp-share' ),
+						\size_format( self::MAX_EMAIL_ATTACHMENT_BYTES )
+					),
+					array( 'status' => 400 )
+				);
+			}
+
+			$attachments[] = $pdf_path;
+		}
+
+		$subject = $site_name !== '' ? sprintf( '%s — %s', $title, $site_name ) : $title;
+		$lines   = array();
+		$lines[] = $title . ( '' !== $author ? ' by ' . $author : '' );
+		$lines[] = '';
+		if ( ! empty( $attachments ) ) {
+			$lines[] = \__( 'The PDF copy is attached to this email.', 'mwp-share' );
+			$lines[] = '';
+		}
+		$lines[] = sprintf( '%s %s', \__( 'Read online:', 'mwp-share' ), $url );
+		$lines[] = '';
+		$lines[] = sprintf( '— %s', $site_name !== '' ? $site_name : $home_host );
+
+		$headers = array( 'Content-Type: text/plain; charset=UTF-8' );
+		$sent    = (bool) \wp_mail( $email, $subject, implode( "\n", $lines ), $headers, $attachments );
+
+		if ( ! $sent ) {
+			return new \WP_Error(
+				'mwp_share_send_failed',
+				\__( 'Unable to send the email right now. Please try again later.', 'mwp-share' ),
+				array( 'status' => 500 )
+			);
+		}
+
+		\set_transient( $rate_key, $attempts + 1, 10 * MINUTE_IN_SECONDS );
+
+		return new \WP_REST_Response(
+			array(
+				'success' => true,
+				'message' => sprintf(
+					/* translators: %s: recipient email address */
+					\__( 'Sent to %s.', 'mwp-share' ),
+					$email
+				),
+			),
+			200
+		);
 	}
 
 	/**
