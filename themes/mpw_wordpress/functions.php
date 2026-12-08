@@ -1621,11 +1621,10 @@ add_shortcode('mpw_wordpress_pricing', static function (): string {
                 __('Portable Docker container & CI/CD deployment', 'mpw_wordpress'),
                 __('Editorial team keeps the familiar WordPress CMS', 'mpw_wordpress'),
             ],
-            'cta_label'        => '',
-            'cta_url'          => '',
-            'external'         => false,
-            'featured'         => true,
-            'has_contact_form' => true,
+            'cta_label'    => __('Request Assessment', 'mpw_wordpress'),
+            'cta_url'      => '#pricing-contact',
+            'external'     => false,
+            'featured'     => true,
         ],
         [
             'id'          => 'buy-the-book',
@@ -1722,11 +1721,7 @@ add_shortcode('mpw_wordpress_pricing', static function (): string {
                         </ul>
                     </div>
 
-                    <?php if (!empty($tier['has_contact_form'])) : ?>
-                        <div class="mpw-pricing-card-bottom mpw-pricing-card-bottom--form">
-                            <?php echo do_shortcode('[mpw_wordpress_contact_form]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        </div>
-                    <?php elseif (!empty($tier['cta_label']) && !empty($tier['cta_url'])) : ?>
+                    <?php if (!empty($tier['cta_label']) && !empty($tier['cta_url'])) : ?>
                         <div class="mpw-pricing-card-bottom">
                             <a
                                 class="<?php echo esc_attr($btn_classes); ?>"
@@ -1748,6 +1743,10 @@ add_shortcode('mpw_wordpress_pricing', static function (): string {
                     <?php endif; ?>
                 </div>
             <?php endforeach; ?>
+        </div>
+
+        <div id="pricing-contact" class="mpw-pricing-contact">
+            <?php echo do_shortcode('[mpw_wordpress_contact_form]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
 
         <p class="mpw-pricing-footnote">
@@ -1889,6 +1888,19 @@ add_action('wp_footer', static function (): void {
     ?>
     <script>
     (() => {
+        document.querySelectorAll('a[href="#pricing-contact"]').forEach((trigger) => {
+            trigger.addEventListener('click', (event) => {
+                const target = document.getElementById('pricing-contact');
+                if (!target) return;
+                event.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                const email = target.querySelector('[name="email"]');
+                if (email) {
+                    email.focus({ preventScroll: true });
+                }
+            });
+        });
+
         const forms = document.querySelectorAll('.mpw-contact-form');
         forms.forEach((form) => {
             const emailInput = form.querySelector('[name="email"]');
@@ -1896,18 +1908,53 @@ add_action('wp_footer', static function (): void {
             const statusBox = form.querySelector('.mpw-contact-status');
             if (!emailInput || !submitBtn || !statusBox) return;
 
-            const showStatus = (text, type) => {
+            const showStatus = (text, type, scrollTarget = null) => {
                 statusBox.textContent = text;
                 statusBox.className = 'mpw-contact-status mpw-contact-status--' + type;
                 statusBox.hidden = false;
+                if (type === 'error') {
+                    const target = scrollTarget || statusBox;
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
             };
+
+            form.querySelectorAll('input, textarea').forEach((field) => {
+                field.addEventListener('input', () => {
+                    field.removeAttribute('aria-invalid');
+                });
+            });
 
             form.addEventListener('submit', async (event) => {
                 event.preventDefault();
+                form.querySelectorAll('[aria-invalid="true"]').forEach((el) => {
+                    el.removeAttribute('aria-invalid');
+                });
+
                 const emailVal = emailInput.value.trim();
+                const siteUrlInput = form.querySelector('[name="site_url"]');
+                const siteUrlVal = siteUrlInput ? siteUrlInput.value.trim() : '';
+
+                let firstInvalid = null;
+                let errorMessage = '';
+
                 if (!emailVal || !emailInput.checkValidity()) {
-                    showStatus('Please enter a valid email address.', 'error');
-                    emailInput.focus();
+                    firstInvalid = emailInput;
+                    errorMessage = 'Please enter a valid email address.';
+                } else if (siteUrlInput && siteUrlVal && !siteUrlInput.checkValidity()) {
+                    firstInvalid = siteUrlInput;
+                    errorMessage = 'Please enter a valid WordPress URL (for example, https://example.com).';
+                } else {
+                    const fallbackInvalid = form.querySelector(':invalid');
+                    if (fallbackInvalid) {
+                        firstInvalid = fallbackInvalid;
+                        errorMessage = fallbackInvalid.validationMessage || 'Please check the highlighted field.';
+                    }
+                }
+
+                if (firstInvalid) {
+                    firstInvalid.setAttribute('aria-invalid', 'true');
+                    showStatus(errorMessage, 'error', firstInvalid);
+                    firstInvalid.focus({ preventScroll: true });
                     return;
                 }
 

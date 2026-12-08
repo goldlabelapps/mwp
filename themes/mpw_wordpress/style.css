@@ -1997,14 +1997,12 @@ body .wp-block-button.is-style-outline a.wp-block-button__link:hover {
   max-width: 72ch;
 }
 
-.mpw-pricing-card .mpw-contact-section {
-  margin-top: 0;
-  padding: 1.25rem;
-  border-radius: 0;
+.mpw-pricing-contact {
+  width: 100%;
 }
 
-.mpw-pricing-card .mpw-contact-heading {
-  font-size: 1.25rem;
+.mpw-pricing-contact .mpw-contact-section {
+  margin-top: 0;
 }
 
 @media (max-width: 960px) {
