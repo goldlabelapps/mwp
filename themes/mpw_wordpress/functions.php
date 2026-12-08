@@ -845,6 +845,61 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
 });
 
 /**
+ * Render a reusable, accessible breadcrumb trail using theme tokens.
+ *
+ * @param array<int, array{label: string, url?: string}> $items Ordered breadcrumb items.
+ * @return string Compact HTML breadcrumb navigation.
+ */
+function mpw_wordpress_breadcrumbs_html(array $items): string {
+    if (empty($items)) {
+        return '';
+    }
+
+    $home_icon = '<svg class="mpw-breadcrumbs-home-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>';
+    $sep_icon  = '<svg class="mpw-breadcrumbs-sep-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="9 18 15 12 9 6"/></svg>';
+
+    $total = count($items);
+    ob_start();
+    ?>
+    <nav class="mpw-breadcrumbs" aria-label="<?php esc_attr_e('Breadcrumb', 'mpw_wordpress'); ?>">
+        <ol class="mpw-breadcrumbs-list">
+            <?php foreach ($items as $index => $item) : ?>
+                <?php
+                $is_last = ($index === $total - 1);
+                $label   = trim((string) ($item['label'] ?? ''));
+                $url     = trim((string) ($item['url'] ?? ''));
+                if ($label === '') {
+                    continue;
+                }
+                ?>
+                <?php if ($index > 0) : ?>
+                    <li class="mpw-breadcrumbs-sep" aria-hidden="true"><?php echo $sep_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></li>
+                <?php endif; ?>
+                <li class="mpw-breadcrumbs-item">
+                    <?php if (!$is_last && $url !== '') : ?>
+                        <a class="mpw-breadcrumbs-link" href="<?php echo esc_url($url); ?>">
+                            <?php if ($index === 0) : ?>
+                                <?php echo $home_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                            <?php endif; ?>
+                            <span><?php echo esc_html($label); ?></span>
+                        </a>
+                    <?php else : ?>
+                        <span class="mpw-breadcrumbs-current" aria-current="page">
+                            <?php if ($index === 0) : ?>
+                                <?php echo $home_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                            <?php endif; ?>
+                            <span><?php echo esc_html($label); ?></span>
+                        </span>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    </nav>
+    <?php
+    return mpw_wordpress_compact_html((string) ob_get_clean());
+}
+
+/**
  * Shortcode: Single Post / Page Header with Breadcrumbs.
  */
 add_shortcode('mpw_wordpress_post_header', static function (): string {
@@ -855,21 +910,38 @@ add_shortcode('mpw_wordpress_post_header', static function (): string {
 
     $cats            = get_the_category($post_id);
     $container_class = is_page(['buy-the-book', 'the-book']) ? 'mpw-book-container' : 'mpw-container';
+    $crumbs          = [
+        [
+            'label' => __('Home', 'mpw_wordpress'),
+            'url'   => home_url('/'),
+        ],
+    ];
+
+    if (!empty($cats) && $cats[0] instanceof \WP_Term) {
+        $crumbs[] = [
+            'label' => $cats[0]->name,
+            'url'   => (string) get_category_link($cats[0]->term_id),
+        ];
+    } elseif (is_page()) {
+        $ancestors = array_reverse(get_post_ancestors($post_id));
+        foreach ($ancestors as $ancestor_id) {
+            $crumbs[] = [
+                'label' => get_the_title($ancestor_id),
+                'url'   => (string) get_permalink($ancestor_id),
+            ];
+        }
+    }
+
+    $crumbs[] = [
+        'label' => get_the_title($post_id),
+    ];
 
     ob_start();
     ?>
     <header class="mpw-article-header">
         <div class="<?php echo esc_attr($container_class); ?>">
             <div class="mpw-article-header-top">
-                <nav class="mpw-breadcrumbs" aria-label="<?php esc_attr_e('Breadcrumb', 'mpw_wordpress'); ?>">
-                    <a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Home', 'mpw_wordpress'); ?></a>
-                    <?php if (!empty($cats) && $cats[0] instanceof \WP_Term) : ?>
-                        <span aria-hidden="true"> / </span>
-                        <a href="<?php echo esc_url((string) get_category_link($cats[0]->term_id)); ?>"><?php echo esc_html($cats[0]->name); ?></a>
-                    <?php endif; ?>
-                    <span aria-hidden="true"> / </span>
-                    <span aria-current="page"><?php echo esc_html(get_the_title($post_id)); ?></span>
-                </nav>
+                <?php echo mpw_wordpress_breadcrumbs_html($crumbs); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php echo mpw_wordpress_share_icon_btn_html('mpw-article-share'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
 
@@ -1134,15 +1206,32 @@ add_shortcode('mpw_wordpress_archive_bar', static function (): string {
         $title_text = single_tag_title('', false);
     }
 
+    $crumbs = [
+        [
+            'label' => __('Home', 'mpw_wordpress'),
+            'url'   => home_url('/'),
+        ],
+    ];
+    if (is_category()) {
+        $crumbs[] = [
+            'label' => __('Categories', 'mpw_wordpress'),
+            'url'   => home_url('/categories/'),
+        ];
+    } elseif (is_tag()) {
+        $crumbs[] = [
+            'label' => __('Tags', 'mpw_wordpress'),
+            'url'   => home_url('/tags/'),
+        ];
+    }
+    $crumbs[] = [
+        'label' => (string) $title_text,
+    ];
+
     ob_start();
     ?>
     <header class="mpw-article-header">
         <div class="mpw-container">
-            <nav class="mpw-breadcrumbs" aria-label="<?php esc_attr_e('Breadcrumb', 'mpw_wordpress'); ?>">
-                <a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Home', 'mpw_wordpress'); ?></a>
-                <span aria-hidden="true"> / </span>
-                <span aria-current="page"><?php echo esc_html((string) $title_text); ?></span>
-            </nav>
+            <?php echo mpw_wordpress_breadcrumbs_html($crumbs); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <h1 class="mpw-article-title" style="margin-bottom: 1.25rem;"><?php echo esc_html((string) $title_text); ?></h1>
 
             <?php if (!is_search()) : ?>

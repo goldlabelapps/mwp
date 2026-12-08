@@ -92,8 +92,7 @@
 
   function initCoverDialog() {
     var dialog = document.getElementById('reads-cover-dialog');
-    var cover = document.querySelector('.reads-chapter-cover');
-    if (!dialog || !cover) {
+    if (!dialog) {
       return;
     }
 
@@ -321,7 +320,8 @@
           if (saved && saved.sectionIndex >= 0 && saved.sectionIndex < sections.length) {
             renderSection(saved.sectionIndex, false, saved.pageIndex);
           } else {
-            renderSection(resolveInitialSection(), false);
+            sectionIndex = resolveInitialSection();
+            renderToc();
           }
         })
         .catch(function () {
@@ -536,9 +536,25 @@
     }
     if (resetBtn) {
       resetBtn.addEventListener('click', function () {
-        if (sections.length) {
-          renderSection(0, false, 0);
+        try {
+          if (storageKey) {
+            window.localStorage.removeItem(storageKey);
+          }
+          if (chapterKey) {
+            window.localStorage.removeItem(chapterKey);
+          }
+        } catch (_e) {}
+        loaded = false;
+        loading = false;
+        sections = [];
+        sectionIndex = 0;
+        pageIndex = 0;
+        showingToc = false;
+        if (track) {
+          track.style.transform = '';
+          track.innerHTML = '<p class="reads-kindle-status">Emulating Android Fire OS</p>';
         }
+        closeDialog();
       });
     }
     if (homeBtn) {
@@ -578,21 +594,6 @@
       });
     }
 
-    cover.setAttribute('role', 'button');
-    cover.setAttribute('tabindex', '0');
-
-    cover.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      openDialog();
-    });
-
-    cover.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openDialog();
-      }
-    });
 
     function shouldAutoOpenBookMode() {
       try {
@@ -609,6 +610,11 @@
       } catch (_e) {}
       return false;
     }
+
+    var openBtns = document.querySelectorAll('[data-reads-open-reader]');
+    openBtns.forEach(function (btn) {
+      btn.addEventListener('click', openDialog);
+    });
 
     if (shouldAutoOpenBookMode()) {
       openDialog();

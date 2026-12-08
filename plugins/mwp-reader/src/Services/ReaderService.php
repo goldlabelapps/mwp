@@ -113,10 +113,18 @@ final class ReaderService {
 		if ( '' !== $cover ) {
 			$cover = \add_query_arg( 'v', (string) $cover_id, $cover );
 		}
-		$pdf_id   = (int) \get_post_meta( $book_id, '_mwp_book_interior_pdf_id', true );
-		$pdf_url  = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
-		$epub_id  = (int) \get_post_meta( $book_id, '_mwp_book_epub_id', true );
-		$epub_url = $epub_id > 0 ? (string) \wp_get_attachment_url( $epub_id ) : '';
+		$pdf_id         = (int) \get_post_meta( $book_id, '_mwp_book_interior_pdf_id', true );
+		$pdf_url        = $pdf_id > 0 ? (string) \wp_get_attachment_url( $pdf_id ) : '';
+		$pdf_path       = $pdf_id > 0 ? (string) \get_attached_file( $pdf_id ) : '';
+		$pdf_size       = ( '' !== $pdf_path && is_file( $pdf_path ) ) ? (int) filesize( $pdf_path ) : 0;
+		$pdf_filename   = $pdf_size > 0 ? basename( $pdf_path ) : '';
+		$pdf_size_label = $pdf_size > 0 ? (string) \size_format( $pdf_size, 1 ) : '';
+		$max_pdf_bytes  = defined( 'ModernWordPress\Share\Services\ShareService::MAX_EMAIL_ATTACHMENT_BYTES' )
+			? \ModernWordPress\Share\Services\ShareService::MAX_EMAIL_ATTACHMENT_BYTES
+			: 15728640;
+		$pdf_too_large  = $pdf_size > $max_pdf_bytes;
+		$epub_id        = (int) \get_post_meta( $book_id, '_mwp_book_epub_id', true );
+		$epub_url       = $epub_id > 0 ? (string) \wp_get_attachment_url( $epub_id ) : '';
 
 		$subtitle    = (string) \get_post_meta( $book_id, '_mwp_book_subtitle', true );
 		$description = trim( (string) $post->post_excerpt );
@@ -154,6 +162,10 @@ final class ReaderService {
 				'cover'             => $cover,
 				'ogImage'           => $og_url,
 				'pdfUrl'            => $pdf_url,
+				'pdfFilename'       => $pdf_filename,
+				'pdfSize'           => $pdf_size,
+				'pdfSizeLabel'      => $pdf_size_label,
+				'pdfTooLarge'       => $pdf_too_large,
 				'epubUrl'           => $epub_url,
 			)
 		);

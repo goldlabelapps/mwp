@@ -61,8 +61,7 @@ mwp-share/
 6. **Bluesky**: Open social protocol composer integration.
 7. **Reddit**: Direct link submission.
 8. **Facebook**: Secure sharer endpoint.
-9. **Email**: Native client `mailto:` composer.
-10. **Vector QR Code**: Expandable offline SVG QR code for frictionless mobile scanning.
+9. **Vector QR Code**: Expandable offline SVG QR code for frictionless mobile scanning.
 
 ---
 

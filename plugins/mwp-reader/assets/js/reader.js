@@ -109,11 +109,6 @@
 		const body = document.createElement('div');
 		body.className = 'mwp-reader-twitter-card-body';
 
-		const domain = document.createElement('div');
-		domain.className = 'mwp-reader-twitter-card-domain';
-		domain.textContent = getDomainFromUrl(meta.permalink);
-		body.appendChild(domain);
-
 		const title = document.createElement('div');
 		title.className = 'mwp-reader-twitter-card-title';
 		title.textContent = meta.title || 'Untitled Book';
@@ -131,6 +126,136 @@
 		figure.appendChild(card);
 
 		return figure;
+	}
+
+	function createSendRow(meta) {
+		const section = document.createElement('section');
+		section.className = 'mwp-reader-send-row';
+		section.setAttribute('aria-label', 'Send book by email');
+
+		const form = document.createElement('form');
+		form.className = 'mwp-reader-send-form';
+		form.noValidate = true;
+
+		const inputRow = document.createElement('div');
+		inputRow.className = 'mwp-reader-send-input-row';
+
+		const emailInput = document.createElement('input');
+		emailInput.type = 'email';
+		emailInput.name = 'email';
+		emailInput.required = true;
+		emailInput.autocomplete = 'email';
+		emailInput.placeholder = 'Recipient email address';
+		emailInput.className = 'mwp-reader-send-input';
+		emailInput.setAttribute('aria-label', 'Recipient email address');
+
+		const submitBtn = document.createElement('button');
+		submitBtn.type = 'submit';
+		submitBtn.className = 'mwp-reader-send-submit';
+		submitBtn.innerHTML =
+			'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+			'<line x1="22" y1="2" x2="11" y2="13"></line>' +
+			'<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>' +
+			'</svg>' +
+			'<span>Send</span>';
+
+		inputRow.appendChild(emailInput);
+		inputRow.appendChild(submitBtn);
+		form.appendChild(inputRow);
+
+		let attachInput = null;
+		const hasPdf = (meta.pdfSize || 0) > 0 || Boolean(meta.pdfSizeLabel);
+		if (hasPdf) {
+			const attachRow = document.createElement('div');
+			attachRow.className = 'mwp-reader-send-attach-row' + (meta.pdfTooLarge ? ' is-too-large' : '');
+
+			const label = document.createElement('label');
+			label.className = 'mwp-reader-send-checkbox-label';
+
+			attachInput = document.createElement('input');
+			attachInput.type = 'checkbox';
+			attachInput.name = 'attach_pdf';
+			attachInput.value = '1';
+			attachInput.className = 'mwp-reader-send-checkbox';
+			if (meta.pdfTooLarge) {
+				attachInput.disabled = true;
+			}
+
+			const fileLabel = meta.pdfFilename || 'PDF';
+			const text = document.createElement('span');
+			text.textContent = meta.pdfTooLarge
+				? `${fileLabel} is too large to attach (${meta.pdfSizeLabel} — link included instead)`
+				: `Attach ${fileLabel} (${meta.pdfSizeLabel})`;
+
+			label.appendChild(attachInput);
+			label.appendChild(text);
+			attachRow.appendChild(label);
+			form.appendChild(attachRow);
+		}
+
+		const statusEl = document.createElement('div');
+		statusEl.className = 'mwp-reader-send-status';
+		statusEl.setAttribute('role', 'status');
+		statusEl.setAttribute('aria-live', 'polite');
+		form.appendChild(statusEl);
+
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const email = emailInput.value.trim();
+			if (!email || !emailInput.checkValidity()) {
+				statusEl.textContent = 'Please enter a valid email address.';
+				statusEl.className = 'mwp-reader-send-status is-error';
+				emailInput.focus();
+				return;
+			}
+
+			const shareConfig = window.mwpShareConfig || {};
+			const endpoint = shareConfig.sendEndpoint || '/wp-json/mwp-share/v1/send';
+			const headers = { 'Content-Type': 'application/json' };
+			if (shareConfig.nonce) {
+				headers['X-WP-Nonce'] = shareConfig.nonce;
+			}
+
+			submitBtn.disabled = true;
+			const submitLabel = submitBtn.querySelector('span');
+			if (submitLabel) submitLabel.textContent = 'Sending…';
+			statusEl.textContent = '';
+			statusEl.className = 'mwp-reader-send-status';
+
+			try {
+				const response = await fetch(endpoint, {
+					method: 'POST',
+					headers,
+					body: JSON.stringify({
+						email,
+						book_id: meta.id || 0,
+						url: meta.permalink || window.location.href,
+						title: meta.title || document.title,
+						attach_pdf: Boolean(attachInput && !attachInput.disabled && attachInput.checked),
+					}),
+				});
+				const data = await response.json().catch(() => ({}));
+				if (!response.ok || !data.success) {
+					statusEl.textContent = (data && data.message) || 'Unable to send email. Please try again.';
+					statusEl.className = 'mwp-reader-send-status is-error';
+					return;
+				}
+				statusEl.textContent = data.message || 'Sent!';
+				statusEl.className = 'mwp-reader-send-status is-success';
+				emailInput.value = '';
+				if (attachInput) attachInput.checked = false;
+			} catch {
+				statusEl.textContent = 'Network error while sending email.';
+				statusEl.className = 'mwp-reader-send-status is-error';
+			} finally {
+				submitBtn.disabled = false;
+				const submitLabel = submitBtn.querySelector('span');
+				if (submitLabel) submitLabel.textContent = 'Send';
+			}
+		});
+
+		section.appendChild(form);
+		return section;
 	}
 
 	function renderMetadataPlaceholder(meta) {
@@ -182,6 +307,8 @@
 		top.appendChild(closeBtn);
 		card.appendChild(top);
 
+		card.appendChild(createSendRow(meta));
+
 		const visuals = document.createElement('div');
 		visuals.className = 'mwp-reader-card-visuals';
 		visuals.appendChild(createTwitterCard(meta));
@@ -198,65 +325,6 @@
 				title: meta.title || document.title || 'Book',
 				description: meta.description || meta.subtitle || '',
 			});
-		}
-
-		const fields = [
-			['Slug', meta.slug],
-			['Post ID', meta.id ? String(meta.id) : ''],
-			['Publisher', meta.publisher],
-			['Language', meta.language],
-			['Version', meta.version],
-			['Year', meta.year],
-			['Status', meta.status],
-			['Chapters', meta.chapterCount ? String(meta.chapterCount) : ''],
-		].filter(([, value]) => Boolean(value));
-
-		if (fields.length > 0) {
-			const details = document.createElement('details');
-			details.className = 'mwp-reader-debug-accordion';
-
-			const summary = document.createElement('summary');
-			summary.className = 'mwp-reader-debug-summary';
-			summary.innerHTML =
-				'<span class="mwp-reader-debug-summary-label">' +
-				'<svg class="mwp-reader-debug-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-				'<path d="m8 2 1.88 1.88"></path>' +
-				'<path d="M14.12 3.88 16 2"></path>' +
-				'<path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"></path>' +
-				'<path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"></path>' +
-				'<path d="M12 20v-9"></path>' +
-				'<path d="M6.53 9C4.6 8.8 3 7.1 3 5"></path>' +
-				'<path d="M6 13H2"></path>' +
-				'<path d="M3 21c0-2.1 1.7-3.9 3.8-4"></path>' +
-				'<path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"></path>' +
-				'<path d="M22 13h-4"></path>' +
-				'<path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"></path>' +
-				'</svg>' +
-				'<span>Debug</span>' +
-				'</span>' +
-				'<svg class="mwp-reader-debug-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-				'<polyline points="6 9 12 15 18 9"></polyline>' +
-				'</svg>';
-			details.appendChild(summary);
-
-			const dl = document.createElement('dl');
-			dl.className = 'mwp-reader-card-meta-list mwp-reader-debug-meta-list';
-			fields.forEach(([label, value]) => {
-				const item = document.createElement('div');
-				item.className = 'mwp-reader-card-meta-item';
-
-				const dt = document.createElement('dt');
-				dt.textContent = label;
-				const dd = document.createElement('dd');
-				dd.textContent = value;
-
-				item.appendChild(dt);
-				item.appendChild(dd);
-				dl.appendChild(item);
-			});
-
-			details.appendChild(dl);
-			card.appendChild(details);
 		}
 
 		viewportEl.appendChild(card);

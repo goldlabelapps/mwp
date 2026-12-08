@@ -149,7 +149,7 @@ final class SharePluginTest extends TestCase
         $this->assertArrayHasKey('bluesky', $channels);
         $this->assertArrayHasKey('reddit', $channels);
         $this->assertArrayHasKey('facebook', $channels);
-        $this->assertArrayHasKey('email', $channels);
+        $this->assertArrayNotHasKey('email', $channels);
         $this->assertArrayHasKey('qr', $channels);
 
         $url   = 'https://modern-wordpress.pro/lessons/test-lesson/';
