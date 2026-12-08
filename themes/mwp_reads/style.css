@@ -20,13 +20,13 @@ Text Domain: mwp_reads
 body {
   margin: 0;
   background-color: var(--wp--preset--color--parchment, #F4F1EA);
-  color: var(--wp--preset--color--ink, #1E1915);
+  color: var(--wp--preset--color--ink, #0F172A);
   font-family: var(--wp--preset--font-family--sans, system-ui, sans-serif);
   -webkit-font-smoothing: antialiased;
 }
 
 :focus-visible {
-  outline: 3px solid #00635D;
+  outline: 3px solid #3858E9;
   outline-offset: 2px;
 }
 
@@ -35,7 +35,7 @@ body {
   left: -9999px;
   top: 0;
   z-index: 9999;
-  background: #00635D;
+  background: #3858E9;
   color: #FFFFFF;
   padding: 0.75rem 1.25rem;
   font-weight: 700;

@@ -388,7 +388,7 @@ add_shortcode('mwp_reads_feed', static function (): string {
       </section>
 
       <div class="reads-feed-bar">
-        <h2 style="font-family:Georgia,serif;font-size:1.125rem;margin:0;color:#382110;">Community Updates</h2>
+        <h2 style="font-family:Georgia,serif;font-size:1.125rem;margin:0;color:#0F172A;">Community Updates</h2>
         <div class="reads-feed-tabs" role="tablist" aria-label="Filter community updates">
           <button type="button" class="reads-tab-btn is-active" role="tab" aria-selected="true" data-reads-tab="all">All Updates</button>
           <button type="button" class="reads-tab-btn" role="tab" aria-selected="false" data-reads-tab="review">Reviews</button>

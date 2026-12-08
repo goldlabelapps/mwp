@@ -33,8 +33,8 @@
         },
         {
           "slug": "ink",
-          "color": "#1E1915",
-          "name": "Espresso Ink"
+          "color": "#0F172A",
+          "name": "Midnight Ink"
         },
         {
           "slug": "muted",
@@ -43,13 +43,13 @@
         },
         {
           "slug": "teal",
-          "color": "#00635D",
-          "name": "Literary Teal"
+          "color": "#3858E9",
+          "name": "Primary"
         },
         {
           "slug": "teal-hover",
-          "color": "#004D48",
-          "name": "Teal Hover"
+          "color": "#213FD4",
+          "name": "Primary Hover"
         },
         {
           "slug": "amber",

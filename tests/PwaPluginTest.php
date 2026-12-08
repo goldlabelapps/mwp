@@ -127,8 +127,8 @@ final class PwaPluginTest extends TestCase
         $data = $service->get_manifest_data();
         $this->assertSame('Modern WordPress Test Site', $data['name']);
         $this->assertSame('standalone', $data['display']);
-        $this->assertSame('#0B0F19', $data['theme_color']);
-        $this->assertSame('#0B0F19', $data['background_color']);
+        $this->assertSame('#3858E9', $data['theme_color']);
+        $this->assertSame('#3858E9', $data['background_color']);
         $this->assertNotEmpty($data['icons']);
         $this->assertCount(3, $data['icons']);
     }
@@ -162,7 +162,7 @@ final class PwaPluginTest extends TestCase
 
         $this->assertIsString($output);
         $this->assertStringContainsString('<link rel="manifest"', $output);
-        $this->assertStringContainsString('name="theme-color" content="#0B0F19"', $output);
+        $this->assertStringContainsString('name="theme-color" content="#3858E9"', $output);
         $this->assertStringContainsString('name="mobile-web-app-capable" content="yes"', $output);
         $this->assertStringContainsString('name="apple-mobile-web-app-capable" content="yes"', $output);
     }
@@ -234,7 +234,7 @@ final class PwaPluginTest extends TestCase
         $this->assertSame('Modern WordPress Test Site', $defaults['app_name']);
         $this->assertSame('standalone', $defaults['display']);
         $this->assertTrue($defaults['enable_service_worker']);
-        $this->assertSame('#0B0F19', $defaults['theme_color']);
+        $this->assertSame('#3858E9', $defaults['theme_color']);
 
         // Test sanitisation.
         $raw = [
@@ -264,7 +264,7 @@ final class PwaPluginTest extends TestCase
             'display'     => 'nonexistent-display-mode',
         ];
         $sanitized_invalid = $service->sanitize($invalid);
-        $this->assertSame('#0B0F19', $sanitized_invalid['theme_color']);
+        $this->assertSame('#3858E9', $sanitized_invalid['theme_color']);
         $this->assertSame('standalone', $sanitized_invalid['display']);
     }
 
