@@ -739,7 +739,7 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
                         <?php esc_html_e('Meet Modern WordPress', 'mpw_wordpress'); ?>
                     </h1>
                     <p class="mpw-hero-subtitle">
-                        <?php esc_html_e('Keep your WordPress CMS and years of SEO whilst moving to a fast, portable, standards-grade architecture.', 'mpw_wordpress'); ?>
+                        <?php esc_html_e('Keep your WordPress CMS and years of SEO whilst moving to a fast, portable, government standards architecture.', 'mpw_wordpress'); ?>
                     </p>
                     <div class="mpw-hero-actions">
                         <?php if ($pathway instanceof \WP_Post) : ?>
