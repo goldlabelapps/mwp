@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <ruleset name="Modern WordPress Coding Standards">
-    <description>Modern WordPress Coding Standards configuration for goldlabelapps/mwp.</description>
+    <description>Modern WordPress Coding Standards configuration for modern-techstack/mwp.</description>
 
     <file>plugins/mwp-core</file>
     <file>plugins/mwp-pwa</file>

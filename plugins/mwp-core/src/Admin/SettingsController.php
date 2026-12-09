@@ -1188,7 +1188,7 @@ final class SettingsController {
 					class="mwp-checkbox-input"
 					aria-describedby="mwp_footer_github_link_desc"
 				/>
-				<span class="mwp-label-text"><?php \esc_html_e( 'Display the goldlabelapps/mwp GitHub link in the baseline theme footer.', 'mwp-core' ); ?></span>
+				<span class="mwp-label-text"><?php \esc_html_e( 'Display the modern-techstack/mwp GitHub link in the baseline theme footer.', 'mwp-core' ); ?></span>
 			</label>
 			<p id="mwp_footer_github_link_desc" class="description mwp-field-help">
 				<?php \esc_html_e( 'Shows the GitHub repository icon link in the mwp_baseline footer. Disabled by default.', 'mwp-core' ); ?>
