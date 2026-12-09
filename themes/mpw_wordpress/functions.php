@@ -505,7 +505,7 @@ add_shortcode('mpw_wordpress_header', static function (): string {
                     </span>
                 </div>
                 <p class="mpw-gov-banner-lead">
-                    <a class="mpw-gov-banner-link" href="<?php echo esc_url(home_url('/public-sector-standards-audit/')); ?>">
+                    <a class="mpw-gov-banner-link" href="<?php echo esc_url(home_url('/government-standard-audit/')); ?>">
                         <?php esc_html_e('Audit', 'mpw_wordpress'); ?>
                     </a>
                 </p>
@@ -606,10 +606,10 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
         ];
     }
 
-    $audit_page = get_page_by_path('public-sector-standards-audit');
+    $audit_page = get_page_by_path('government-standard-audit');
     $audit_url  = $audit_page instanceof \WP_Post
         ? (string) get_permalink($audit_page->ID)
-        : home_url('/public-sector-standards-audit/');
+        : home_url('/government-standard-audit/');
 
     ob_start();
     ?>
@@ -645,7 +645,7 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
                 <div>
                     <h2 class="mpw-footer-heading"><?php esc_html_e('Standards & APIs', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
-                        <li><a href="<?php echo esc_url($audit_url); ?>"><?php esc_html_e('Public-Sector Standards Audit', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="<?php echo esc_url($audit_url); ?>"><?php esc_html_e('Government Standard Audit', 'mpw_wordpress'); ?></a></li>
                         <li><a href="https://github.com/modern-techstack/government-standard" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Government Standard', 'mpw_wordpress'); ?></a></li>
                         <li><a href="<?php echo esc_url(home_url('/wp-json/wp/v2/posts')); ?>"><?php esc_html_e('REST API Feed', 'mpw_wordpress'); ?></a></li>
                         <li><a href="<?php echo esc_url(home_url('/llms.txt')); ?>"><?php esc_html_e('LLMs Index', 'mpw_wordpress'); ?></a></li>
