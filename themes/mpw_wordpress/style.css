@@ -1582,12 +1582,12 @@ body .wp-block-button.is-style-outline a.wp-block-button__link:hover {
 }
 
 .wp-theme-mpw_wordpress .mpw-article-body .mwp-share-container {
-  float: left;
-  margin: 0 1.25rem 0.75rem 0;
+  float: right;
+  margin: 0 0 0.75rem 1.25rem;
   padding: 0;
   border-top: 0;
   border-bottom: 0;
-  text-align: left;
+  text-align: right;
 }
 
 .wp-theme-mpw_wordpress .mpw-article-body .mwp-share-container + *,
@@ -1601,7 +1601,7 @@ body .wp-block-button.is-style-outline a.wp-block-button__link:hover {
 }
 
 .wp-theme-mpw_wordpress .mpw-article-body .mwp-share-bar {
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: 0.625rem;
 }
 
