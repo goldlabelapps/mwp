@@ -106,6 +106,18 @@
     var closeBtn = dialog.querySelector('[data-kindle-close]');
     var prevBtn = dialog.querySelector('[data-kindle-prev]');
     var nextBtn = dialog.querySelector('[data-kindle-next]');
+    var tocToolBtn = dialog.querySelector('[data-kindle-toc]');
+    var searchToggleBtn = dialog.querySelector('[data-kindle-search-toggle]');
+    var bookmarkBtn = dialog.querySelector('[data-kindle-bookmark]');
+    var settingsToggleBtn = dialog.querySelector('[data-kindle-settings-toggle]');
+    var chapterLabel = dialog.querySelector('[data-kindle-chapter]');
+    var progressLabel = dialog.querySelector('[data-kindle-progress]');
+    var progressFill = dialog.querySelector('[data-kindle-progress-fill]');
+    var searchPanel = dialog.querySelector('[data-kindle-search-panel]');
+    var searchInput = dialog.querySelector('[data-kindle-search-input]');
+    var searchResults = dialog.querySelector('[data-kindle-search-results]');
+    var settingsPanel = dialog.querySelector('[data-kindle-settings-panel]');
+    var fontSizeValEl = dialog.querySelector('[data-kindle-font-size-val]');
 
     var previousOverflow = '';
     var lastFocused = null;
@@ -118,11 +130,70 @@
     var loaded = false;
     var loading = false;
     var showingToc = false;
+    var showingCover = false;
+    var tocTab = 'toc';
     var COLUMN_GAP = 32;
 
     var bookId = dialog.getAttribute('data-book-id') || '';
+    var coverUrl = dialog.getAttribute('data-cover-url') || '';
     var storageKey = bookId ? 'mwp_reads_kindle_progress_' + bookId : '';
     var chapterKey = bookId ? 'mwp_reads_kindle_chapter_' + bookId : '';
+    var bookmarksKey = bookId ? 'mwp_reads_kindle_bookmarks_' + bookId : '';
+    var prefsKey = 'mwp_reads_kindle_prefs';
+    var prefs = { theme: 'paper', font: 'serif', size: 17, spacing: 'normal' };
+    var bookmarks = [];
+
+    function loadJsonStorage(key, fallback) {
+      if (!key) return fallback;
+      try {
+        var raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_e) {
+        return fallback;
+      }
+    }
+
+    function saveJsonStorage(key, val) {
+      if (!key) return;
+      try {
+        window.localStorage.setItem(key, JSON.stringify(val));
+      } catch (_e) {}
+    }
+
+    function applyReaderPrefs(relayout) {
+      dialog.setAttribute('data-reader-theme', prefs.theme);
+      dialog.setAttribute('data-reader-font', prefs.font);
+      dialog.setAttribute('data-reader-spacing', prefs.spacing);
+      if (screen) {
+        screen.style.fontSize = prefs.size + 'px';
+      }
+      if (fontSizeValEl) {
+        fontSizeValEl.textContent = prefs.size + 'px';
+      }
+      dialog.querySelectorAll('[data-kindle-pref-group]').forEach(function (group) {
+        var key = group.getAttribute('data-kindle-pref-group');
+        group.querySelectorAll('[data-pref-val]').forEach(function (btn) {
+          btn.classList.toggle('is-active', btn.getAttribute('data-pref-val') === prefs[key]);
+        });
+      });
+      if (relayout && loaded) {
+        window.requestAnimationFrame(function () {
+          layoutPages(false);
+        });
+      }
+    }
+
+    var savedPrefs = loadJsonStorage(prefsKey, null);
+    if (savedPrefs && typeof savedPrefs === 'object') {
+      prefs = Object.assign(prefs, savedPrefs);
+    }
+    applyReaderPrefs(false);
+
+    bookmarks = loadJsonStorage(bookmarksKey, []);
+    if (!Array.isArray(bookmarks)) {
+      bookmarks = [];
+    }
+
     var initialChapterTitle = (dialog.getAttribute('data-chapter-title') || '').trim();
     if (chapterKey && initialChapterTitle) {
       try {
@@ -148,7 +219,7 @@
     }
 
     function saveProgress() {
-      if (!storageKey || showingToc || !sections.length) {
+      if (!storageKey || showingToc || showingCover || !sections.length) {
         return;
       }
       try {
@@ -160,15 +231,51 @@
       } catch (_e) {}
     }
 
+    function isCurrentPageBookmarked() {
+      return bookmarks.some(function (bm) {
+        return bm.sectionIndex === sectionIndex && bm.pageIndex === pageIndex;
+      });
+    }
+
     function updateFooter() {
       if (homeBtn) {
         homeBtn.setAttribute('aria-pressed', showingToc ? 'true' : 'false');
       }
+      if (tocToolBtn) {
+        tocToolBtn.setAttribute('aria-pressed', showingToc ? 'true' : 'false');
+      }
+      if (bookmarkBtn) {
+        bookmarkBtn.setAttribute('aria-pressed', (!showingToc && !showingCover && isCurrentPageBookmarked()) ? 'true' : 'false');
+      }
       if (prevBtn) {
-        prevBtn.disabled = !sections.length || (showingToc ? pageIndex <= 0 : (sectionIndex <= 0 && pageIndex <= 0));
+        prevBtn.disabled = !sections.length || showingCover || (showingToc ? pageIndex <= 0 : (sectionIndex <= 0 && pageIndex <= 0));
       }
       if (nextBtn) {
-        nextBtn.disabled = !sections.length || (showingToc ? pageIndex >= pageCount - 1 : (sectionIndex >= sections.length - 1 && pageIndex >= pageCount - 1));
+        nextBtn.disabled = !sections.length || (!showingCover && (showingToc ? pageIndex >= pageCount - 1 : (sectionIndex >= sections.length - 1 && pageIndex >= pageCount - 1)));
+      }
+      if (chapterLabel && sections.length) {
+        chapterLabel.textContent = showingCover
+          ? (dialog.getAttribute('aria-label') || 'Cover')
+          : showingToc
+            ? 'Contents'
+            : (sections[sectionIndex].title || ('Chapter ' + (sectionIndex + 1)));
+      }
+      if (progressLabel && sections.length) {
+        if (showingCover) {
+          progressLabel.textContent = 'Cover';
+          if (progressFill) {
+            progressFill.style.width = '0%';
+          }
+        } else if (showingToc) {
+          progressLabel.textContent = 'Page ' + (pageIndex + 1) + ' / ' + pageCount;
+        } else {
+          var sectionFrac = (sectionIndex + ((pageIndex + 1) / Math.max(1, pageCount))) / sections.length;
+          var pct = Math.max(1, Math.min(100, Math.round(sectionFrac * 100)));
+          progressLabel.textContent = 'Page ' + (pageIndex + 1) + '/' + pageCount + ' · ' + pct + '%';
+          if (progressFill) {
+            progressFill.style.width = pct + '%';
+          }
+        }
       }
     }
 
@@ -202,6 +309,7 @@
         return;
       }
       showingToc = false;
+      showingCover = false;
       sectionIndex = Math.max(0, Math.min(index, sections.length - 1));
       pageIndex = 0;
       track.innerHTML = sections[sectionIndex].html || '';
@@ -210,25 +318,70 @@
       });
     }
 
-    function renderToc() {
+    function escapeHtmlStr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderCover() {
+      if (!track || !coverUrl) {
+        renderToc('toc');
+        return;
+      }
+      showingToc = false;
+      showingCover = true;
+      pageIndex = 0;
+      var bookTitle = dialog.getAttribute('aria-label') || 'Book cover';
+      track.innerHTML = '<div class="reads-kindle-cover-view"><img class="reads-kindle-cover-img" src="' + escapeHtmlStr(coverUrl) + '" alt="' + escapeHtmlStr(bookTitle) + '" /></div>';
+      window.requestAnimationFrame(function () {
+        layoutPages(false);
+      });
+    }
+
+    function renderToc(tab) {
       if (!track || !sections.length) {
         return;
       }
+      if (tab) {
+        tocTab = tab;
+      }
       showingToc = true;
+      showingCover = false;
       pageIndex = 0;
 
-      var html = '<h1>Contents</h1><ol class="reads-kindle-toc">';
-      for (var i = 0; i < sections.length; i += 1) {
-        var title = sections[i].title || ('Section ' + (i + 1));
-        var activeClass = i === sectionIndex ? ' is-active' : '';
-        var escaped = title
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-        html += '<li><button type="button" class="reads-kindle-toc__item' + activeClass + '" data-toc-index="' + i + '">' + escaped + '</button></li>';
+      var html = '<div class="reads-kindle-toc-tabs">' +
+        '<button type="button" class="reads-kindle-toc-tab' + (tocTab === 'toc' ? ' is-active' : '') + '" data-toc-tab="toc">Contents</button>' +
+        '<button type="button" class="reads-kindle-toc-tab' + (tocTab === 'bookmarks' ? ' is-active' : '') + '" data-toc-tab="bookmarks">Bookmarks (' + bookmarks.length + ')</button>' +
+        '</div>';
+
+      if (tocTab === 'bookmarks') {
+        if (!bookmarks.length) {
+          html += '<p class="reads-kindle-status">No bookmarks yet. Tap the bookmark icon or press B while reading.</p>';
+        } else {
+          html += '<ol class="reads-kindle-toc">';
+          for (var b = 0; b < bookmarks.length; b += 1) {
+            var bm = bookmarks[b];
+            html += '<li><div class="reads-kindle-bookmark-row">' +
+              '<button type="button" class="reads-kindle-toc__item" data-bm-jump="' + b + '">' +
+                escapeHtmlStr(bm.title || ('Section ' + (bm.sectionIndex + 1))) + ' · Page ' + (bm.pageIndex + 1) +
+              '</button>' +
+              '<button type="button" class="reads-kindle-bookmark-del" data-bm-del="' + b + '" aria-label="Remove bookmark">&times;</button>' +
+              '</div></li>';
+          }
+          html += '</ol>';
+        }
+      } else {
+        html += '<ol class="reads-kindle-toc">';
+        for (var i = 0; i < sections.length; i += 1) {
+          var title = sections[i].title || ('Section ' + (i + 1));
+          var activeClass = i === sectionIndex ? ' is-active' : '';
+          html += '<li><button type="button" class="reads-kindle-toc__item' + activeClass + '" data-toc-index="' + i + '">' + escapeHtmlStr(title) + '</button></li>';
+        }
+        html += '</ol>';
       }
-      html += '</ol>';
       track.innerHTML = html;
 
       window.requestAnimationFrame(function () {
@@ -238,6 +391,10 @@
 
     function nextPage() {
       if (!sections.length) {
+        return;
+      }
+      if (showingCover) {
+        renderSection(sectionIndex, false);
         return;
       }
       if (pageIndex < pageCount - 1) {
@@ -321,7 +478,11 @@
             renderSection(saved.sectionIndex, false, saved.pageIndex);
           } else {
             sectionIndex = resolveInitialSection();
-            renderToc();
+            if (coverUrl) {
+              renderCover();
+            } else {
+              renderToc('toc');
+            }
           }
         })
         .catch(function () {
@@ -391,19 +552,152 @@
       }
     }
 
+    function closePanels() {
+      if (searchPanel) searchPanel.hidden = true;
+      if (settingsPanel) settingsPanel.hidden = true;
+      if (searchToggleBtn) searchToggleBtn.setAttribute('aria-expanded', 'false');
+      if (settingsToggleBtn) settingsToggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleSearchPanel() {
+      if (!searchPanel) return;
+      var willOpen = searchPanel.hidden;
+      closePanels();
+      if (willOpen) {
+        searchPanel.hidden = false;
+        if (searchToggleBtn) searchToggleBtn.setAttribute('aria-expanded', 'true');
+        if (searchInput) {
+          searchInput.focus();
+          searchInput.select();
+        }
+      }
+    }
+
+    function toggleSettingsPanel() {
+      if (!settingsPanel) return;
+      var willOpen = settingsPanel.hidden;
+      closePanels();
+      if (willOpen) {
+        settingsPanel.hidden = false;
+        if (settingsToggleBtn) settingsToggleBtn.setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    function toggleBookmark() {
+      if (!sections.length || showingToc) return;
+      var existingIdx = bookmarks.findIndex(function (bm) {
+        return bm.sectionIndex === sectionIndex && bm.pageIndex === pageIndex;
+      });
+      if (existingIdx >= 0) {
+        bookmarks.splice(existingIdx, 1);
+      } else {
+        bookmarks.unshift({
+          sectionIndex: sectionIndex,
+          pageIndex: pageIndex,
+          title: sections[sectionIndex].title || ('Chapter ' + (sectionIndex + 1)),
+          createdAt: Date.now()
+        });
+      }
+      saveJsonStorage(bookmarksKey, bookmarks);
+      updateFooter();
+    }
+
+    function stripHtmlToText(html) {
+      var tmp = document.createElement('div');
+      tmp.innerHTML = html || '';
+      return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function runBookSearch(query) {
+      if (!searchResults) return;
+      var q = (query || '').trim();
+      if (!q || !sections.length) {
+        searchResults.innerHTML = '';
+        return;
+      }
+      var lower = q.toLowerCase();
+      var escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var re = new RegExp('(' + escapedQ + ')', 'ig');
+      var hits = [];
+      for (var i = 0; i < sections.length; i += 1) {
+        var text = stripHtmlToText(sections[i].html);
+        var pos = text.toLowerCase().indexOf(lower);
+        if (pos !== -1) {
+          var start = Math.max(0, pos - 35);
+          var end = Math.min(text.length, pos + q.length + 65);
+          var snippet = (start > 0 ? '...' : '') + text.slice(start, end) + (end < text.length ? '...' : '');
+          var safeSnippet = escapeHtmlStr(snippet).replace(re, '<mark>$1</mark>');
+          var frac = text.length > 0 ? pos / text.length : 0;
+          hits.push({
+            sectionIndex: i,
+            title: sections[i].title || ('Section ' + (i + 1)),
+            snippetHtml: safeSnippet,
+            frac: frac
+          });
+        }
+      }
+      if (!hits.length) {
+        searchResults.innerHTML = '<li><span class="reads-kindle-status">No matches found.</span></li>';
+        return;
+      }
+      searchResults.innerHTML = hits.map(function (h) {
+        return '<li><button type="button" class="reads-kindle-search-hit" data-search-sec="' + h.sectionIndex + '" data-search-frac="' + h.frac.toFixed(4) + '">' +
+          '<span class="reads-kindle-search-hit__title">' + escapeHtmlStr(h.title) + '</span>' +
+          '<span class="reads-kindle-search-hit__snippet">' + h.snippetHtml + '</span>' +
+          '</button></li>';
+      }).join('');
+    }
+
     document.addEventListener('keydown', function (e) {
       if (!dialog.open) {
         return;
       }
+      var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea') {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePanels();
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
-        closeDialog();
+        if ((searchPanel && !searchPanel.hidden) || (settingsPanel && !settingsPanel.hidden)) {
+          closePanels();
+        } else {
+          closeDialog();
+        }
       } else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
         e.preventDefault();
         nextPage();
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
         prevPage();
+      } else if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        if (sections.length) {
+          if (showingToc) renderSection(sectionIndex, false);
+          else renderToc('toc');
+        }
+      } else if (e.key === 'b' || e.key === 'B') {
+        e.preventDefault();
+        toggleBookmark();
+      } else if (e.key === '/') {
+        e.preventDefault();
+        toggleSearchPanel();
+      } else if (e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        toggleSettingsPanel();
+      } else if (e.key === ']' || e.key === 'n') {
+        e.preventDefault();
+        if (sections.length && sectionIndex < sections.length - 1) {
+          renderSection(sectionIndex + 1, false);
+        }
+      } else if (e.key === '[' || e.key === 'p') {
+        e.preventDefault();
+        if (sections.length && sectionIndex > 0) {
+          renderSection(sectionIndex - 1, false);
+        }
       }
     });
 
@@ -550,6 +844,7 @@
         sectionIndex = 0;
         pageIndex = 0;
         showingToc = false;
+        showingCover = false;
         if (track) {
           track.style.transform = '';
           track.innerHTML = '<p class="reads-kindle-status">Emulating Android Fire OS</p>';
@@ -557,20 +852,121 @@
         closeDialog();
       });
     }
+    if (tocToolBtn) {
+      tocToolBtn.addEventListener('click', function () {
+        if (!sections.length) return;
+        closePanels();
+        if (showingToc) {
+          renderSection(sectionIndex, false);
+        } else {
+          renderToc('toc');
+        }
+      });
+    }
+    if (searchToggleBtn) {
+      searchToggleBtn.addEventListener('click', toggleSearchPanel);
+    }
+    if (bookmarkBtn) {
+      bookmarkBtn.addEventListener('click', toggleBookmark);
+    }
+    if (settingsToggleBtn) {
+      settingsToggleBtn.addEventListener('click', toggleSettingsPanel);
+    }
+    dialog.querySelectorAll('[data-kindle-panel-close]').forEach(function (btn) {
+      btn.addEventListener('click', closePanels);
+    });
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        runBookSearch(searchInput.value);
+      });
+    }
+    if (searchResults) {
+      searchResults.addEventListener('click', function (e) {
+        var hit = e.target && e.target.closest ? e.target.closest('[data-search-sec]') : null;
+        if (!hit) return;
+        var secIdx = parseInt(hit.getAttribute('data-search-sec'), 10);
+        var frac = parseFloat(hit.getAttribute('data-search-frac') || '0');
+        closePanels();
+        if (!isNaN(secIdx)) {
+          showingToc = false;
+          sectionIndex = Math.max(0, Math.min(secIdx, sections.length - 1));
+          pageIndex = 0;
+          track.innerHTML = sections[sectionIndex].html || '';
+          window.requestAnimationFrame(function () {
+            layoutPages(false);
+            var estPage = Math.max(0, Math.min(pageCount - 1, Math.floor(frac * pageCount)));
+            if (estPage > 0) {
+              layoutPages(false, estPage);
+            }
+          });
+        }
+      });
+    }
+    dialog.querySelectorAll('[data-kindle-pref-group]').forEach(function (group) {
+      var key = group.getAttribute('data-kindle-pref-group');
+      group.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-pref-val]') : null;
+        if (!btn) return;
+        prefs[key] = btn.getAttribute('data-pref-val');
+        saveJsonStorage(prefsKey, prefs);
+        applyReaderPrefs(true);
+      });
+    });
+    var fontDecBtn = dialog.querySelector('[data-kindle-font-dec]');
+    var fontIncBtn = dialog.querySelector('[data-kindle-font-inc]');
+    if (fontDecBtn) {
+      fontDecBtn.addEventListener('click', function () {
+        prefs.size = Math.max(13, prefs.size - 1);
+        saveJsonStorage(prefsKey, prefs);
+        applyReaderPrefs(true);
+      });
+    }
+    if (fontIncBtn) {
+      fontIncBtn.addEventListener('click', function () {
+        prefs.size = Math.min(25, prefs.size + 1);
+        saveJsonStorage(prefsKey, prefs);
+        applyReaderPrefs(true);
+      });
+    }
+
     if (homeBtn) {
       homeBtn.addEventListener('click', function () {
         if (!sections.length) {
           return;
         }
+        closePanels();
         if (showingToc) {
           renderSection(sectionIndex, false);
         } else {
-          renderToc();
+          renderToc('toc');
         }
       });
     }
     if (track) {
       track.addEventListener('click', function (e) {
+        var tabBtn = e.target && e.target.closest ? e.target.closest('[data-toc-tab]') : null;
+        if (tabBtn) {
+          renderToc(tabBtn.getAttribute('data-toc-tab'));
+          return;
+        }
+        var bmJump = e.target && e.target.closest ? e.target.closest('[data-bm-jump]') : null;
+        if (bmJump) {
+          var bm = bookmarks[parseInt(bmJump.getAttribute('data-bm-jump'), 10)];
+          if (bm) {
+            renderSection(bm.sectionIndex, false, bm.pageIndex);
+          }
+          return;
+        }
+        var bmDel = e.target && e.target.closest ? e.target.closest('[data-bm-del]') : null;
+        if (bmDel) {
+          var delIdx = parseInt(bmDel.getAttribute('data-bm-del'), 10);
+          if (!isNaN(delIdx)) {
+            bookmarks.splice(delIdx, 1);
+            saveJsonStorage(bookmarksKey, bookmarks);
+            renderToc('bookmarks');
+          }
+          return;
+        }
         var tocBtn = e.target && e.target.closest ? e.target.closest('[data-toc-index]') : null;
         if (tocBtn) {
           var idx = parseInt(tocBtn.getAttribute('data-toc-index'), 10);
@@ -758,12 +1154,24 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  var initialized = false;
+
+  function init() {
+    if (initialized) {
+      return;
+    }
+    initialized = true;
     initFeedTabs();
     initLikeButtons();
     initShareButtons();
     initCoverDialog();
     initDownloadMenu();
     initPwaInstallBanner();
-  });
+  }
+
+  if (document.readyState !== 'loading' || document.getElementById('reads-cover-dialog')) {
+    init();
+  } else {
+    document.addEventListener('DOMContentLoaded', init);
+  }
 })();

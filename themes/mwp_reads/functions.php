@@ -283,85 +283,85 @@ add_shortcode('mwp_reads_feed', static function (): string {
         [
             'reader'   => 'Bez',
             'avatar'   => mwp_reads_asset_url('images/bez.jpg'),
-            'action'   => 'rated it 5 stars and added to engineering-craft',
+            'action'   => 'rated it 5 stars and added to agentic-engineering',
             'time'     => '18 minutes ago',
             'type'     => 'review',
             'rating'   => 5,
-            'book'     => $books_by_slug['vibecoding'] ?? ($books[0] ?? null),
-            'quote'    => 'Chapter 6 on "Works on My Machine Dependency Chod" had me laughing into my mug. Every engineering lead who has ever inherited a 400-line prompt-generated config file needs this on their desk.',
-            'likes'    => 42,
-            'comments' => 9,
-        ],
-        [
-            'reader'   => 'Simon Little',
-            'avatar'   => mwp_reads_asset_url('images/simon_little.png'),
-            'action'   => 'shared a quote from',
-            'time'     => '1 hour ago',
-            'type'     => 'quote',
-            'rating'   => 5,
-            'book'     => $books_by_slug['open-banking'] ?? ($books[1] ?? ($books[0] ?? null)),
-            'quote'    => '"Card rails were built for plastic in the 1970s; instant account-to-account settlement cuts the quiet tax out of every checkout." Clear, practical, and zero banking jargon.',
-            'likes'    => 31,
-            'comments' => 6,
+            'book'     => $books_by_slug['open-claw'] ?? ($books[0] ?? null),
+            'quote'    => 'Chapter 9 ("Instructions Are Not Permissions") nails the whole problem with agentic tooling: markdown rules are polite suggestions until you back them with real runtime boundaries.',
+            'likes'    => 44,
+            'comments' => 11,
         ],
         [
             'reader'   => 'Milky',
             'avatar'   => mwp_reads_asset_url('images/milky-avatar-shrouded.jpg'),
             'action'   => 'started a discussion on',
-            'time'     => '2 hours ago',
+            'time'     => '1 hour ago',
             'type'     => 'discussion',
             'rating'   => 5,
-            'book'     => $books_by_slug['modern-wordpress'] ?? ($books[2] ?? ($books[0] ?? null)),
-            'quote'    => 'Running WordPress inside Docker with strict PHP 8.2 typing and FSE block templates feels like a completely different platform from five years ago. Which chapter are folks using for their CI/CD baseline?',
-            'likes'    => 27,
-            'comments' => 14,
-        ],
-        [
-            'reader'   => 'Grace Liang',
-            'avatar'   => mwp_reads_asset_url('images/grace_liang_author.jpg'),
-            'action'   => 'reviewed',
-            'time'     => '4 hours ago',
-            'type'     => 'review',
-            'rating'   => 5,
-            'book'     => $books_by_slug['dementia'] ?? ($books[3] ?? ($books[0] ?? null)),
-            'quote'    => '"House Keys in the Sugar Bowl" and "The Kindness of White Lies" are extraordinary. Gentle, unsentimental, and genuinely useful for families trying to navigate Tuesday afternoons without losing patience.',
-            'likes'    => 68,
-            'comments' => 19,
+            'book'     => $books_by_slug['modern-flash'] ?? ($books[1] ?? ($books[0] ?? null)),
+            'quote'    => 'Pairing classic Flash MovieClip timelines with GSAP choreography and a proper audio engine is unexpectedly fun. Anyone else embedding interactive vector scenes into WordPress blocks yet?',
+            'likes'    => 32,
+            'comments' => 13,
         ],
         [
             'reader'   => 'Wei Zang',
             'avatar'   => mwp_reads_asset_url('images/wei-zang.jpeg'),
-            'action'   => 'annotated Chapter 10 of',
-            'time'     => '6 hours ago',
-            'type'     => 'discussion',
+            'action'   => 'shared a quote from',
+            'time'     => '3 hours ago',
+            'type'     => 'quote',
             'rating'   => 5,
-            'book'     => $books_by_slug['antigravity'] ?? ($books[4] ?? ($books[0] ?? null)),
-            'quote'    => 'Token budgets and surgical edits are the difference between a helpful coding agent and a very fast bulldozer. Read Chapter 11 before wiring up any automated PR bot.',
-            'likes'    => 53,
-            'comments' => 11,
+            'book'     => $books_by_slug['government-standard'] ?? ($books[2] ?? ($books[0] ?? null)),
+            'quote'    => '"Approval gates and immutable audit trails are not bureaucracy; they are how a team proves what an agent changed before something breaks in production."',
+            'likes'    => 57,
+            'comments' => 9,
         ],
         [
             'reader'   => 'SixSixOne',
             'avatar'   => mwp_reads_asset_url('images/sixsixone.jpeg'),
             'action'   => 'finished reading',
-            'time'     => 'Yesterday',
+            'time'     => '5 hours ago',
             'type'     => 'review',
             'rating'   => 4,
-            'book'     => $books_by_slug['vibecoding'] ?? ($books[0] ?? null),
-            'quote'    => 'The distinction between speed and velocity in Chapter 16 should be mandatory reading before anyone ships unreviewed AI-generated migrations to production.',
-            'likes'    => 39,
+            'book'     => $books_by_slug['modern-javascript'] ?? ($books[3] ?? ($books[0] ?? null)),
+            'quote'    => 'Going from Brendan Eich\'s ten-day sprint through ES6, bundler fatigue, and into the AI era puts today\'s framework churn into proper perspective.',
+            'likes'    => 38,
             'comments' => 7,
+        ],
+        [
+            'reader'   => 'Simon Little',
+            'avatar'   => mwp_reads_asset_url('images/simon_little.png'),
+            'action'   => 'shared a quote from',
+            'time'     => 'Yesterday',
+            'type'     => 'quote',
+            'rating'   => 5,
+            'book'     => $books_by_slug['open-banking'] ?? ($books[4] ?? ($books[0] ?? null)),
+            'quote'    => '"Card rails were built for plastic in the 1970s; instant account-to-account settlement cuts the quiet tax out of every checkout." Clear, practical, and zero banking jargon.',
+            'likes'    => 31,
+            'comments' => 6,
         ],
         [
             'reader'   => '伟张 (Wei Zang)',
             'avatar'   => mwp_reads_asset_url('images/伟张 (Wei Zang).jpg'),
             'action'   => 'shared a reading note on',
             'time'     => '2 days ago',
-            'type'     => 'quote',
+            'type'     => 'discussion',
             'rating'   => 5,
             'book'     => $books_by_slug['modern-wordpress'] ?? ($books[0] ?? null),
-            'quote'    => 'Zero monolithic CSS chod, declarative theme.json tokens, and real verification tests. Good to see WordPress engineering treated with proper respect.',
+            'quote'    => 'Zero monolithic CSS chod, declarative theme.json tokens, and strict PHP 8.2 typing. Which chapter are folks using for their Docker and CI/CD baseline?',
             'likes'    => 45,
+            'comments' => 14,
+        ],
+        [
+            'reader'   => 'Milky',
+            'avatar'   => mwp_reads_asset_url('images/milky-avatar-helmet.jpg'),
+            'action'   => 'reviewed',
+            'time'     => '3 days ago',
+            'type'     => 'review',
+            'rating'   => 5,
+            'book'     => $books_by_slug['vibecoding'] ?? ($books[0] ?? null),
+            'quote'    => 'Chapter 6 on "Works on My Machine Dependency Chod" and the Chapter 16 breakdown of speed versus velocity should be mandatory reading before anyone ships unreviewed AI migrations.',
+            'likes'    => 49,
             'comments' => 8,
         ],
     ];
@@ -844,6 +844,99 @@ add_shortcode('mwp_reads_chapter_actions', static function (): string {
 });
 
 /**
+ * Chapter Sidebar Navigation: Prev/Next controls and full book TOC.
+ */
+add_shortcode('mwp_reads_chapter_nav', static function (): string {
+    $chapter_id = get_queried_object_id();
+    if (!$chapter_id || 'chapter' !== get_post_type($chapter_id)) {
+        return '';
+    }
+
+    $book_id = (int) get_post_meta($chapter_id, '_mwp_chapter_book_id', true);
+    if ($book_id <= 0) {
+        return '';
+    }
+
+    $toc_chapters = mwp_reads_resolve_book_toc($book_id);
+    if (empty($toc_chapters)) {
+        return '';
+    }
+
+    $current_url   = untrailingslashit((string) get_permalink($chapter_id));
+    $current_title = strtolower(trim((string) get_the_title($chapter_id)));
+    $current_index = null;
+
+    foreach ($toc_chapters as $idx => $chapter) {
+        if ('' !== $chapter['url'] && untrailingslashit($chapter['url']) === $current_url) {
+            $current_index = $idx;
+            break;
+        }
+    }
+
+    if (null === $current_index && '' !== $current_title) {
+        foreach ($toc_chapters as $idx => $chapter) {
+            if (strtolower(trim($chapter['title'])) === $current_title) {
+                $current_index = $idx;
+                break;
+            }
+        }
+    }
+
+    $prev_chapter = null;
+    $next_chapter = null;
+    if (null !== $current_index) {
+        for ($i = $current_index - 1; $i >= 0; $i--) {
+            if ('' !== $toc_chapters[$i]['url']) {
+                $prev_chapter = $toc_chapters[$i];
+                break;
+            }
+        }
+        $count = count($toc_chapters);
+        for ($i = $current_index + 1; $i < $count; $i++) {
+            if ('' !== $toc_chapters[$i]['url']) {
+                $next_chapter = $toc_chapters[$i];
+                break;
+            }
+        }
+    }
+
+    $total_chapters = count($toc_chapters);
+    $nav_heading    = null !== $current_index
+        ? sprintf('Chapter %d of %d', $current_index + 1, $total_chapters)
+        : sprintf('Chapters (%d)', $total_chapters);
+
+    ob_start();
+    ?>
+    <nav class="reads-panel reads-panel--cream reads-chapter-nav" aria-label="Chapter navigation">
+      <h2 class="reads-section-title"><?php echo esc_html($nav_heading); ?></h2>
+      <?php if (null !== $prev_chapter || null !== $next_chapter) : ?>
+        <div class="reads-chapter-nav__pager">
+          <?php if (null !== $prev_chapter) : ?>
+            <a class="reads-btn reads-btn--secondary reads-chapter-nav__btn" href="<?php echo esc_url($prev_chapter['url']); ?>" rel="prev" title="<?php echo esc_attr($prev_chapter['title']); ?>">← Prev</a>
+          <?php endif; ?>
+          <?php if (null !== $next_chapter) : ?>
+            <a class="reads-btn reads-btn--secondary reads-chapter-nav__btn reads-chapter-nav__btn--next" href="<?php echo esc_url($next_chapter['url']); ?>" rel="next" title="<?php echo esc_attr($next_chapter['title']); ?>">Next →</a>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
+      <ol class="reads-chapter-list reads-chapter-nav__list">
+        <?php foreach ($toc_chapters as $idx => $chapter) : ?>
+          <?php $is_current = ($idx === $current_index); ?>
+          <li class="<?php echo $is_current ? 'is-active' : ''; ?>">
+            <?php if ('' !== $chapter['url']) : ?>
+              <a class="reads-chapter-link<?php echo $is_current ? ' is-active' : ''; ?>" href="<?php echo esc_url($chapter['url']); ?>"<?php echo $is_current ? ' aria-current="page"' : ''; ?>><?php echo esc_html($chapter['title']); ?></a>
+            <?php else : ?>
+              <span><?php echo esc_html($chapter['title']); ?></span>
+            <?php endif; ?>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+    </nav>
+    <?php
+    return mwp_reads_clean_html((string) ob_get_clean());
+});
+
+/**
  * Book Sidebar Actions: GitHub ("Code") button under the book cover art.
  */
 add_shortcode('mwp_reads_book_actions', static function (): string {
@@ -953,14 +1046,15 @@ add_shortcode('mwp_reads_cover_dialog', static function (): string {
         }
     }
 
-    $epub_id  = (int) get_post_meta($book_id, '_mwp_book_epub_id', true);
-    $epub_url = $epub_id > 0 ? (string) wp_get_attachment_url($epub_id) : '';
-    $rest_url = rest_url('mwp-reads/v1/book/' . $book_id . '/epub');
+    $epub_id   = (int) get_post_meta($book_id, '_mwp_book_epub_id', true);
+    $epub_url  = $epub_id > 0 ? (string) wp_get_attachment_url($epub_id) : '';
+    $cover_url = (string) get_the_post_thumbnail_url($book_id, 'full');
+    $rest_url  = rest_url('mwp-reads/v1/book/' . $book_id . '/epub');
 
     static $rendered = false;
     if (!$rendered) {
         $rendered = true;
-        add_action('wp_footer', static function () use ($book_id, $book_title, $icon_url, $rest_url, $epub_url, $chapter_title): void {
+        add_action('wp_footer', static function () use ($book_id, $book_title, $icon_url, $rest_url, $epub_url, $cover_url, $chapter_title): void {
             $home_inner = '' !== $icon_url
                 ? sprintf('<img class="reads-kindle-frame__home-avatar" src="%s" alt="" aria-hidden="true" />', esc_url($icon_url))
                 : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"></path></svg>';
@@ -1002,13 +1096,68 @@ add_shortcode('mwp_reads_cover_dialog', static function (): string {
                 ? sprintf(' data-chapter-title="%s"', esc_attr($chapter_title))
                 : '';
 
+            $header_html = '<div class="reads-kindle-frame__meta">'
+                . '<span class="reads-kindle-frame__chapter" data-kindle-chapter>' . esc_html($book_title) . '</span>'
+                . '<span class="reads-kindle-frame__progress" data-kindle-progress></span>'
+                . '</div>'
+                . '<div class="reads-kindle-frame__actions">'
+                . '<button type="button" class="reads-kindle-frame__tool-btn" data-kindle-toc aria-label="Table of contents" title="Contents (T)">'
+                . '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>'
+                . '</button>'
+                . '<button type="button" class="reads-kindle-frame__tool-btn" data-kindle-search-toggle aria-label="Search in book" aria-expanded="false" title="Search (/)">'
+                . '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>'
+                . '</button>'
+                . '<button type="button" class="reads-kindle-frame__tool-btn" data-kindle-bookmark aria-label="Bookmark page" aria-pressed="false" title="Bookmark (B)">'
+                . '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>'
+                . '</button>'
+                . '<button type="button" class="reads-kindle-frame__tool-btn reads-kindle-frame__tool-btn--aa" data-kindle-settings-toggle aria-label="Display settings" aria-expanded="false" title="Display settings (A)">Aa</button>'
+                . '</div>';
+
+            $panels_html = '<div class="reads-kindle-progress-bar" aria-hidden="true"><div class="reads-kindle-progress-bar__fill" data-kindle-progress-fill></div></div>'
+                . '<div class="reads-kindle-panel reads-kindle-search-panel" data-kindle-search-panel hidden role="dialog" aria-label="Search book">'
+                . '<div class="reads-kindle-panel__bar">'
+                . '<input type="search" class="reads-kindle-search-input" data-kindle-search-input placeholder="Search chapters..." aria-label="Search chapters" />'
+                . '<button type="button" class="reads-kindle-panel__close" data-kindle-panel-close aria-label="Close search">&times;</button>'
+                . '</div>'
+                . '<ul class="reads-kindle-search-results" data-kindle-search-results></ul>'
+                . '</div>'
+                . '<div class="reads-kindle-panel reads-kindle-settings-panel" data-kindle-settings-panel hidden role="dialog" aria-label="Display settings">'
+                . '<div class="reads-kindle-setting-row"><span class="reads-kindle-setting-label">Theme</span>'
+                . '<div class="reads-kindle-seg" data-kindle-pref-group="theme">'
+                . '<button type="button" class="reads-kindle-seg__btn" data-pref-val="paper">Paper</button>'
+                . '<button type="button" class="reads-kindle-seg__btn" data-pref-val="sepia">Sepia</button>'
+                . '<button type="button" class="reads-kindle-seg__btn" data-pref-val="night">Night</button>'
+                . '</div></div>'
+                . '<div class="reads-kindle-setting-row"><span class="reads-kindle-setting-label">Font</span>'
+                . '<div class="reads-kindle-seg" data-kindle-pref-group="font">'
+                . '<button type="button" class="reads-kindle-seg__btn" data-pref-val="serif">Serif</button>'
+                . '<button type="button" class="reads-kindle-seg__btn" data-pref-val="sans">Sans</button>'
+                . '</div></div>'
+                . '<div class="reads-kindle-setting-row"><span class="reads-kindle-setting-label">Size (<span data-kindle-font-size-val>17px</span>)</span>'
+                . '<div class="reads-kindle-seg">'
+                . '<button type="button" class="reads-kindle-seg__btn" data-kindle-font-dec aria-label="Decrease font size">A-</button>'
+                . '<button type="button" class="reads-kindle-seg__btn" data-kindle-font-inc aria-label="Increase font size">A+</button>'
+                . '</div></div>'
+                . '<div class="reads-kindle-setting-row"><span class="reads-kindle-setting-label">Spacing</span>'
+                . '<div class="reads-kindle-seg" data-kindle-pref-group="spacing">'
+                . '<button type="button" class="reads-kindle-seg__btn" data-pref-val="compact">Tight</button>'
+                . '<button type="button" class="reads-kindle-seg__btn" data-pref-val="normal">Normal</button>'
+                . '<button type="button" class="reads-kindle-seg__btn" data-pref-val="relaxed">Wide</button>'
+                . '</div></div>'
+                . '</div>';
+
+            $cover_attr = '' !== $cover_url
+                ? sprintf(' data-cover-url="%s"', esc_url($cover_url))
+                : '';
+
             printf(
-                '<dialog id="reads-cover-dialog" class="reads-cover-dialog" aria-label="%s" data-book-id="%d" data-rest-url="%s" data-epub-url="%s"%s>'
+                '<dialog id="reads-cover-dialog" class="reads-cover-dialog" aria-label="%s" data-book-id="%d" data-rest-url="%s" data-epub-url="%s"%s%s>'
                 . '<div class="reads-kindle-frame">'
-                . '<header class="reads-kindle-frame__header"></header>'
+                . '<header class="reads-kindle-frame__header">%s</header>'
                 . '<div class="reads-kindle-frame__body">'
                 . '<div class="reads-kindle-frame__side reads-kindle-frame__side--left" aria-hidden="true"></div>'
                 . '<div class="reads-kindle-frame__screen">'
+                . '%s'
                 . '<div class="reads-kindle-page-clip"><div class="reads-kindle-page-track"><p class="reads-kindle-status">Emulating Android Fire OS</p></div></div>'
                 . '</div>'
                 . '<div class="reads-kindle-frame__side reads-kindle-frame__side--right" aria-hidden="true"></div>'
@@ -1025,6 +1174,9 @@ add_shortcode('mwp_reads_cover_dialog', static function (): string {
                 esc_url($rest_url),
                 esc_url($epub_url),
                 $chapter_attr,
+                $cover_attr,
+                $header_html,
+                $panels_html,
                 $home_link,
                 $controls_html,
                 $close_btn

@@ -369,6 +369,35 @@ add_shortcode('mpw_wordpress_share_icon_btn', static function (): string {
 });
 
 /**
+ * Return the Government Standard conformance banner markup.
+ */
+function mpw_wordpress_gov_banner_html(): string {
+    ob_start();
+    ?>
+    <section class="mpw-gov-banner" aria-label="<?php esc_attr_e('Government Standard Conformance', 'mpw_wordpress'); ?>">
+        <div class="mpw-container">
+            <div class="mpw-gov-banner-inner">
+                <div class="mpw-gov-banner-brand">
+                    <a href="https://github.com/modern-techstack/government-standard" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e('Government Standard on GitHub', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
+                        <?php echo mpw_wordpress_gov_crown_svg(20); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    </a>
+                    <span class="mpw-hero-showcase-meta" style="margin-top: 0;">
+                        <span><?php esc_html_e('v1.0.0', 'mpw_wordpress'); ?></span>
+                    </span>
+                </div>
+                <p class="mpw-gov-banner-lead">
+                    <a class="mpw-gov-banner-link" href="<?php echo esc_url(home_url('/government-standard-audit/')); ?>">
+                        <?php esc_html_e('Audit', 'mpw_wordpress'); ?>
+                    </a>
+                </p>
+            </div>
+        </div>
+    </section>
+    <?php
+    return (string) ob_get_clean();
+}
+
+/**
  * Shortcode: Site Header.
  */
 add_shortcode('mpw_wordpress_header', static function (): string {
@@ -493,26 +522,10 @@ add_shortcode('mpw_wordpress_header', static function (): string {
             </ul>
         </nav>
     </header>
-    <section class="mpw-gov-banner" aria-label="<?php esc_attr_e('Government Standard Conformance', 'mpw_wordpress'); ?>">
-        <div class="mpw-container">
-            <div class="mpw-gov-banner-inner">
-                <div class="mpw-gov-banner-brand">
-                    <a href="https://github.com/modern-techstack/government-standard" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e('Government Standard on GitHub', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
-                        <?php echo mpw_wordpress_gov_crown_svg(20); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                    </a>
-                    <span class="mpw-hero-showcase-meta" style="margin-top: 0;">
-                        <span><?php esc_html_e('v1.0.0', 'mpw_wordpress'); ?></span>
-                    </span>
-                </div>
-                <p class="mpw-gov-banner-lead">
-                    <a class="mpw-gov-banner-link" href="<?php echo esc_url(home_url('/government-standard-audit/')); ?>">
-                        <?php esc_html_e('Audit', 'mpw_wordpress'); ?>
-                    </a>
-                </p>
-            </div>
-        </div>
-    </section>
     <?php
+    if (!is_front_page()) {
+        echo mpw_wordpress_gov_banner_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    }
     return mpw_wordpress_compact_html((string) ob_get_clean());
 });
 
@@ -721,6 +734,8 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
             </a>
         </div>
     <?php endif; ?>
+
+    <?php echo mpw_wordpress_gov_banner_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
     <section class="mpw-hero" id="intro" aria-labelledby="mpw-hero-heading">
         <div class="mpw-container">
