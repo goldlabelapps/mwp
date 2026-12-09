@@ -322,7 +322,7 @@ body.mwp-action-dialog-open {
 /* Social Link Preview Card (Open Graph / Twitter Card) */
 .mwp-share-preview-card {
   display: flex;
-  align-items: stretch;
+  flex-direction: column;
   margin: 0 0 0.75rem 0;
   border: 1px solid var(--mwp-share-border);
   border-radius: 10px;
@@ -335,14 +335,15 @@ body.mwp-action-dialog-open {
 }
 
 .mwp-share-preview-media {
-  flex: 0 0 132px;
-  width: 132px;
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  max-height: 260px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   background-color: #ffffff;
-  border-right: 1px solid var(--mwp-share-border);
+  border-bottom: 1px solid var(--mwp-share-border);
 }
 
 .mwp-share-preview-image {
@@ -614,8 +615,7 @@ body.mwp-action-dialog-open {
   }
 
   .mwp-share-preview-media {
-    flex: 0 0 104px;
-    width: 104px;
+    max-height: 210px;
   }
 
   .mwp-action-dialog-footer {

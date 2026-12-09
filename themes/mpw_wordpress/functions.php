@@ -378,18 +378,10 @@ function mpw_wordpress_gov_banner_html(): string {
         <div class="mpw-container">
             <div class="mpw-gov-banner-inner">
                 <div class="mpw-gov-banner-brand">
-                    <a href="https://github.com/modern-techstack/government-standard" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e('Government Standard on GitHub', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
+                    <a href="<?php echo esc_url(home_url('/government-standard-audit/')); ?>" aria-label="<?php esc_attr_e('Government Standard Audit', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
                         <?php echo mpw_wordpress_gov_crown_svg(20); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     </a>
-                    <span class="mpw-hero-showcase-meta" style="margin-top: 0;">
-                        <span><?php esc_html_e('v1.0.0', 'mpw_wordpress'); ?></span>
-                    </span>
                 </div>
-                <p class="mpw-gov-banner-lead">
-                    <a class="mpw-gov-banner-link" href="<?php echo esc_url(home_url('/government-standard-audit/')); ?>">
-                        <?php esc_html_e('Audit', 'mpw_wordpress'); ?>
-                    </a>
-                </p>
             </div>
         </div>
     </section>
@@ -523,9 +515,6 @@ add_shortcode('mpw_wordpress_header', static function (): string {
         </nav>
     </header>
     <?php
-    if (!is_front_page()) {
-        echo mpw_wordpress_gov_banner_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-    }
     return mpw_wordpress_compact_html((string) ob_get_clean());
 });
 
@@ -687,8 +676,10 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
                     />
                     <span><?php echo esc_html($site_name !== '' ? $site_name : 'Modern WordPress'); ?></span>
                 </a>
-                <span class="mpw-footer-tagline"><?php esc_html_e('Code is Portable.', 'mpw_wordpress'); ?></span>
-                <span>&copy; <?php echo esc_html(gmdate('Y')); ?> <?php esc_html_e('WCAG 2.2 Level AA & Government Standard.', 'mpw_wordpress'); ?></span>
+                <span class="mpw-footer-tagline"><?php esc_html_e('Code is Free.', 'mpw_wordpress'); ?></span>
+                <a href="<?php echo esc_url($audit_url); ?>" aria-label="<?php esc_attr_e('Government Standard Audit', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
+                    <?php echo mpw_wordpress_gov_crown_svg(20); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                </a>
             </div>
         </div>
     </footer>
@@ -734,8 +725,6 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
             </a>
         </div>
     <?php endif; ?>
-
-    <?php echo mpw_wordpress_gov_banner_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
     <section class="mpw-hero" id="intro" aria-labelledby="mpw-hero-heading">
         <div class="mpw-container">
@@ -1103,7 +1092,7 @@ add_shortcode('mpw_wordpress_book_aside', static function (): string {
             </figure>
         <?php endif; ?>
 
-        <div class="mpw-book-cta-wrap"><a class="mpw-btn mpw-btn--primary mpw-book-cta" href="<?php echo esc_url('https://modern-publishing.pro/books/modern-wordpress/'); ?>" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg><span><?php esc_html_e('Buy The Book', 'mpw_wordpress'); ?></span></a></div>
+        <div class="mpw-book-cta-wrap"><a class="mpw-btn mpw-btn--outline-dark mpw-book-cta" href="<?php echo esc_url('https://modern-publishing.pro/books/modern-wordpress/'); ?>" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg><span><?php esc_html_e('Buy The Book', 'mpw_wordpress'); ?></span></a></div>
         <dl class="mpw-book-meta">
             <div class="mpw-book-meta-row">
                 <dt><?php esc_html_e('Author', 'mpw_wordpress'); ?></dt>
