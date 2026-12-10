@@ -29,7 +29,7 @@ Every template surfaces connected reading rather than leaving visitors at dead e
 
 ## Public-Sector Standards Audit
 
-This theme conforms to [Government Standard](https://github.com/goldlabelapps/government-standard) (`v0.3.0`), applying the core principle: **Control, don't assume trust.**
+This theme conforms to [Government Standard](https://github.com/modern-techstack/government-standard) (`v1.0.0`), applying the core principle: **Control, don't assume trust.**
 
 | Domain | Control Area | Implementation in `mpw_wordpress` | Status |
 | :--- | :--- | :--- | :--- |

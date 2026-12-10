@@ -14189,7 +14189,7 @@ const Ap = ({
   width: _ = "100%",
   height: a = "100%",
   ctaLabel: c = "Repository",
-  href: f = "https://github.com/goldlabelapps/government-standard",
+  href: f = "https://github.com/modern-techstack/government-standard",
   target: r = "_blank",
   autoPlay: s = !0,
   loop: h = !0,
@@ -14554,7 +14554,7 @@ const Ap = ({
   },
   defaultProps: {
     ctaLabel: "Repository",
-    href: "https://github.com/goldlabelapps/government-standard",
+    href: "https://github.com/modern-techstack/government-standard",
     target: "_blank",
     autoPlay: !0,
     loop: !0,

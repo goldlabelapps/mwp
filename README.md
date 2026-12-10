@@ -24,8 +24,8 @@ Shared PSR-4 WordPress plugins and Full Site Editing (FSE) block themes consumed
 Every tagged release (`v*.*.*`) publishes individual `.zip` files for each plugin and theme on the Releases page. Upload them via **WordPress Admin > Plugins / Appearance** or install with WP-CLI:
 
 ```bash
-wp plugin install https://github.com/goldlabelapps/mwp/releases/latest/download/mwp-core.zip --activate
-wp theme install https://github.com/goldlabelapps/mwp/releases/latest/download/mwp_baseline.zip --activate
+wp plugin install https://github.com/modern-techstack/mwp/releases/latest/download/mwp-core.zip --activate
+wp theme install https://github.com/modern-techstack/mwp/releases/latest/download/mwp_baseline.zip --activate
 ```
 
 ### 2. GitHub Packages (OCI Bundle via GHCR)
@@ -33,8 +33,8 @@ Consume the full bundle in a multi-stage `Dockerfile`:
 
 ```dockerfile
 FROM wordpress:6.7-php8.2-apache
-COPY --from=ghcr.io/goldlabelapps/mwp:latest /plugins /var/www/html/wp-content/plugins
-COPY --from=ghcr.io/goldlabelapps/mwp:latest /themes /var/www/html/wp-content/themes
+COPY --from=ghcr.io/modern-techstack/mwp:latest /plugins /var/www/html/wp-content/plugins
+COPY --from=ghcr.io/modern-techstack/mwp:latest /themes /var/www/html/wp-content/themes
 ```
 
 ### 3. Local Development & Verification

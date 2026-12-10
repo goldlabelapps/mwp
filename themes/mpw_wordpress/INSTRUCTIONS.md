@@ -15,7 +15,7 @@ Where wordpress uses the wordpress logo, use ours /Users/milky/My Drive/GitHub/m
 
 Use the same colours
 
-Start off with Government Standard https://github.com/goldlabelapps/government-standard and create a report in the README which declares how this project conforms with standards and shows what agentic guidelines are in place. Because we do this with GIT, there is a record. Not quite blockchain, but there's history which is not easily faked
+Start off with Government Standard https://github.com/modern-techstack/government-standard and create a report in the README which declares how this project conforms with standards and shows what agentic guidelines are in place. Because we do this with GIT, there is a record. Not quite blockchain, but there's history which is not easily faked
 
 We have a lot of really great content here and can surface it in the same way as the wordpress site does. 
 

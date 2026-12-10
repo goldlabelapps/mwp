@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name:       Modern Flash
- * Plugin URI:        https://github.com/goldlabelapps/modern-flash
+ * Plugin URI:        https://github.com/modern-techstack/modern-flash
  * Description:       SVG-based Flash vector animation engine, ActionScript runtime, and prompt-driven animation studio for React and WordPress.
  * Version:           1.0.1
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Goldlabel°
- * Author URI:        https://github.com/goldlabelapps
+ * Author URI:        https://github.com/modern-techstack
  * License:           MIT
  * License URI:       https://opensource.org/licenses/MIT
  * Text Domain:       mwp-flash

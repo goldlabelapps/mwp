@@ -313,11 +313,6 @@
       "area": "uncategorized",
       "name": "sidebar",
       "title": "Sidebar"
-    },
-    {
-      "area": "uncategorized",
-      "name": "flash-ident",
-      "title": "Flash Ident"
     }
   ],
   "customTemplates": [

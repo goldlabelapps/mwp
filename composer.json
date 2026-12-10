@@ -1,5 +1,5 @@
 {
-  "name": "goldlabelapps/mwp",
+  "name": "modern-techstack/mwp",
   "description": "Shared Modern WordPress PSR-4 plugins and Full Site Editing block themes.",
   "type": "library",
   "license": "GPL-2.0-or-later",
@@ -7,7 +7,7 @@
   "authors": [
     {
       "name": "Goldlabel Apps",
-      "homepage": "https://github.com/goldlabelapps"
+      "homepage": "https://github.com/modern-techstack"
     }
   ],
   "require": {

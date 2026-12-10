@@ -339,10 +339,24 @@ textarea:focus-visible {
 }
 
 .gem-c-related-navigation__section--actions .mwp-share-trigger-btn,
+.gem-c-related-navigation__section--actions .govuk-button,
 .gem-c-related-navigation__section--lingua .mwp-share-trigger-btn {
   margin: 0 !important;
   margin-bottom: 0 !important;
   vertical-align: middle !important;
+  font-family: "GDS Transport", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 1.1875rem !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 44px !important;
+  min-width: 44px !important;
+  padding: 8px 10px 7px !important;
+  border: 2px solid transparent !important;
+  border-radius: 0 !important;
 }
 
 .gem-c-related-navigation__section--actions .mwp-lingua-switcher,
@@ -910,30 +924,4 @@ body.wp-theme-mwp_govmint,
   background-color: #ffdd00 !important;
   box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c !important;
   outline: 3px solid transparent !important;
-}
-
-/* Modern Flash Ident Stage */
-.mwp-govmint-flash-ident {
-  margin-top: 0;
-  margin-bottom: 1.5rem;
-}
-
-.mwp-flash-hero {
-  width: 100%;
-  height: 250px;
-  min-height: 250px;
-  max-height: 250px;
-  overflow: hidden;
-  background-color: transparent;
-  border: none;
-  box-sizing: border-box;
-}
-
-.mwp-flash-hero .flash-stage,
-.mwp-flash-hero .flash-ident,
-.mwp-flash-hero .flash-govmint {
-  width: 100% !important;
-  height: 250px !important;
-  min-height: 250px !important;
-  max-height: 250px !important;
 }
