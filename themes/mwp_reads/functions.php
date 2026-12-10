@@ -772,8 +772,11 @@ function mwp_reads_book_action_row_html(int $book_id): string {
     $epub_id       = (int) get_post_meta($book_id, '_mwp_book_epub_id', true);
     $epub_url      = $epub_id > 0 ? (string) wp_get_attachment_url($epub_id) : '';
     $amazon        = (string) get_post_meta($book_id, '_mwp_book_amazon_url', true);
-    $download_html = mwp_reads_download_buttons_html($book_id);
-    if ('' === $epub_url && '' === $download_html && '' === $amazon) {
+    $has_access    = mwp_reads_user_has_book_access($book_id);
+    $price         = mwp_reads_book_price($book_id);
+    $currency      = mwp_reads_book_currency($book_id);
+    $download_html = $has_access ? mwp_reads_download_buttons_html($book_id) : '';
+    if ($has_access && '' === $epub_url && '' === $download_html && '' === $amazon) {
         return '';
     }
 
@@ -792,7 +795,10 @@ function mwp_reads_book_action_row_html(int $book_id): string {
     ob_start();
     ?>
     <div class="reads-book-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem;margin-bottom:1rem;">
-      <?php if ('' !== $epub_url) : ?>
+      <?php if (!$has_access && $price > 0) : ?>
+        <a class="reads-btn" href="<?php echo esc_url(mwp_reads_checkout_url($book_id)); ?>">Buy Access · <?php echo esc_html(mwp_reads_format_price($price, $currency)); ?></a>
+        <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url(mwp_reads_pro_url()); ?>">Go Pro</a>
+      <?php elseif ('' !== $epub_url) : ?>
         <button type="button" class="reads-btn" data-reads-open-reader><?php echo $read_icon; ?> Read</button>
       <?php endif; ?>
       <?php echo $download_html; ?>
@@ -985,6 +991,7 @@ add_shortcode('mwp_reads_book_detail', static function (): string {
         <p class="reads-book-hero__subtitle"><?php echo esc_html($subtitle); ?></p>
       <?php endif; ?>
       <p class="reads-book-hero__author">by <strong><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></strong> · <?php echo esc_html($year); ?><?php echo $version ? ' · v' . esc_html($version) : ''; ?></p>
+      <?php echo mwp_reads_book_badges_html($post_id); ?>
       <div style="margin-bottom:<?php echo '' !== $actions_html ? '0.75rem' : '1rem'; ?>;"><?php echo mwp_reads_stars_html(5); ?></div>
       <?php echo $actions_html; ?>
 
@@ -1374,3 +1381,157 @@ add_filter('template_include', static function (string $template): string {
     }
     return $template;
 });
+
+/**
+ * Book pricing, preview mode, and paywall helpers.
+ */
+function mwp_reads_book_price(int $book_id): float {
+    if ($book_id <= 0) {
+        return 0.0;
+    }
+    return max(0.0, (float) get_post_meta($book_id, '_mwp_book_price', true));
+}
+
+function mwp_reads_book_currency(int $book_id): string {
+    $currency = strtoupper(trim((string) get_post_meta($book_id, '_mwp_book_currency', true)));
+    return '' !== $currency ? $currency : 'GBP';
+}
+
+function mwp_reads_format_price(float $price, string $currency = 'GBP'): string {
+    if ($price <= 0) {
+        return 'Free';
+    }
+    $symbols = [
+        'GBP' => '£',
+        'USD' => '$',
+        'EUR' => '€',
+    ];
+    $symbol    = $symbols[$currency] ?? ($currency . ' ');
+    $formatted = (abs($price - round($price)) < 0.005)
+        ? (string) (int) round($price)
+        : number_format($price, 2);
+    return $symbol . $formatted;
+}
+
+function mwp_reads_is_book_preview(int $book_id): bool {
+    return $book_id > 0 && (bool) get_post_meta($book_id, '_mwp_book_preview', true);
+}
+
+function mwp_reads_commerce_base_url(): string {
+    $default = defined('MWP_COMMERCE_URL') ? (string) MWP_COMMERCE_URL : 'https://modern-flash.pro';
+    return rtrim((string) apply_filters('mwp_reads_commerce_base_url', $default), '/');
+}
+
+function mwp_reads_checkout_url(int $book_id): string {
+    $slug = (string) get_post_field('post_name', $book_id);
+    return add_query_arg('book', $slug, mwp_reads_commerce_base_url() . '/checkout');
+}
+
+function mwp_reads_pro_url(): string {
+    return mwp_reads_commerce_base_url() . '/pro';
+}
+
+function mwp_reads_user_has_book_access(int $book_id): bool {
+    if ($book_id <= 0 || mwp_reads_book_price($book_id) <= 0) {
+        return true;
+    }
+
+    // Local/admin preview toggle: append ?mwp_preview_unlock=1 while logged in as admin.
+    if (current_user_can('manage_options') && isset($_GET['mwp_preview_unlock']) && '1' === $_GET['mwp_preview_unlock']) {
+        return true;
+    }
+
+    return (bool) apply_filters('mwp_reads_user_has_book_access', false, $book_id);
+}
+
+function mwp_reads_book_badges_html(int $book_id): string {
+    $price      = mwp_reads_book_price($book_id);
+    $currency   = mwp_reads_book_currency($book_id);
+    $is_preview = mwp_reads_is_book_preview($book_id);
+
+    if ($price <= 0 && !$is_preview) {
+        return '';
+    }
+
+    $badges = [];
+    if ($price > 0) {
+        $badges[] = sprintf(
+            '<span class="reads-badge reads-badge--price">%s</span>',
+            esc_html(mwp_reads_format_price($price, $currency))
+        );
+    }
+    if ($is_preview) {
+        $badges[] = '<span class="reads-badge reads-badge--preview">Preview Edition · In Progress</span>';
+    }
+
+    return '<div class="reads-book-badges">' . implode('', $badges) . '</div>';
+}
+
+function mwp_reads_truncate_html_words(string $html, int $max_words = 280): string {
+    $tokens     = preg_split('/(<[^>]+>|\s+)/u', $html, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+    if (!is_array($tokens)) {
+        return wp_trim_words(wp_strip_all_tags($html), $max_words, '…');
+    }
+
+    $out        = '';
+    $word_count = 0;
+    foreach ($tokens as $token) {
+        if ('<' === ($token[0] ?? '')) {
+            $out .= $token;
+            continue;
+        }
+        if ('' === trim($token)) {
+            $out .= $token;
+            continue;
+        }
+        $word_count++;
+        if ($word_count > $max_words) {
+            break;
+        }
+        $out .= $token;
+    }
+
+    return force_balance_tags($out);
+}
+
+function mwp_reads_paywall_cta_html(int $book_id): string {
+    $book_title = get_the_title($book_id);
+    $price      = mwp_reads_book_price($book_id);
+    $currency   = mwp_reads_book_currency($book_id);
+    $price_text = mwp_reads_format_price($price, $currency);
+    $is_preview = mwp_reads_is_book_preview($book_id);
+    $copy       = $is_preview
+        ? 'This book is currently in preview while it is being written. Buy access now to read all available chapters and receive every future chapter automatically.'
+        : 'Buy single-book access to read every chapter online and download the EPUB and PDF editions.';
+
+    ob_start();
+    ?>
+    <section class="reads-paywall-cta" aria-label="Book access">
+      <?php if ($is_preview) : ?>
+        <span class="reads-badge reads-badge--preview">Preview Edition · In Progress</span>
+      <?php endif; ?>
+      <h2 class="reads-paywall-cta__title">Continue reading <?php echo esc_html($book_title); ?></h2>
+      <p class="reads-paywall-cta__copy"><?php echo esc_html($copy); ?></p>
+      <div class="reads-paywall-cta__actions">
+        <a class="reads-btn" href="<?php echo esc_url(mwp_reads_checkout_url($book_id)); ?>">Buy this book · <?php echo esc_html($price_text); ?></a>
+        <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url(mwp_reads_pro_url()); ?>">Unlock all books with Pro</a>
+      </div>
+    </section>
+    <?php
+    return mwp_reads_clean_html((string) ob_get_clean());
+}
+
+add_filter('the_content', static function (string $content): string {
+    if (!is_singular('chapter') || !in_the_loop() || !is_main_query()) {
+        return $content;
+    }
+
+    $chapter_id = get_queried_object_id();
+    $book_id    = (int) get_post_meta($chapter_id, '_mwp_chapter_book_id', true);
+    if ($book_id <= 0 || mwp_reads_user_has_book_access($book_id)) {
+        return $content;
+    }
+
+    $excerpt = mwp_reads_truncate_html_words($content, 280);
+    return '<div class="reads-paywall-excerpt">' . $excerpt . '</div>' . mwp_reads_paywall_cta_html($book_id);
+}, 20);

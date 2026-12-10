@@ -137,6 +137,20 @@ final class SyncCommand {
 			\update_post_meta( $post_id, '_mwp_book_status', (string) ( $entry['status'] ?? '' ) );
 			\update_post_meta( $post_id, '_mwp_book_scrivener', (string) ( $meta['scrivener'] ?? '' ) );
 
+			$price    = isset( $meta['price'] ) ? (float) $meta['price'] : ( isset( $entry['price'] ) ? (float) $entry['price'] : 0.0 );
+			$currency = strtoupper( trim( (string) ( $meta['currency'] ?? $entry['currency'] ?? 'GBP' ) ) );
+			if ( '' === $currency ) {
+				$currency = 'GBP';
+			}
+			\update_post_meta( $post_id, '_mwp_book_price', $price );
+			\update_post_meta( $post_id, '_mwp_book_currency', $currency );
+
+			if ( ! empty( $meta['preview'] ) || ! empty( $entry['preview'] ) ) {
+				\update_post_meta( $post_id, '_mwp_book_preview', '1' );
+			} else {
+				\delete_post_meta( $post_id, '_mwp_book_preview' );
+			}
+
 			$chapters_dir = (string) ( $meta['chaptersDirectory'] ?? 'chapters' );
 			\update_post_meta( $post_id, '_mwp_book_chapters_directory', $chapters_dir );
 
