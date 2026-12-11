@@ -6,12 +6,12 @@ This is a greenfield theme for Modern WordPress
 http://localhost:8083/
 https://modern-publishing.pro/
 
-I want to create an entirely new theme in this folder /Users/milky/My Drive/GitHub/modern/mwp/themes/mwp_reads
+I want to create an entirely new theme in this folder /Users/milky/My Drive/GitHub/modern/themes-plugins/themes/mwp_reads
 
 
 I want it to look like https://wordpress.org/. Not in a copyright infringing way - but I want the look and feel to come through
 
-Where wordpress uses the wordpress logo, use ours /Users/milky/My Drive/GitHub/modern/mwp/themes/mpw_wordpress/assets/modern-wordpress.svg
+Where wordpress uses the wordpress logo, use ours /Users/milky/My Drive/GitHub/modern/themes-plugins/themes/mpw_wordpress/assets/modern-wordpress.svg
 
 Use the same colours
 
