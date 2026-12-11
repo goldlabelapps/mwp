@@ -113,6 +113,35 @@
 				__nextHasNoMarginBottom: true,
 			} ),
 			el( TextControl, {
+				label: __( 'Price', 'mwp-publishing' ),
+				help: __( 'Set to 0 or leave empty for Free.', 'mwp-publishing' ),
+				type: 'number',
+				min: 0,
+				step: '0.01',
+				value:
+					meta._mwp_book_price !== undefined &&
+					meta._mwp_book_price !== null &&
+					Number( meta._mwp_book_price ) > 0
+						? String( meta._mwp_book_price )
+						: '',
+				onChange: function ( val ) {
+					const parsed = parseFloat( val );
+					updateMeta(
+						'_mwp_book_price',
+						Number.isNaN( parsed ) || parsed < 0 ? 0 : parsed
+					);
+				},
+				__nextHasNoMarginBottom: true,
+			} ),
+			el( TextControl, {
+				label: __( 'Currency', 'mwp-publishing' ),
+				value: meta._mwp_book_currency || 'GBP',
+				onChange: function ( val ) {
+					updateMeta( '_mwp_book_currency', val.toUpperCase() );
+				},
+				__nextHasNoMarginBottom: true,
+			} ),
+			el( TextControl, {
 				label: __( 'Status', 'mwp-publishing' ),
 				value: meta._mwp_book_status || '',
 				onChange: function ( val ) {

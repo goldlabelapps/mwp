@@ -373,12 +373,16 @@ add_shortcode('mwp_reads_feed', static function (): string {
         <h2 class="reads-section-title">Catalogue</h2>
         <div class="reads-shelf-strip">
           <?php foreach ($books as $book) :
-              $cover  = get_the_post_thumbnail_url($book->ID, 'large') ?: mwp_reads_asset_url('images/milky-avatar-helmet.jpg');
-              $author = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
+              $cover       = get_the_post_thumbnail_url($book->ID, 'large') ?: mwp_reads_asset_url('images/milky-avatar-helmet.jpg');
+              $author      = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
+              $price       = mwp_reads_book_price($book->ID);
+              $currency    = mwp_reads_book_currency($book->ID);
+              $price_label = mwp_reads_format_price($price, $currency);
               ?>
             <article class="reads-shelf-item">
               <a class="reads-shelf-item__cover-wrap" href="<?php echo esc_url(get_permalink($book->ID)); ?>">
                 <img class="reads-shelf-item__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($book->post_title . ' cover'); ?>" loading="lazy" />
+                <span class="reads-shelf-item__price<?php echo $price <= 0 ? ' reads-shelf-item__price--free' : ''; ?>"><?php echo esc_html($price_label); ?></span>
               </a>
               <a class="reads-shelf-item__title" href="<?php echo esc_url(get_permalink($book->ID)); ?>"><?php echo esc_html($book->post_title); ?></a>
               <div class="reads-shelf-item__meta"><span class="reads-shelf-item__author"><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></span></div>
@@ -796,7 +800,7 @@ function mwp_reads_book_action_row_html(int $book_id): string {
     ?>
     <div class="reads-book-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem;margin-bottom:1rem;">
       <?php if (!$has_access && $price > 0) : ?>
-        <a class="reads-btn" href="<?php echo esc_url(mwp_reads_checkout_url($book_id)); ?>">Buy Access · <?php echo esc_html(mwp_reads_format_price($price, $currency)); ?></a>
+        <a class="reads-btn" href="<?php echo esc_url(mwp_reads_checkout_url($book_id)); ?>">Buy For <?php echo esc_html(mwp_reads_format_price($price, $currency)); ?></a>
         <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url(mwp_reads_pro_url()); ?>">Go Pro</a>
       <?php elseif ('' !== $epub_url) : ?>
         <button type="button" class="reads-btn" data-reads-open-reader><?php echo $read_icon; ?> Read</button>

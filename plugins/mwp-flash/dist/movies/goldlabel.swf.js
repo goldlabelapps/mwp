@@ -18099,7 +18099,10 @@ class Wm {
       const a = () => {
         this.getAudioContext(), window.removeEventListener("pointerdown", a), window.removeEventListener("keydown", a);
       };
-      window.addEventListener("pointerdown", a, { once: !0 }), window.addEventListener("keydown", a, { once: !0 });
+      window.addEventListener("pointerdown", a, { once: !0 }), window.addEventListener("keydown", a, { once: !0 }), window.addEventListener("modern-flash:mute-change", (l) => {
+        const r = l.detail;
+        typeof (r == null ? void 0 : r.muted) == "boolean" && r.muted !== this.muted && this.setMuted(r.muted);
+      });
     }
   }
   /**

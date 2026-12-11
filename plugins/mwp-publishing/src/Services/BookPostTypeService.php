@@ -290,6 +290,33 @@ final class BookPostTypeService {
 
 		\register_post_meta(
 			self::POST_TYPE,
+			'_mwp_book_price',
+			array(
+				'type'              => 'number',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => static fn( $val ): float => max( 0.0, (float) $val ),
+				'auth_callback'     => static fn(): bool => \current_user_can( 'edit_posts' ),
+			)
+		);
+
+		\register_post_meta(
+			self::POST_TYPE,
+			'_mwp_book_currency',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => static function ( $val ): string {
+					$currency = strtoupper( trim( \sanitize_text_field( (string) $val ) ) );
+					return '' !== $currency ? $currency : 'GBP';
+				},
+				'auth_callback'     => static fn(): bool => \current_user_can( 'edit_posts' ),
+			)
+		);
+
+		\register_post_meta(
+			self::POST_TYPE,
 			'_mwp_book_zero_code_blocks',
 			array(
 				'type'              => 'boolean',
@@ -379,6 +406,8 @@ final class BookPostTypeService {
 		$language           = (string) \get_post_meta( $post->ID, '_mwp_book_language', true );
 		$version            = (string) \get_post_meta( $post->ID, '_mwp_book_version', true );
 		$year               = (string) \get_post_meta( $post->ID, '_mwp_book_year', true );
+		$price              = (string) \get_post_meta( $post->ID, '_mwp_book_price', true );
+		$currency           = strtoupper( trim( (string) \get_post_meta( $post->ID, '_mwp_book_currency', true ) ) ) ?: 'GBP';
 		$status             = (string) \get_post_meta( $post->ID, '_mwp_book_status', true );
 		$scrivener          = (string) \get_post_meta( $post->ID, '_mwp_book_scrivener', true );
 		$chapters_directory = (string) \get_post_meta( $post->ID, '_mwp_book_chapters_directory', true );
@@ -413,6 +442,14 @@ final class BookPostTypeService {
 				<tr>
 					<th scope="row"><label for="mwp_book_year"><?php \esc_html_e( 'Year', 'mwp-publishing' ); ?></label></th>
 					<td><input type="number" id="mwp_book_year" name="mwp_book_year" value="<?php echo \esc_attr( $year ); ?>" class="small-text" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="mwp_book_price"><?php \esc_html_e( 'Price', 'mwp-publishing' ); ?></label></th>
+					<td>
+						<input type="number" id="mwp_book_price" name="mwp_book_price" value="<?php echo \esc_attr( $price ); ?>" min="0" step="0.01" class="small-text" placeholder="0" />
+						<input type="text" id="mwp_book_currency" name="mwp_book_currency" value="<?php echo \esc_attr( $currency ); ?>" maxlength="3" class="small-text" placeholder="GBP" aria-label="<?php \esc_attr_e( 'Currency', 'mwp-publishing' ); ?>" />
+						<p class="description"><?php \esc_html_e( 'Set to 0 or leave empty for Free.', 'mwp-publishing' ); ?></p>
+					</td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="mwp_book_status"><?php \esc_html_e( 'Status', 'mwp-publishing' ); ?></label></th>
@@ -535,6 +572,16 @@ final class BookPostTypeService {
 				'_mwp_book_year',
 				\absint( \wp_unslash( $_POST['mwp_book_year'] ) )
 			);
+		}
+
+		if ( isset( $_POST['mwp_book_price'] ) ) {
+			$price = max( 0.0, (float) \wp_unslash( $_POST['mwp_book_price'] ) );
+			\update_post_meta( $post_id, '_mwp_book_price', $price );
+		}
+
+		if ( isset( $_POST['mwp_book_currency'] ) ) {
+			$currency = strtoupper( trim( \sanitize_text_field( (string) \wp_unslash( $_POST['mwp_book_currency'] ) ) ) );
+			\update_post_meta( $post_id, '_mwp_book_currency', '' !== $currency ? $currency : 'GBP' );
 		}
 
 		if ( isset( $_POST['mwp_book_chapters'] ) ) {

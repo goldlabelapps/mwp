@@ -18500,7 +18500,10 @@ class Fy {
       const a = () => {
         this.getAudioContext(), window.removeEventListener("pointerdown", a), window.removeEventListener("keydown", a);
       };
-      window.addEventListener("pointerdown", a, { once: !0 }), window.addEventListener("keydown", a, { once: !0 });
+      window.addEventListener("pointerdown", a, { once: !0 }), window.addEventListener("keydown", a, { once: !0 }), window.addEventListener("modern-flash:mute-change", (l) => {
+        const u = l.detail;
+        typeof (u == null ? void 0 : u.muted) == "boolean" && u.muted !== this.muted && this.setMuted(u.muted);
+      });
     }
   }
   /**
