@@ -421,7 +421,7 @@ add_shortcode('mpw_wordpress_header', static function (): string {
     $home_url  = home_url('/');
     $cats      = mpw_wordpress_get_active_categories(4);
     $glossary  = get_page_by_path('plain-english-glossary');
-    $pathway   = get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
+    $pathway   = get_page_by_path('modernise-your-wordpress-site') ?? get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
     $pricing   = get_page_by_path('pricing');
     $work      = get_page_by_path('work-with-us');
 
@@ -429,7 +429,7 @@ add_shortcode('mpw_wordpress_header', static function (): string {
     $nav_cats = array_values(array_filter(
         $cats,
         static fn (\WP_Term $cat): bool => !in_array($cat->slug, $excluded_slugs, true)
-            && !($pathway instanceof \WP_Post && ($cat->slug === 'modernise' || $cat->slug === 'modernise-today' || $cat->name === $pathway->post_title))
+            && !($pathway instanceof \WP_Post && ($cat->slug === 'modernise' || $cat->slug === 'modernise-today' || $cat->slug === 'modernise-your-wordpress-site' || $cat->name === $pathway->post_title))
     ));
     $nav_items = [];
     foreach (array_slice($nav_cats, 0, 3) as $cat) {
@@ -618,16 +618,18 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
     $cats      = mpw_wordpress_get_active_categories(4);
 
     $start_here_slugs = [
-        'modernise-today'              => __('Modernise Your Site', 'mpw_wordpress'),
-        'managed-modernisation-service' => __('Managed Modernisation Service', 'mpw_wordpress'),
-        'pricing'                      => __('Pricing', 'mpw_wordpress'),
-        'buy-the-book'                 => __('Buy The Book', 'mpw_wordpress'),
+        'modernise-your-wordpress-site' => __('Update your WordPress site', 'mpw_wordpress'),
+        'managed-modernisation-service' => __('Our managed service', 'mpw_wordpress'),
+        'pricing'                       => __('Pricing', 'mpw_wordpress'),
+        'buy-the-book'                  => __('Buy The Book', 'mpw_wordpress'),
     ];
     $start_here_links = [];
     foreach ($start_here_slugs as $slug => $fallback_label) {
         $pg = get_page_by_path($slug);
         $start_here_links[] = [
-            'label' => $pg instanceof \WP_Post ? $pg->post_title : $fallback_label,
+            'label' => in_array($slug, ['modernise-your-wordpress-site', 'managed-modernisation-service'], true)
+                ? $fallback_label
+                : ($pg instanceof \WP_Post ? $pg->post_title : $fallback_label),
             'url'   => $pg instanceof \WP_Post ? (string) get_permalink($pg->ID) : home_url('/' . $slug . '/'),
         ];
     }
@@ -637,13 +639,18 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
         ? (string) get_permalink($audit_page->ID)
         : home_url('/government-standard-audit/');
 
+    $lighthouse_page = get_page_by_path('lighthouse-report');
+    $lighthouse_url  = $lighthouse_page instanceof \WP_Post
+        ? (string) get_permalink($lighthouse_page->ID)
+        : home_url('/lighthouse-report/');
+
     ob_start();
     ?>
     <footer class="mpw-site-footer" role="contentinfo">
         <div class="mpw-container">
             <div class="mpw-footer-grid">
                 <div>
-                    <h2 class="mpw-footer-heading"><?php esc_html_e('Topics', 'mpw_wordpress'); ?></h2>
+                    <h2 class="mpw-footer-heading"><?php esc_html_e('Categories', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
                         <?php foreach ($cats as $cat) : ?>
                             <li>
@@ -669,12 +676,12 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
                 </div>
 
                 <div>
-                    <h2 class="mpw-footer-heading"><?php esc_html_e('Standards & APIs', 'mpw_wordpress'); ?></h2>
+                    <h2 class="mpw-footer-heading"><?php esc_html_e('Standards & more', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
-                        <li><a href="<?php echo esc_url($audit_url); ?>"><?php esc_html_e('Government Standard Audit', 'mpw_wordpress'); ?></a></li>
-                        <li><a href="https://github.com/modern-techstack/government-standard" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Government Standard', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="<?php echo esc_url($audit_url); ?>"><?php esc_html_e('Standards Audit', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="<?php echo esc_url($lighthouse_url); ?>"><?php esc_html_e('Lighthouse Report', 'mpw_wordpress'); ?></a></li>
                         <li><a href="<?php echo esc_url(home_url('/wp-json/wp/v2/posts')); ?>"><?php esc_html_e('REST API Feed', 'mpw_wordpress'); ?></a></li>
-                        <li><a href="<?php echo esc_url(home_url('/llms.txt')); ?>"><?php esc_html_e('LLMs Index', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="<?php echo esc_url(home_url('/llms.txt')); ?>"><?php esc_html_e('LLMs', 'mpw_wordpress'); ?></a></li>
                     </ul>
                 </div>
 
@@ -694,7 +701,7 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
                     <span><?php echo esc_html($site_name !== '' ? $site_name : 'Modern WordPress'); ?></span>
                 </a>
                 <span class="mpw-footer-tagline"><?php esc_html_e('Code is Free.', 'mpw_wordpress'); ?></span>
-                <a href="<?php echo esc_url($audit_url); ?>" aria-label="<?php esc_attr_e('Government Standard Audit', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
+                <a href="<?php echo esc_url($audit_url); ?>" aria-label="<?php esc_attr_e('Standards Audit', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
                     <?php echo mpw_wordpress_gov_crown_svg(20); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 </a>
             </div>
@@ -722,7 +729,7 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
     ]);
     $post_counts = wp_count_posts('post');
     $pub_posts   = isset($post_counts->publish) ? (int) $post_counts->publish : count($recent);
-    $pathway     = get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
+    $pathway     = get_page_by_path('modernise-your-wordpress-site') ?? get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
     $toolkit     = get_page_by_path('the-open-source-toolkit');
     $work        = get_page_by_path('work-with-us');
 
@@ -795,9 +802,6 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
                     <span class="mpw-section-eyebrow"><?php esc_html_e('How to', 'mpw_wordpress'); ?></span>
                     <h2 id="mpw-guides-heading" class="mpw-section-title"><?php esc_html_e('The easy path to modernising your WordPress site', 'mpw_wordpress'); ?></h2>
                 </div>
-                <a class="mpw-btn mpw-btn--outline-dark" href="<?php echo esc_url((string) get_post_type_archive_link('post')); ?>">
-                    <?php esc_html_e('All Tags', 'mpw_wordpress'); ?>
-                </a>
             </div>
 
             <div class="mpw-grid-3">
@@ -1682,9 +1686,9 @@ add_shortcode('mpw_wordpress_pricing', static function (): string {
             'was_price'    => __('£4,950', 'mpw_wordpress'),
             'period'       => __('Estimated fixed-scope fee · Save £2,500', 'mpw_wordpress'),
             'description'  => sprintf(
-                /* translators: %s: link to Modernise Your Site */
+                /* translators: %s: link to Modernise your WordPress site */
                 esc_html__('We do everything outlined in %s end-to-end whilst your live WordPress site keeps running.', 'mpw_wordpress'),
-                '<a href="' . esc_url(home_url('/modernise-today/')) . '">' . esc_html__('Modernise Your Site', 'mpw_wordpress') . '</a>'
+                '<a href="' . esc_url(home_url('/modernise-your-wordpress-site/')) . '">' . esc_html__('Modernise your WordPress site', 'mpw_wordpress') . '</a>'
             ),
             'features'     => [
                 __('Full SEO baseline, URL audit & redirect mapping', 'mpw_wordpress'),
@@ -1824,9 +1828,9 @@ add_shortcode('mpw_wordpress_pricing', static function (): string {
         <p class="mpw-pricing-footnote">
             <?php
             printf(
-                /* translators: %s: link to Modernise Your Site */
+                /* translators: %s: link to Modernise your WordPress site */
                 esc_html__('Managed Modernisation is an initial estimate based on the four-stage %s pathway. Final scope and fixed pricing are confirmed after a free site assessment.', 'mpw_wordpress'),
-                '<a href="' . esc_url(home_url('/modernise-today/')) . '">' . esc_html__('Modernise Your Site', 'mpw_wordpress') . '</a>'
+                '<a href="' . esc_url(home_url('/modernise-your-wordpress-site/')) . '">' . esc_html__('Modernise your WordPress site', 'mpw_wordpress') . '</a>'
             );
             ?>
         </p>
@@ -2101,4 +2105,28 @@ add_action('wp_footer', static function (): void {
     })();
     </script>
     <?php
+});
+
+/**
+ * Append Modern WordPress key platform pages to /llms.txt and /llms-full.txt.
+ */
+add_filter('mwp_agentic_browsing_llms_content', static function (string $markdown): string {
+    $pages = [
+        'modernise-your-wordpress-site' => ['Modernise your WordPress site', 'Four-stage engineering playbook for upgrading legacy WordPress sites without losing SEO.'],
+        'managed-modernisation-service' => ['Our managed service', 'End-to-end fixed-scope WordPress modernisation with zero downtime.'],
+        'pricing'                       => ['Pricing', 'Plans and fixed-scope modernisation options.'],
+        'buy-the-book'                  => ['Buy The Book', 'Agentic Engineering for WordPress.'],
+        'government-standard-audit'     => ['Standards Audit', 'WCAG 2.2 AA, Zero Trust security, and public-sector compliance audit.'],
+        'lighthouse-report'             => ['Lighthouse Report', 'Live production Core Web Vitals, accessibility, best practices, and SEO benchmarks.'],
+        'plain-english-glossary'        => ['Plain-English Glossary', 'Jargon-free explanations of modern WordPress and web engineering terms.'],
+    ];
+
+    $lines = ['', '## Key Platform Pages', ''];
+    foreach ($pages as $slug => $meta) {
+        $pg  = get_page_by_path($slug);
+        $url = $pg instanceof \WP_Post ? (string) get_permalink($pg->ID) : home_url('/' . $slug . '/');
+        $lines[] = '- [' . $meta[0] . '](' . $url . '): ' . $meta[1];
+    }
+
+    return rtrim($markdown) . "\n" . implode("\n", $lines) . "\n";
 });
