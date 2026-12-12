@@ -306,7 +306,7 @@ final class PwaPluginTest extends TestCase
         $this->assertStringContainsString('mwp-masthead', $html);
         $this->assertStringContainsString('mwp-brand-badge', $html);
         $this->assertStringContainsString('mwp-masthead-icon', $html);
-        $this->assertStringContainsString('three_hooks', $html);
+        $this->assertStringContainsString('id="Shape"', $html);
         $this->assertStringContainsString('PWA Settings', $html);
         $this->assertStringContainsString('Web App Manifest', $html);
         $this->assertStringContainsString('Save PWA Settings', $html);

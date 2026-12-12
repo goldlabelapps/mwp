@@ -78,11 +78,14 @@ add_action('wp_enqueue_scripts', static function (): void {
         null
     );
 
+    $style_path = get_stylesheet_directory() . '/style.css';
+    $style_ver  = is_readable($style_path) ? MPW_WORDPRESS_VERSION . '.' . (string) filemtime($style_path) : MPW_WORDPRESS_VERSION;
+
     wp_enqueue_style(
         'mpw_wordpress-style',
         get_stylesheet_uri(),
         ['mpw_wordpress-fonts'],
-        MPW_WORDPRESS_VERSION
+        $style_ver
     );
 });
 
@@ -151,14 +154,35 @@ function mpw_wordpress_logo_url(): string
 }
 
 /**
- * Return the inline three-hooks brand SVG mark (inherits currentColor).
+ * Return the inline header brand SVG mark (no background, inherits currentColor).
  */
 function mpw_wordpress_brand_svg(int $size = 30): string
 {
     $size = max(16, $size);
+    $svg_path = get_theme_file_path('assets/modern-wordpress.svg');
+    $inner = '';
+
+    if (is_readable($svg_path)) {
+        $raw = (string) file_get_contents($svg_path);
+        if (preg_match('/<svg\b[^>]*>(.*)<\/svg>/s', $raw, $matches)) {
+            $body = $matches[1];
+            // Strip title and the squircle background path (#Path / #3858E9).
+            $body = (string) preg_replace('/<title>.*?<\/title>/s', '', $body);
+            $body = (string) preg_replace('/<path\b[^>]*\bid=["\']Path["\'][^>]*>(?:<\/path>)?/i', '', $body);
+            $body = (string) preg_replace('/<path\b[^>]*\bfill=["\']#3858E9["\'][^>]*>(?:<\/path>)?/i', '', $body);
+            $body = str_ireplace('fill="#FFFFFF"', 'fill="currentColor"', $body);
+            $inner = trim($body);
+        }
+    }
+
+    if ($inner === '') {
+        $inner = '<path d="M130,145.333333 L418,145.333333 L418,113.333333 L130,113.333333 C112.4,113.333333 98,127.733333 98,145.333333 L98,321.333333 L66,321.333333 L66,369.333333 L290,369.333333 L290,321.333333 L130,321.333333 L130,145.333333 Z M434,177.333333 L338,177.333333 C329.2,177.333333 322,184.533333 322,193.333333 L322,353.333333 C322,362.133333 329.2,369.333333 338,369.333333 L434,369.333333 C442.8,369.333333 450,362.133333 450,353.333333 L450,193.333333 C450,184.533333 442.8,177.333333 434,177.333333 Z M418,321.333333 L354,321.333333 L354,209.333333 L418,209.333333 L418,321.333333 Z" fill="currentColor" fill-rule="nonzero"/>';
+    }
+
     return sprintf(
-        '<svg class="mpw-brand-logo" width="%1$d" height="%1$d" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M153.751868,418.199838 C126.221052,418.199838 102.68021,408.490903 83.1293403,389.073033 C63.5784711,369.655163 53.869536,346.11432 53.9998662,318.450505 C53.9998662,294.111668 61.5834844,272.89831 76.745383,254.810431 C91.9072816,236.722552 110.926154,225.351128 133.802001,220.696159 L133.802001,261.992383 C122.09808,265.982356 112.522144,273.164308 105.074194,283.538239 C97.6262433,293.912169 93.9022682,305.549592 93.9022682,318.450505 C93.9022682,335.075394 99.7542291,349.239799 111.458151,360.943721 C123.162073,372.647643 137.259978,378.433104 153.751868,378.300105 C170.243758,378.167106 184.408163,372.315145 196.245084,360.744222 C208.082004,349.1733 213.867466,335.075394 213.601468,318.450505 L213.601468,298.500639 L330.906683,298.500639 C333.566665,295.574658 336.825143,293.180674 340.682118,291.318687 C344.539092,289.456699 348.728564,288.525706 353.250533,288.525706 C361.629477,288.525706 368.67843,291.451686 374.397392,297.303647 C380.116354,303.155608 383.042334,310.204561 383.175333,318.450505 C383.308332,326.69645 380.382352,333.745403 374.397392,339.597364 C368.412432,345.449325 361.363479,348.375305 353.250533,348.375305 C348.595565,348.375305 344.339593,347.444311 340.482619,345.582324 C336.625645,343.720336 333.433666,341.326352 330.906683,338.400372 L251.506214,338.400372 C246.851245,361.409218 235.479821,380.428091 217.391942,395.45699 C199.304063,410.618889 178.090705,418.199838 153.751868,418.199838 Z M353.250533,418.202507 C334.630658,418.202507 317.739771,413.611369 302.577872,404.43443 C287.415974,395.257492 275.579053,383.221072 267.06711,368.325172 L320.532752,368.325172 C325.187721,371.650149 330.308187,374.177133 335.89415,375.906121 C341.480112,377.635109 347.265573,378.433104 353.250533,378.300105 C369.875422,378.300105 384.039827,372.448144 395.743749,360.744222 C407.447671,349.040301 413.233132,334.942395 413.100133,318.450505 C412.967134,301.958616 407.115173,287.79421 395.544251,275.95729 C383.973328,264.120369 369.875422,258.334907 353.250533,258.600906 C346.600578,258.600906 340.416119,259.531899 334.697158,261.393887 C328.978196,263.255875 323.658231,265.982356 318.737264,269.573332 L258.08967,168.427509 C251.040717,167.097518 245.188756,163.77254 240.533787,158.452576 C235.878819,153.132611 233.551334,146.615655 233.551334,138.901706 C233.551334,130.522762 236.477315,123.47381 242.329275,117.754848 C248.181236,112.035886 255.230189,109.109906 263.476134,108.976907 C271.722079,108.843907 278.771032,111.769888 284.622993,117.754848 C290.474953,123.739808 293.400934,130.788761 293.400934,138.901706 L293.400934,143.091178 C293.400934,144.155171 293.068436,145.618161 292.40344,147.480149 L335.694651,220.297162 C338.354633,219.632166 341.214114,219.233169 344.273094,219.10017 C347.332073,218.967171 350.324553,218.834172 353.250533,218.701173 C380.781349,218.701173 404.322192,228.410108 423.873061,247.827978 C443.290931,267.378847 452.999866,290.91969 452.999866,318.450505 C452.999866,345.981321 443.290931,369.522164 423.873061,389.073033 C404.455191,408.623902 380.914348,418.332837 353.250533,418.202507 Z M153.751868,348.375305 C145.372924,348.375305 138.323971,345.449325 132.605009,339.597364 C126.886048,333.745403 123.960067,326.69645 123.827068,318.450505 C123.827068,311.135554 126.154553,304.818097 130.809521,299.498132 C135.46449,294.178168 141.116952,290.720191 147.766908,289.124202 L194.649094,211.319722 C185.073158,202.275782 177.492209,191.502855 171.906246,179.000938 C166.320284,166.499022 163.593802,153.132611 163.726801,138.901706 C163.726801,111.370891 173.435736,87.830048 192.853606,68.2791788 C212.271476,48.7283095 235.812319,39.0193745 263.476134,39.1497046 C291.139949,39.2853727 314.680791,48.9943078 334.098662,68.2791788 C353.516532,87.830048 363.225467,111.370891 363.225467,138.901706 L323.325734,138.901706 C323.325734,122.276818 317.473773,108.112412 305.769851,96.4084906 C294.065929,84.7045689 279.968024,78.9191076 263.476134,79.0521067 C246.984244,79.1851058 232.886339,85.0370667 221.182417,96.6079893 C209.478495,108.178912 203.626534,122.276818 203.626534,138.901706 C203.626534,153.132611 207.949005,165.701027 216.593948,176.606954 C225.23889,187.512881 236.211316,194.362335 249.511227,197.155317 L182.280177,309.473065 C182.945173,311.202054 183.34417,312.731544 183.477169,314.061535 C183.610168,315.391526 183.676668,316.854516 183.676668,318.450505 C183.676668,326.829449 180.750687,333.878402 174.898726,339.597364 C169.046766,345.316326 161.997813,348.242306 153.751868,348.375305 Z" fill="currentColor" fill-rule="nonzero"/></svg>',
-        $size
+        '<svg class="mpw-brand-logo" width="%1$d" height="%1$d" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">%2$s</svg>',
+        $size,
+        $inner
     );
 }
 
@@ -397,7 +421,7 @@ add_shortcode('mpw_wordpress_header', static function (): string {
     $home_url  = home_url('/');
     $cats      = mpw_wordpress_get_active_categories(4);
     $glossary  = get_page_by_path('plain-english-glossary');
-    $pathway   = get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
+    $pathway   = get_page_by_path('modernise-your-wordpress-site') ?? get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
     $pricing   = get_page_by_path('pricing');
     $work      = get_page_by_path('work-with-us');
 
@@ -405,7 +429,7 @@ add_shortcode('mpw_wordpress_header', static function (): string {
     $nav_cats = array_values(array_filter(
         $cats,
         static fn (\WP_Term $cat): bool => !in_array($cat->slug, $excluded_slugs, true)
-            && !($pathway instanceof \WP_Post && ($cat->slug === 'modernise' || $cat->slug === 'modernise-today' || $cat->name === $pathway->post_title))
+            && !($pathway instanceof \WP_Post && ($cat->slug === 'modernise' || $cat->slug === 'modernise-today' || $cat->slug === 'modernise-your-wordpress-site' || $cat->name === $pathway->post_title))
     ));
     $nav_items = [];
     foreach (array_slice($nav_cats, 0, 3) as $cat) {
@@ -526,24 +550,24 @@ add_action('wp_footer', static function (): void {
         var link = document.querySelector('.mpw-site-header .mpw-brand-link');
         var logo = link ? link.querySelector('.mpw-brand-logo') : null;
         if (!reduced && link && logo && typeof logo.animate === 'function') {
-            var twist = function () {
+            var nudge = function () {
                 logo.animate(
                     [
-                        { transform: 'rotate(0deg) scale(1)' },
-                        { transform: 'rotate(-18deg) scale(0.92)', offset: 0.2 },
-                        { transform: 'rotate(360deg) scale(1.06)', offset: 0.78 },
-                        { transform: 'rotate(360deg) scale(1)' }
+                        { transform: 'scale(1)' },
+                        { transform: 'scale(0.92) rotate(-3deg)', offset: 0.35 },
+                        { transform: 'scale(1.03) rotate(0deg)', offset: 0.75 },
+                        { transform: 'scale(1)' }
                     ],
-                    { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                    { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
                 );
             };
             link.addEventListener('click', function (e) {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
-                twist();
+                nudge();
                 var target = link.getAttribute('href');
                 if (target && window.location.href !== target) {
                     e.preventDefault();
-                    window.setTimeout(function () { window.location.href = target; }, 220);
+                    window.setTimeout(function () { window.location.href = target; }, 140);
                 }
             });
         }
@@ -594,16 +618,18 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
     $cats      = mpw_wordpress_get_active_categories(4);
 
     $start_here_slugs = [
-        'modernise-today'              => __('Modernise Your Site', 'mpw_wordpress'),
-        'managed-modernisation-service' => __('Managed Modernisation Service', 'mpw_wordpress'),
-        'pricing'                      => __('Pricing', 'mpw_wordpress'),
-        'buy-the-book'                 => __('Buy The Book', 'mpw_wordpress'),
+        'modernise-your-wordpress-site' => __('Update your WordPress site', 'mpw_wordpress'),
+        'managed-modernisation-service' => __('Our managed service', 'mpw_wordpress'),
+        'pricing'                       => __('Pricing', 'mpw_wordpress'),
+        'buy-the-book'                  => __('Buy The Book', 'mpw_wordpress'),
     ];
     $start_here_links = [];
     foreach ($start_here_slugs as $slug => $fallback_label) {
         $pg = get_page_by_path($slug);
         $start_here_links[] = [
-            'label' => $pg instanceof \WP_Post ? $pg->post_title : $fallback_label,
+            'label' => in_array($slug, ['modernise-your-wordpress-site', 'managed-modernisation-service'], true)
+                ? $fallback_label
+                : ($pg instanceof \WP_Post ? $pg->post_title : $fallback_label),
             'url'   => $pg instanceof \WP_Post ? (string) get_permalink($pg->ID) : home_url('/' . $slug . '/'),
         ];
     }
@@ -613,13 +639,18 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
         ? (string) get_permalink($audit_page->ID)
         : home_url('/government-standard-audit/');
 
+    $lighthouse_page = get_page_by_path('lighthouse-report');
+    $lighthouse_url  = $lighthouse_page instanceof \WP_Post
+        ? (string) get_permalink($lighthouse_page->ID)
+        : home_url('/lighthouse-report/');
+
     ob_start();
     ?>
     <footer class="mpw-site-footer" role="contentinfo">
         <div class="mpw-container">
             <div class="mpw-footer-grid">
                 <div>
-                    <h2 class="mpw-footer-heading"><?php esc_html_e('Topics', 'mpw_wordpress'); ?></h2>
+                    <h2 class="mpw-footer-heading"><?php esc_html_e('Categories', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
                         <?php foreach ($cats as $cat) : ?>
                             <li>
@@ -645,39 +676,32 @@ add_shortcode('mpw_wordpress_footer', static function (): string {
                 </div>
 
                 <div>
-                    <h2 class="mpw-footer-heading"><?php esc_html_e('Standards & APIs', 'mpw_wordpress'); ?></h2>
+                    <h2 class="mpw-footer-heading"><?php esc_html_e('Standards & more', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
-                        <li><a href="<?php echo esc_url($audit_url); ?>"><?php esc_html_e('Government Standard Audit', 'mpw_wordpress'); ?></a></li>
-                        <li><a href="https://github.com/modern-techstack/government-standard" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Government Standard', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="<?php echo esc_url($audit_url); ?>"><?php esc_html_e('Standards Audit', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="<?php echo esc_url($lighthouse_url); ?>"><?php esc_html_e('Lighthouse Report', 'mpw_wordpress'); ?></a></li>
                         <li><a href="<?php echo esc_url(home_url('/wp-json/wp/v2/posts')); ?>"><?php esc_html_e('REST API Feed', 'mpw_wordpress'); ?></a></li>
-                        <li><a href="<?php echo esc_url(home_url('/llms.txt')); ?>"><?php esc_html_e('LLMs Index', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="<?php echo esc_url(home_url('/llms.txt')); ?>"><?php esc_html_e('LLMs', 'mpw_wordpress'); ?></a></li>
                     </ul>
                 </div>
 
                 <div>
                     <h2 class="mpw-footer-heading"><?php esc_html_e('Ecosystem', 'mpw_wordpress'); ?></h2>
                     <ul class="mpw-footer-links">
-                        <li><a href="https://modern-wordpress.pro/"><?php esc_html_e('Modern WordPress', 'mpw_wordpress'); ?></a></li>
+                        <li><a href="https://modern-techstack.pro/"><?php esc_html_e('Modern Techstack', 'mpw_wordpress'); ?></a></li>
                         <li><a href="https://modern-publishing.pro/"><?php esc_html_e('Modern Publishing', 'mpw_wordpress'); ?></a></li>
                         <li><a href="https://modern-flash.pro/"><?php esc_html_e('Modern Flash', 'mpw_wordpress'); ?></a></li>
-                        <li><a href="https://github.com/modern-techstack/mwp" target="_blank" rel="noopener noreferrer"><?php esc_html_e('GitHub Repository', 'mpw_wordpress'); ?></a></li>
                     </ul>
                 </div>
             </div>
 
             <div class="mpw-footer-bottom">
                 <a class="mpw-brand-link" href="<?php echo esc_url(home_url('/')); ?>">
-                    <img
-                        class="mpw-brand-logo"
-                        src="<?php echo esc_url(mpw_wordpress_logo_url()); ?>"
-                        alt="<?php echo esc_attr($site_name); ?>"
-                        width="30"
-                        height="30"
-                    />
+                    <?php echo mpw_wordpress_brand_svg(30); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <span><?php echo esc_html($site_name !== '' ? $site_name : 'Modern WordPress'); ?></span>
                 </a>
                 <span class="mpw-footer-tagline"><?php esc_html_e('Code is Free.', 'mpw_wordpress'); ?></span>
-                <a href="<?php echo esc_url($audit_url); ?>" aria-label="<?php esc_attr_e('Government Standard Audit', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
+                <a href="<?php echo esc_url($audit_url); ?>" aria-label="<?php esc_attr_e('Standards Audit', 'mpw_wordpress'); ?>" class="mpw-gov-banner-icon">
                     <?php echo mpw_wordpress_gov_crown_svg(20); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 </a>
             </div>
@@ -705,7 +729,7 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
     ]);
     $post_counts = wp_count_posts('post');
     $pub_posts   = isset($post_counts->publish) ? (int) $post_counts->publish : count($recent);
-    $pathway     = get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
+    $pathway     = get_page_by_path('modernise-your-wordpress-site') ?? get_page_by_path('modernise-today') ?? get_page_by_path('modernise');
     $toolkit     = get_page_by_path('the-open-source-toolkit');
     $work        = get_page_by_path('work-with-us');
 
@@ -775,12 +799,9 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
         <div class="mpw-container">
             <div class="mpw-section-header">
                 <div>
-                    <span class="mpw-section-eyebrow"><?php esc_html_e('Latest Publications', 'mpw_wordpress'); ?></span>
-                    <h2 id="mpw-guides-heading" class="mpw-section-title"><?php esc_html_e('One platform, practical engineering guides', 'mpw_wordpress'); ?></h2>
+                    <span class="mpw-section-eyebrow"><?php esc_html_e('How to', 'mpw_wordpress'); ?></span>
+                    <h2 id="mpw-guides-heading" class="mpw-section-title"><?php esc_html_e('The easy path to modernising your WordPress site', 'mpw_wordpress'); ?></h2>
                 </div>
-                <a class="mpw-btn mpw-btn--outline-dark" href="<?php echo esc_url((string) get_post_type_archive_link('post')); ?>">
-                    <?php esc_html_e('All Tags', 'mpw_wordpress'); ?>
-                </a>
             </div>
 
             <div class="mpw-grid-3">
@@ -831,7 +852,7 @@ add_shortcode('mpw_wordpress_front_page', static function (): string {
                 <span class="mpw-cta-giant-arrow" aria-hidden="true">&#8594;</span>
             </a>
             <p class="mpw-cta-sub">
-                <?php esc_html_e('Every template, query, and style rule adheres to Government Standard and WCAG 2.2 Level AA.', 'mpw_wordpress'); ?>
+                <?php esc_html_e('Bring your WordPress site up to modern PHP, Full Site Editing, and WCAG 2.2 AA standards.', 'mpw_wordpress'); ?>
             </p>
         </div>
     </section>
@@ -990,29 +1011,6 @@ add_shortcode('mpw_wordpress_post_sidebar', static function (): string {
             <?php echo mpw_wordpress_render_contact_form(true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
 
-        <div class="mpw-single-meta-row">
-            <span class="mpw-single-meta-label"><?php esc_html_e('Reading time', 'mpw_wordpress'); ?></span>
-            <span class="mpw-single-meta-value">
-                <?php
-                /* translators: %d: reading time in minutes */
-                echo esc_html(sprintf(_n('%d min read', '%d mins read', $read_mins, 'mpw_wordpress'), $read_mins));
-                ?>
-            </span>
-        </div>
-
-        <?php if (!empty($cats)) : ?>
-            <div class="mpw-single-meta-row">
-                <span class="mpw-single-meta-label"><?php esc_html_e('Tag', 'mpw_wordpress'); ?></span>
-                <div class="mpw-single-tags">
-                    <?php foreach ($cats as $cat) : ?>
-                        <a class="mpw-badge" href="<?php echo esc_url((string) get_category_link($cat->term_id)); ?>">
-                            <?php echo esc_html($cat->name); ?>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        <?php endif; ?>
-
         <?php if (!empty($tags) && !is_wp_error($tags)) : ?>
             <div class="mpw-single-meta-row">
                 <span class="mpw-single-meta-label"><?php esc_html_e('Tags', 'mpw_wordpress'); ?></span>
@@ -1025,12 +1023,6 @@ add_shortcode('mpw_wordpress_post_sidebar', static function (): string {
                 </div>
             </div>
         <?php endif; ?>
-
-        <div class="mpw-single-meta-row mpw-single-meta-footer">
-            <a class="mpw-hero-link" href="<?php echo esc_url($archive_url); ?>" style="min-height: 32px; font-size: 0.9375rem;">
-                <?php esc_html_e('All Tags', 'mpw_wordpress'); ?> <span aria-hidden="true">&#8594;</span>
-            </a>
-        </div>
 
         <?php if ($is_single_post) : ?>
             <div class="mpw-single-meta-row">
@@ -1694,9 +1686,9 @@ add_shortcode('mpw_wordpress_pricing', static function (): string {
             'was_price'    => __('£4,950', 'mpw_wordpress'),
             'period'       => __('Estimated fixed-scope fee · Save £2,500', 'mpw_wordpress'),
             'description'  => sprintf(
-                /* translators: %s: link to Modernise Your Site */
+                /* translators: %s: link to Modernise your WordPress site */
                 esc_html__('We do everything outlined in %s end-to-end whilst your live WordPress site keeps running.', 'mpw_wordpress'),
-                '<a href="' . esc_url(home_url('/modernise-today/')) . '">' . esc_html__('Modernise Your Site', 'mpw_wordpress') . '</a>'
+                '<a href="' . esc_url(home_url('/modernise-your-wordpress-site/')) . '">' . esc_html__('Modernise your WordPress site', 'mpw_wordpress') . '</a>'
             ),
             'features'     => [
                 __('Full SEO baseline, URL audit & redirect mapping', 'mpw_wordpress'),
@@ -1836,9 +1828,9 @@ add_shortcode('mpw_wordpress_pricing', static function (): string {
         <p class="mpw-pricing-footnote">
             <?php
             printf(
-                /* translators: %s: link to Modernise Your Site */
+                /* translators: %s: link to Modernise your WordPress site */
                 esc_html__('Managed Modernisation is an initial estimate based on the four-stage %s pathway. Final scope and fixed pricing are confirmed after a free site assessment.', 'mpw_wordpress'),
-                '<a href="' . esc_url(home_url('/modernise-today/')) . '">' . esc_html__('Modernise Your Site', 'mpw_wordpress') . '</a>'
+                '<a href="' . esc_url(home_url('/modernise-your-wordpress-site/')) . '">' . esc_html__('Modernise your WordPress site', 'mpw_wordpress') . '</a>'
             );
             ?>
         </p>
@@ -1860,7 +1852,17 @@ function mpw_wordpress_render_contact_form(bool $compact = false): string
     ob_start();
     ?>
     <section class="<?php echo esc_attr($section_class); ?>"<?php echo $compact ? ' aria-label="' . esc_attr__('Quick enquiry', 'mpw_wordpress') . '"' : ' aria-labelledby="' . esc_attr($uid . '-heading') . '"'; ?>>
-        <?php if (!$compact) : ?>
+        <?php if ($compact) : ?>
+            <button
+                type="button"
+                class="mpw-btn mpw-btn--outline-dark mpw-contact-toggle"
+                aria-expanded="false"
+                aria-controls="<?php echo esc_attr($uid . '-panel'); ?>"
+            >
+                <?php esc_html_e('Contact Us', 'mpw_wordpress'); ?>
+            </button>
+            <div id="<?php echo esc_attr($uid . '-panel'); ?>" class="mpw-contact-panel" hidden>
+        <?php else : ?>
             <h2 id="<?php echo esc_attr($uid . '-heading'); ?>" class="mpw-contact-heading">
                 <?php esc_html_e('Request a Modernisation Assessment', 'mpw_wordpress'); ?>
             </h2>
@@ -1950,6 +1952,9 @@ function mpw_wordpress_render_contact_form(bool $compact = false): string
                 </button>
             </div>
         </form>
+        <?php if ($compact) : ?>
+            </div>
+        <?php endif; ?>
     </section>
     <?php
     return mpw_wordpress_compact_html((string) ob_get_clean());
@@ -1972,6 +1977,24 @@ add_action('wp_footer', static function (): void {
     ?>
     <script>
     (() => {
+        document.querySelectorAll('.mpw-contact-toggle').forEach((toggle) => {
+            const panelId = toggle.getAttribute('aria-controls');
+            const panel = panelId ? document.getElementById(panelId) : null;
+            if (!panel) return;
+            toggle.addEventListener('click', () => {
+                const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+                const nextOpen = !isOpen;
+                toggle.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+                panel.hidden = !nextOpen;
+                if (nextOpen) {
+                    const email = panel.querySelector('[name="email"]');
+                    if (email) {
+                        email.focus();
+                    }
+                }
+            });
+        });
+
         document.querySelectorAll('a[href="#pricing-contact"]').forEach((trigger) => {
             trigger.addEventListener('click', (event) => {
                 const target = document.getElementById('pricing-contact');
@@ -2082,4 +2105,28 @@ add_action('wp_footer', static function (): void {
     })();
     </script>
     <?php
+});
+
+/**
+ * Append Modern WordPress key platform pages to /llms.txt and /llms-full.txt.
+ */
+add_filter('mwp_agentic_browsing_llms_content', static function (string $markdown): string {
+    $pages = [
+        'modernise-your-wordpress-site' => ['Modernise your WordPress site', 'Four-stage engineering playbook for upgrading legacy WordPress sites without losing SEO.'],
+        'managed-modernisation-service' => ['Our managed service', 'End-to-end fixed-scope WordPress modernisation with zero downtime.'],
+        'pricing'                       => ['Pricing', 'Plans and fixed-scope modernisation options.'],
+        'buy-the-book'                  => ['Buy The Book', 'Agentic Engineering for WordPress.'],
+        'government-standard-audit'     => ['Standards Audit', 'WCAG 2.2 AA, Zero Trust security, and public-sector compliance audit.'],
+        'lighthouse-report'             => ['Lighthouse Report', 'Live production Core Web Vitals, accessibility, best practices, and SEO benchmarks.'],
+        'plain-english-glossary'        => ['Plain-English Glossary', 'Jargon-free explanations of modern WordPress and web engineering terms.'],
+    ];
+
+    $lines = ['', '## Key Platform Pages', ''];
+    foreach ($pages as $slug => $meta) {
+        $pg  = get_page_by_path($slug);
+        $url = $pg instanceof \WP_Post ? (string) get_permalink($pg->ID) : home_url('/' . $slug . '/');
+        $lines[] = '- [' . $meta[0] . '](' . $url . '): ' . $meta[1];
+    }
+
+    return rtrim($markdown) . "\n" . implode("\n", $lines) . "\n";
 });
