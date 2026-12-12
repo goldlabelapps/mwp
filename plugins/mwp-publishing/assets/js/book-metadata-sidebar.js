@@ -143,6 +143,7 @@
 			} ),
 			el( TextControl, {
 				label: __( 'Status', 'mwp-publishing' ),
+				help: __( 'e.g. draft, in-progress, pre-order, published', 'mwp-publishing' ),
 				value: meta._mwp_book_status || '',
 				onChange: function ( val ) {
 					updateMeta( '_mwp_book_status', val );

@@ -134,7 +134,7 @@ final class SyncCommand {
 			\update_post_meta( $post_id, '_mwp_book_language', (string) ( $meta['language'] ?? '' ) );
 			\update_post_meta( $post_id, '_mwp_book_version', (string) ( $meta['version'] ?? '' ) );
 			\update_post_meta( $post_id, '_mwp_book_year', (int) ( $meta['year'] ?? 0 ) );
-			\update_post_meta( $post_id, '_mwp_book_status', (string) ( $entry['status'] ?? '' ) );
+			\update_post_meta( $post_id, '_mwp_book_status', (string) ( $meta['status'] ?? $entry['status'] ?? '' ) );
 			\update_post_meta( $post_id, '_mwp_book_scrivener', (string) ( $meta['scrivener'] ?? '' ) );
 
 			$price    = isset( $meta['price'] ) ? (float) $meta['price'] : ( isset( $entry['price'] ) ? (float) $entry['price'] : 0.0 );

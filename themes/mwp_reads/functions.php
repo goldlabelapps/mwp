@@ -375,14 +375,21 @@ add_shortcode('mwp_reads_feed', static function (): string {
           <?php foreach ($books as $book) :
               $cover       = get_the_post_thumbnail_url($book->ID, 'large') ?: mwp_reads_asset_url('images/milky-avatar-helmet.jpg');
               $author      = (string) get_post_meta($book->ID, '_mwp_book_author', true) ?: 'Modern Publishing';
+              $is_preorder = mwp_reads_is_book_preorder($book->ID);
               $price       = mwp_reads_book_price($book->ID);
               $currency    = mwp_reads_book_currency($book->ID);
-              $price_label = mwp_reads_format_price($price, $currency);
+              $price_label = $is_preorder ? 'Pre-Order' : mwp_reads_format_price($price, $currency);
+              $price_class = 'reads-shelf-item__price';
+              if ($is_preorder) {
+                  $price_class .= ' reads-shelf-item__price--preorder';
+              } elseif ($price <= 0) {
+                  $price_class .= ' reads-shelf-item__price--free';
+              }
               ?>
             <article class="reads-shelf-item">
               <a class="reads-shelf-item__cover-wrap" href="<?php echo esc_url(get_permalink($book->ID)); ?>">
                 <img class="reads-shelf-item__cover" src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr($book->post_title . ' cover'); ?>" loading="lazy" />
-                <span class="reads-shelf-item__price<?php echo $price <= 0 ? ' reads-shelf-item__price--free' : ''; ?>"><?php echo esc_html($price_label); ?></span>
+                <span class="<?php echo esc_attr($price_class); ?>"><?php echo esc_html($price_label); ?></span>
               </a>
               <a class="reads-shelf-item__title" href="<?php echo esc_url(get_permalink($book->ID)); ?>"><?php echo esc_html($book->post_title); ?></a>
               <div class="reads-shelf-item__meta"><span class="reads-shelf-item__author"><a href="<?php echo esc_url(mwp_reads_author_url($author)); ?>"><?php echo esc_html($author); ?></a></span></div>
@@ -776,11 +783,10 @@ function mwp_reads_book_action_row_html(int $book_id): string {
     $epub_id       = (int) get_post_meta($book_id, '_mwp_book_epub_id', true);
     $epub_url      = $epub_id > 0 ? (string) wp_get_attachment_url($epub_id) : '';
     $amazon        = (string) get_post_meta($book_id, '_mwp_book_amazon_url', true);
-    $has_access    = mwp_reads_user_has_book_access($book_id);
-    $price         = mwp_reads_book_price($book_id);
-    $currency      = mwp_reads_book_currency($book_id);
-    $download_html = $has_access ? mwp_reads_download_buttons_html($book_id) : '';
-    if ($has_access && '' === $epub_url && '' === $download_html && '' === $amazon) {
+    $is_preorder   = mwp_reads_is_book_preorder($book_id);
+    $is_preview    = mwp_reads_is_book_preview($book_id);
+    $download_html = mwp_reads_download_buttons_html($book_id);
+    if (!$is_preorder && '' === $epub_url && '' === $download_html && '' === $amazon) {
         return '';
     }
 
@@ -796,17 +802,19 @@ function mwp_reads_book_action_row_html(int $book_id): string {
         . '<path d="M15.5 10.2c-1.1-.6-2.4-.8-3.8-.5-1.5.3-2.5 1.2-2.5 2.4 0 1.3 1.1 2.2 2.6 2.2 1.6 0 2.9-.8 3.7-2"></path>'
         . '</svg>';
 
+    $read_label = ($is_preorder || $is_preview) ? 'Read Preview' : 'Read';
+
     ob_start();
     ?>
     <div class="reads-book-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem;margin-bottom:1rem;">
-      <?php if (!$has_access && $price > 0) : ?>
-        <a class="reads-btn" href="<?php echo esc_url(mwp_reads_checkout_url($book_id)); ?>">Buy For <?php echo esc_html(mwp_reads_format_price($price, $currency)); ?></a>
-        <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url(mwp_reads_pro_url()); ?>">Go Pro</a>
-      <?php elseif ('' !== $epub_url) : ?>
-        <button type="button" class="reads-btn" data-reads-open-reader><?php echo $read_icon; ?> Read</button>
+      <?php if ('' !== $epub_url) : ?>
+        <button type="button" class="reads-btn" data-reads-open-reader><?php echo $read_icon; ?> <?php echo esc_html($read_label); ?></button>
       <?php endif; ?>
       <?php echo $download_html; ?>
-      <?php if ('' !== $amazon) : ?>
+      <?php if ($is_preorder) : ?>
+        <span class="reads-btn reads-btn--secondary reads-btn--disabled" aria-disabled="true">Pre-Order Coming Soon</span>
+      <?php endif; ?>
+      <?php if (!$is_preorder && '' !== $amazon) : ?>
         <a class="reads-btn reads-btn--secondary" href="<?php echo esc_url($amazon); ?>" target="_blank" rel="noopener noreferrer"><?php echo $amazon_icon; ?> Buy</a>
       <?php endif; ?>
       <?php echo mwp_reads_share_icon_btn_html(); ?>
@@ -1417,6 +1425,17 @@ function mwp_reads_format_price(float $price, string $currency = 'GBP'): string 
     return $symbol . $formatted;
 }
 
+function mwp_reads_book_status(int $book_id): string {
+    if ($book_id <= 0) {
+        return '';
+    }
+    return strtolower(trim((string) get_post_meta($book_id, '_mwp_book_status', true)));
+}
+
+function mwp_reads_is_book_preorder(int $book_id): bool {
+    return in_array(mwp_reads_book_status($book_id), ['pre-order', 'pre-order-only', 'preorder'], true);
+}
+
 function mwp_reads_is_book_preview(int $book_id): bool {
     return $book_id > 0 && (bool) get_post_meta($book_id, '_mwp_book_preview', true);
 }
@@ -1436,7 +1455,7 @@ function mwp_reads_pro_url(): string {
 }
 
 function mwp_reads_user_has_book_access(int $book_id): bool {
-    if ($book_id <= 0 || mwp_reads_book_price($book_id) <= 0) {
+    if ($book_id <= 0 || mwp_reads_is_book_preorder($book_id) || mwp_reads_book_price($book_id) <= 0) {
         return true;
     }
 
@@ -1449,23 +1468,34 @@ function mwp_reads_user_has_book_access(int $book_id): bool {
 }
 
 function mwp_reads_book_badges_html(int $book_id): string {
-    $price      = mwp_reads_book_price($book_id);
-    $currency   = mwp_reads_book_currency($book_id);
-    $is_preview = mwp_reads_is_book_preview($book_id);
+    $price       = mwp_reads_book_price($book_id);
+    $currency    = mwp_reads_book_currency($book_id);
+    $is_preview  = mwp_reads_is_book_preview($book_id);
+    $is_preorder = mwp_reads_is_book_preorder($book_id);
 
-    if ($price <= 0 && !$is_preview) {
+    if ($price <= 0 && !$is_preview && !$is_preorder) {
         return '';
     }
 
     $badges = [];
-    if ($price > 0) {
-        $badges[] = sprintf(
-            '<span class="reads-badge reads-badge--price">%s</span>',
-            esc_html(mwp_reads_format_price($price, $currency))
-        );
-    }
-    if ($is_preview) {
-        $badges[] = '<span class="reads-badge reads-badge--preview">Preview Edition · In Progress</span>';
+    if ($is_preorder) {
+        $badges[] = '<span class="reads-badge reads-badge--preorder">Pre-Order Only · Preview Available</span>';
+        if ($price > 0) {
+            $badges[] = sprintf(
+                '<span class="reads-badge reads-badge--price">%s</span>',
+                esc_html(mwp_reads_format_price($price, $currency))
+            );
+        }
+    } else {
+        if ($price > 0) {
+            $badges[] = sprintf(
+                '<span class="reads-badge reads-badge--price">%s</span>',
+                esc_html(mwp_reads_format_price($price, $currency))
+            );
+        }
+        if ($is_preview) {
+            $badges[] = '<span class="reads-badge reads-badge--preview">Preview Edition · In Progress</span>';
+        }
     }
 
     return '<div class="reads-book-badges">' . implode('', $badges) . '</div>';

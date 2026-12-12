@@ -512,7 +512,13 @@ article.reads-panel .reads-chapter-crumb {
 }
 
 .reads-shelf-item__price--free {
-  background-color: rgba(15, 23, 42, 0.75);
+  background-color: rgba(21, 128, 61, 0.94);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.reads-shelf-item__price--preorder {
+  background-color: rgba(180, 83, 9, 0.94);
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .reads-shelf-item__cover {
@@ -2278,6 +2284,18 @@ article.reads-panel .reads-chapter-crumb {
   background-color: #FEF3C7;
   color: #92400E;
   border: 1px solid #F59E0B;
+}
+
+.reads-badge--preorder {
+  background-color: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #D97706;
+}
+
+.reads-btn--disabled {
+  opacity: 0.72;
+  cursor: default;
+  pointer-events: none;
 }
 
 .reads-paywall-excerpt {

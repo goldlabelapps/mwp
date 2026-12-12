@@ -453,7 +453,10 @@ final class BookPostTypeService {
 				</tr>
 				<tr>
 					<th scope="row"><label for="mwp_book_status"><?php \esc_html_e( 'Status', 'mwp-publishing' ); ?></label></th>
-					<td><input type="text" id="mwp_book_status" name="mwp_book_status" value="<?php echo \esc_attr( $status ); ?>" class="regular-text" /></td>
+					<td>
+						<input type="text" id="mwp_book_status" name="mwp_book_status" value="<?php echo \esc_attr( $status ); ?>" class="regular-text" placeholder="draft | in-progress | pre-order | published" />
+						<p class="description"><?php \esc_html_e( 'Use "pre-order" for incomplete books where the preview is readable but purchasing is not yet open.', 'mwp-publishing' ); ?></p>
+					</td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="mwp_book_scrivener"><?php \esc_html_e( 'Scrivener Project', 'mwp-publishing' ); ?></label></th>
