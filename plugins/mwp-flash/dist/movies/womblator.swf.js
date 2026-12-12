@@ -16711,7 +16711,10 @@ class QH {
       const j = () => {
         this.getAudioContext(), window.removeEventListener("pointerdown", j), window.removeEventListener("keydown", j);
       };
-      window.addEventListener("pointerdown", j, { once: !0 }), window.addEventListener("keydown", j, { once: !0 });
+      window.addEventListener("pointerdown", j, { once: !0 }), window.addEventListener("keydown", j, { once: !0 }), window.addEventListener("modern-flash:mute-change", (y) => {
+        const i = y.detail;
+        typeof (i == null ? void 0 : i.muted) == "boolean" && i.muted !== this.muted && this.setMuted(i.muted);
+      });
     }
   }
   /**

@@ -479,16 +479,82 @@ article.reads-panel .reads-chapter-crumb {
   gap: 0.85rem;
 }
 
+.reads-pagination {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #EAE6DC;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.reads-pagination .page-numbers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 4px;
+  border: 1px solid #D6D0C4;
+  background-color: #FFFFFF;
+  color: #382110;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.reads-pagination .page-numbers:hover {
+  background-color: #F4F1EA;
+}
+
+.reads-pagination .page-numbers.current {
+  background-color: #382110;
+  border-color: #382110;
+  color: #FFFFFF;
+}
+
 .reads-shelf-item {
   display: flex;
   flex-direction: column;
 }
 
 .reads-shelf-item__cover-wrap {
+  position: relative;
   display: block;
   border-radius: 3px;
   overflow: hidden;
   aspect-ratio: 2 / 3;
+}
+
+.reads-shelf-item__price {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background-color: rgba(15, 23, 42, 0.92);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.reads-shelf-item__price--free {
+  background-color: rgba(21, 128, 61, 0.94);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.reads-shelf-item__price--preorder {
+  background-color: rgba(180, 83, 9, 0.94);
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .reads-shelf-item__cover {
@@ -2254,6 +2320,18 @@ article.reads-panel .reads-chapter-crumb {
   background-color: #FEF3C7;
   color: #92400E;
   border: 1px solid #F59E0B;
+}
+
+.reads-badge--preorder {
+  background-color: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #D97706;
+}
+
+.reads-btn--disabled {
+  opacity: 0.72;
+  cursor: default;
+  pointer-events: none;
 }
 
 .reads-paywall-excerpt {
