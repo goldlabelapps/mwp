@@ -479,6 +479,42 @@ article.reads-panel .reads-chapter-crumb {
   gap: 0.85rem;
 }
 
+.reads-pagination {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #EAE6DC;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.reads-pagination .page-numbers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 4px;
+  border: 1px solid #D6D0C4;
+  background-color: #FFFFFF;
+  color: #382110;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.reads-pagination .page-numbers:hover {
+  background-color: #F4F1EA;
+}
+
+.reads-pagination .page-numbers.current {
+  background-color: #382110;
+  border-color: #382110;
+  color: #FFFFFF;
+}
+
 .reads-shelf-item {
   display: flex;
   flex-direction: column;

@@ -85,6 +85,13 @@ final class SyncCommand {
 			}
 			$book_dir  = $books_root . '/' . $slug;
 			$book_json = $book_dir . '/book.json';
+			if ( ! file_exists( $book_json ) ) {
+				$matches = glob( $books_root . '/*/' . $slug . '/book.json' );
+				if ( is_array( $matches ) && ! empty( $matches[0] ) ) {
+					$book_json = $matches[0];
+					$book_dir  = dirname( $book_json );
+				}
+			}
 
 			if ( ! file_exists( $book_json ) ) {
 				\WP_CLI::warning( sprintf( 'Skipping %s: book.json not found.', $slug ) );
@@ -205,6 +212,11 @@ final class SyncCommand {
 			$author_tag = trim( (string) ( $meta['author'] ?? $entry['author'] ?? '' ) );
 			if ( '' !== $author_tag ) {
 				\wp_set_post_tags( $post_id, array( $author_tag ), false );
+			}
+
+			$category_name = trim( (string) ( $meta['category'] ?? $entry['category'] ?? '' ) );
+			if ( '' !== $category_name ) {
+				\wp_set_object_terms( $post_id, array( $category_name ), 'category', false );
 			}
 
 			$cover_rel  = (string) ( $meta['cover'] ?? 'Images/Cover.jpg' );
