@@ -1178,7 +1178,16 @@ body .wp-block-button.is-style-outline a.wp-block-button__link:hover {
 }
 
 .mpw-filter-pill:hover,
-.mpw-filter-pill--active {
+body a.mpw-filter-pill:hover,
+.wp-theme-mpw_wordpress a.mpw-filter-pill:hover {
+  background-color: var(--wp--preset--color--blueberry-4, #eff2ff);
+  border-color: var(--wp--preset--color--blueberry-1, #3858e9);
+  color: var(--wp--preset--color--deep-blueberry, #0b2bbf);
+}
+
+.mpw-filter-pill--active,
+body a.mpw-filter-pill--active,
+.wp-theme-mpw_wordpress a.mpw-filter-pill--active {
   background-color: var(--wp--preset--color--blueberry-1, #3858e9);
   border-color: var(--wp--preset--color--blueberry-1, #3858e9);
   color: #ffffff;
@@ -2242,6 +2251,20 @@ body .wp-block-button.is-style-outline a.wp-block-button__link:hover {
 
 .mpw-contact-section--compact .mpw-contact-textarea {
   min-height: 84px;
+}
+
+.mpw-contact-section--compact .mpw-contact-toggle {
+  width: 100%;
+  min-height: 44px;
+}
+
+.mpw-contact-section--compact .mpw-contact-toggle:focus-visible {
+  outline: 2px solid var(--wp--preset--color--blueberry-1, #3858e9);
+  outline-offset: 2px;
+}
+
+.mpw-contact-section--compact .mpw-contact-panel:not([hidden]) {
+  margin-top: 0.75rem;
 }
 
 .mpw-contact-section--compact .mpw-contact-submit {

@@ -361,7 +361,7 @@ final class SettingsControllerTest extends TestCase {
 		$this->assertStringContainsString( 'mwp-masthead-actions', $output );
 		$this->assertStringContainsString( 'mwp-chip-version', $output );
 		$this->assertStringContainsString( 'v' . \ModernWordPress\Core\Plugin::get_version(), $output );
-		$this->assertStringContainsString( 'three_hooks', $output );
+		$this->assertStringContainsString( 'id="Shape"', $output );
 		$this->assertStringContainsString( 'width="28"', $output );
 		$this->assertStringContainsString( 'height="28"', $output );
 		$this->assertStringContainsString( 'fill="#1d2327"', $output );
